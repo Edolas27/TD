@@ -148,7 +148,7 @@ function update(dt){
     for(const e of enemies){ if(e.dead) continue;
       const dx=e.pos.x-t.x, dz=e.pos.z-t.z, d2=dx*dx+dz*dz;
       if(s.aura && !e.frostImm && d2<=s.range*s.range*.5){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); }
-      if((e.air&&!s.air) || ((e.camo||e.fogT>state.time)&&!s.see&&!scoutNear)) continue;
+      if((e.air&&!s.air) || (s.airOnly&&!e.air) || ((e.camo||e.fogT>state.time)&&!s.see&&!scoutNear)) continue;
       if(d2<=s.range*s.range) cand.push(e); }
     if(!cand.length) continue;
     if(t.mode==='strong') cand.sort((p,q)=>q.hp-p.hp); else if(t.mode==='weak') cand.sort((p,q)=>p.hp-q.hp); else cand.sort((p,q)=>p.remaining-q.remaining);
@@ -172,7 +172,7 @@ function update(dt){
     if(done){ impact(sh,at); scene.remove(sh.m); shots.splice(i,1); }
   }
 
-  if(mines.length && !C) updateMines();
+  if(mines.length && !C) updateMines(dt);
 
   for(let i=fx.length-1;i>=0;i--){
     const f=fx[i]; f.life-=dt; const k=Math.max(0,f.life/f.max);

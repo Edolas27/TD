@@ -11,9 +11,13 @@ const TOWERS = {            // cat: 'w' = Reiter Waffen, 'b' = Reiter Bauten
   rocket: { name:'Raketenwerfer', cost:95,  dmg:42, range:4.4, rate:2.4, speed:7, splash:1, air:1, cat:'w', desc:'Lenkraketen mit grosser Reichweite und Flächenschaden. Lädt langsam.' },
   sniper: { name:'Sniper',        cost:110, dmg:70, range:6,   rate:2.2, hitscan:true, air:1, see:1, ap:1, cat:'w', desc:'Scharfschützenstand: riesige Reichweite, sieht Getarnte, durchschlägt Panzerung.' },
   arty:   { name:'Artillerie',    cost:150, dmg:85, range:30,  rate:4.6, splash:1.4, arc:true, flight:1.5, cat:'w', desc:'Trifft die ganze Karte mit schwerem Flächenschaden. Sehr langsam, keine Flieger.' },
+  flak:   { name:'Flak',          cost:85,  dmg:16, range:3.6, rate:.7,  speed:22, splash:.9, air:1, airOnly:1, cat:'w', desc:'Flugabwehr: trifft nur Luftziele, dafür mit Flächenschaden.' },
+  pak:    { name:'Pak',           cost:130, dmg:120, range:4, rate:3.2, speed:26, ap:1, big:1.5, cat:'w', desc:'Panzerabwehrkanone: langsamer, sehr starker Einzelschuss, durchschlägt Panzerung. Trifft keine Flieger.' },
+  tesla:  { name:'Blitzwerfer',   cost:100, dmg:9,  range:2.5, rate:.5,  hitscan:true, chain:3, shieldX:3, air:1, cat:'w', desc:'Stromschlag springt auf mehrere Gegner über und baut Schilde dreimal so schnell ab.' },
   wall:   { name:'Mauer',         cost:5,   wall:true, cat:'b', desc:'Kein Angriff. Gedrückt halten und ziehen baut eine ganze Reihe.' },
   bank:   { name:'Bank',          cost:90,  bank:true, income:12, cat:'b', desc:'Kein Angriff. Zahlt während jeder Welle laufend Gold aus.' },
   radar:  { name:'Radarturm',     cost:70,  support:true, range:2.5, see:1, cat:'b', desc:'Kein Angriff. Türme in seinem Umkreis sehen getarnte Gegner.' },
+  wire:   { name:'Stacheldraht',  cost:20,  wire:true, dmg:5, uses:30, slow:.5, cat:'b', desc:'Kein Turm: ein Hindernis auf dem Weg. Bremst und beschädigt alles, was durchfährt, und nutzt sich dabei ab.' },
   miner:  { name:'Minenleger',    cost:80,  mine:true, dmg:40, range:2.4, rate:3.2, splash:1.1, cap:3, cat:'b', desc:'Legt Minen auf den Weg der Gegner in seinem Umkreis.' },
 };
 const TOWER_KEYS = Object.keys(TOWERS);
@@ -27,6 +31,24 @@ const TOWER_KEYS = Object.keys(TOWERS);
    shred = reisst Panzer/Tarnung ab · exec = erledigt unter x % Leben · ramp = Dauerfeuer-Bonus · aura = Kälte-Aura · interest/icap = Zinsen und Deckel */
 const PD = (name,names,mods) => ({name,names,tiers:[0,1,2,3,4].map(i=>{ const o={}; for(const k in mods){ const v=Array.isArray(mods[k])?mods[k][i]:mods[k]; if(v) o[k]=+v; } return o; })});
 const PATHS = {
+  flak: [
+    PD('Schnellfeuer', ['Zwillingsflak','Vierlingsflak','Sperrfeuer','Feuerwand','Stahlhimmel'],                         {rate:[.75,.6,.46,.36,.26], dmg:[1.1,1.2,1.35,1.5,1.8], multi:[0,0,2,2,3], crit:[0,0,0,.15,.2]}),
+    PD('Grosskaliber', ['Schwere Flak','Acht-Acht','Sprenggranate','Zerleger','Himmelsbrecher'],                         {dmg:[1.7,2.5,3.5,5,7.5], splash:[.2,.3,.45,.6,.8], ap:1, stun:[0,0,.15,.2,.25]}),
+    PD('Feuerleitung', ['Entfernungsmesser','Richtgerät','Feuerleitradar','Vorhalterechner','Luftraumüberwachung'],      {range:[.8,1.4,2,2.8,3.8], dmg:[1.15,1.35,1.6,2,2.6], see:[0,1,1,1,1], mark:[0,0,.2,.25,.35], buff:[0,0,0,0,.15]}),
+    PD('Splitterwolke',['Splittergranate','Brandsplitter','Streugranate','Wolkenbruch','Feuerregen'],                    {splash:[.5,.7,.9,1.15,1.5], burn:[4,8,13,20,32], slow:[0,.15,.2,.25,.3], dur:[0,1,1,1.2,1.5], cluster:[0,0,0,3,5]}),
+  ],
+  pak: [
+    PD('Wuchtgeschoss',['Hartkern','Wolframkern','Unterkaliber','Pfeilgeschoss','Panzertod'],                            {dmg:[1.6,2.3,3.2,4.6,7], big:[1.5,2,2.5,3,4], knock:[0,0,.3,.4,.5]}),
+    PD('Schnelllader', ['Ladehilfe','Halbautomat','Ladeautomat','Trommellader','Dauerfeuer'],                            {rate:[.8,.64,.5,.4,.3], crit:[0,.1,.15,.2,.25], multi:[0,0,0,0,2]}),
+    PD('Zieloptik',    ['Zielfernrohr','Entfernungsmesser','Wärmebild','Feuerleitrechner','Jagdpanzer'],                 {range:[.8,1.4,2,2.8,3.6], see:1, mark:[0,.2,.25,.3,.4], exec:[0,0,.1,.13,.16], air:[0,0,0,1,1]}),
+    PD('Sprenggranate',['Sprenggranate','Hohlladung','Splitterhohlladung','Bunkerbrecher','Feuerschlag'],                {splash:[.6,.8,1,1.25,1.6], shred:1, burn:[0,6,10,16,26], stun:[0,0,.15,.2,.25]}),
+  ],
+  tesla: [
+    PD('Hochspannung', ['Hochspannung','Starkstrom','Lichtbogen','Gewitterspule','Donnerkeil'],                          {dmg:[1.6,2.4,3.4,5,7.5], shieldX:[4,5,6,8,10], stun:[0,.1,.15,.2,.25]}),
+    PD('Kettenblitz',  ['Überschlag','Kettenblitz','Verästelung','Blitznetz','Gewittersturm'],                           {chain:[4,5,7,9,12], range:[.3,.6,.9,1.2,1.6], dmg:[1.1,1.2,1.35,1.5,1.8]}),
+    PD('Dauerstrom',   ['Kondensator','Schnelllader','Dauerstrom','Stromstoss','Dauerentladung'],                        {rate:[.75,.58,.45,.34,.24], ramp:[0,.5,.75,1,1.5], crit:[0,0,.1,.15,.2]}),
+    PD('Störfeld',     ['Lähmstrom','Störfeld','Kurzschluss','EMP-Stoss','Blackout'],                                    {slow:[.2,.3,.35,.4,.5], dur:[1,1.2,1.4,1.6,2], splash:[0,.5,.7,.9,1.2], see:[0,0,1,1,1], shred:[0,0,0,1,1]}),
+  ],
   gun: [
     PD('Schwer',      ['Schwere Kanone','Haubitze','Belagerungsgeschütz','Titan','Weltenbrecher'], {dmg:[1.7,2.4,3.2,4.6,7], ap:1, knock:[0,.3,.3,.4,.5], big:[0,0,2,2,3], stun:[0,0,0,.2,.25], splash:[0,0,0,0,.6]}),
     PD('Schnellfeuer',['Doppellauf','Drilling','Vierling','Sturmkanone','Bleigewitter'],           {rate:[.7,.55,.42,.32,.22], crit:[0,.12,.15,.2,.25], ramp:[0,0,.5,.75,1], multi:[0,0,0,2,2], chain:[0,0,0,0,2]}),
@@ -100,6 +122,9 @@ const PATHS = {
 };
 /* Fusionsnamen je Pfad-Kombination (Bitmaske: Pfad1=1, Pfad2=2, Pfad3=4, Pfad4=8) */
 const FUSION = {
+  flak:  {3:'Sturmflak',5:'Leitflak',9:'Splittersturm',6:'Präzisionsflak',10:'Sprengwolke',12:'Leitwolke',7:'Flakfestung',11:'Stahlgewitter',13:'Himmelsriegel',14:'Luftsperre',15:'Himmelsfestung'},
+  pak:   {3:'Schnellfeuer-Pak',5:'Jagdkanone',9:'Sprengwucht',6:'Zielautomat',10:'Granatautomat',12:'Leitgranate',7:'Panzerjäger',11:'Stahlhammer',13:'Bunkerjäger',14:'Feuerleitstand',15:'Panzerfriedhof'},
+  tesla: {3:'Blitzkette',5:'Dauerbogen',9:'Lähmschlag',6:'Stromnetz',10:'Störkette',12:'Dauerstörer',7:'Gewitterturm',11:'Blitzfalle',13:'Starkstromfeld',14:'Kraftwerk',15:'Sturmkern'},
   gun:   {3:'Sturmhaubitze',5:'Fernhaubitze',9:'Bunkerknacker',6:'Späherbatterie',10:'Granathagel',12:'Fernbombarde',7:'Feldherr',11:'Zerstörer',13:'Artilleriekönig',14:'Feuerwalze',15:'Juggernaut'},
   rapid: {3:'Stahlsäge',5:'Glutsturm',9:'Schwarmfeuer',6:'Glutbrecher',10:'Stahlhydra',12:'Feuerhydra',7:'Schmelzofen',11:'Kettenhydra',13:'Höllenschwarm',14:'Drachenbrut',15:'Armageddon'},
   mortar:{3:'Donnertrommel',5:'Bombenhagel',9:'Himmelshammer',6:'Splitterregen',10:'Flakbatterie',12:'Sternensplitter',7:'Erdspalter',11:'Sturmbringer',13:'Himmelsbrand',14:'Feuerwerk',15:'Ragnarök'},
@@ -184,7 +209,7 @@ const MAPS = [
 ];
 
 const ADDK = ['range','splash','slow','dur','income'];
-const SKEYS = ['burn','pois','multi','cluster','air','stun','pierce','bounty','knock','big','crit','chain','mark','buff','see','ap','shred','exec','ramp','aura','interest','icap','supRange','supRate','supCrit','supAp','heal','supBounty','cap','wide'];
+const SKEYS = ['burn','pois','multi','cluster','air','stun','pierce','bounty','knock','big','crit','chain','mark','buff','see','ap','shred','exec','ramp','aura','interest','icap','supRange','supRate','supCrit','supAp','heal','supBounty','cap','wide','airOnly','shieldX'];
 /* Werte eines Turms aus seinen Pfadstufen lv = [a,b,c,d] */
 function lvStats(type,lv){
   const b = TOWERS[type], s = {dmg:b.dmg||0,range:b.range||0,rate:b.rate||1,splash:b.splash||0,slow:b.slow||0,dur:b.slowDur||0,income:b.income||0};

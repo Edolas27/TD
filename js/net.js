@@ -145,7 +145,7 @@ function snapshot(){
     T:towers.map(t=>[t.id,t.type,t.c,t.r,t.owner,t.mode,t.members.map(m=>[m.lv.join(''),m.c,m.r,m.spent])]),
     E:enemies.filter(e=>!e.dead).map(e=>[e.id,e.type,r2(e.pos.x),r2(e.pos.z),Math.ceil(e.hp),Math.ceil(e.maxHp),(e.camo?1:0)|(e.armor?2:0)|(e.slowF<1?4:0)|(state.time<e.stunT?8:0)|(e.burnT>state.time?16:0)|(e.markT>state.time?32:0),r2(e.yaw)]),
     H:heroes.map(h=>[h.id,h.placed?1:0,h.t.c,h.t.r,Math.round(h.cd*10)/10,h.auto?1:0,r2(h.yawT)]),
-    M:mines.map(m=>[r2(m.x),r2(m.z)]),c:players.map(p=>p.pid&&!p.link?0:1),ev:NET.evq.splice(0)};
+    M:mines.map(m=>[r2(m.x),r2(m.z),m.wire?1:0]),c:players.map(p=>p.pid&&!p.link?0:1),ev:NET.evq.splice(0)};
 }
 function netPing(x,z,pid){
   if(NET.client){ netSend({t:'cmd',a:'ping',x,z}); return; }
@@ -232,8 +232,8 @@ function applySnap(S){
   for(const id in netIdx.E) if(!seenE[id]){ const e=netIdx.E[id]; if(!e.dead){ const hp=hitPoint(e); burst(hp,THEME.enemies[e.type].color,e.type==='boss'?26:10); smoke(hp,BIGS[e.type]?1.4:.8); removeEnemy(e); } delete netIdx.E[id]; }
   /* Minen */
   const key=m=>m.x.toFixed(1)+','+m.z.toFixed(1), want={}; for(const a of S.M) want[a[0].toFixed(1)+','+a[1].toFixed(1)]=a;
-  for(let i=mines.length-1;i>=0;i--){ const k=key(mines[i]); if(want[k]) delete want[k]; else { const mn=mines[i]; burst(new THREE.Vector3(mn.x,.3,mn.z),0xffb347,10); pulse(new THREE.Vector3(mn.x,0,mn.z),0xffb347,1.2); dropMine(i); } }
-  for(const k in want) addMine(want[k][0],want[k][1],{dmg:0},null,THEME.towers.miner.color);
+  for(let i=mines.length-1;i>=0;i--){ const k=key(mines[i]); if(want[k]) delete want[k]; else { const mn=mines[i]; if(!mn.wire){ burst(new THREE.Vector3(mn.x,.3,mn.z),0xffb347,10); pulse(new THREE.Vector3(mn.x,0,mn.z),0xffb347,1.2); } dropMine(i); } }
+  for(const k in want) addMine(want[k][0],want[k][1],{dmg:0},null,want[k][2]?0x8a8f88:THEME.towers.miner.color,!!want[k][2]);
   /* Ereignisse */
   for(const ev of S.ev||[]){
     if(ev.k==='toast') toast(ev.m);

@@ -164,6 +164,13 @@ function unitNear(x,z,rad,skip){                    // nächster Turm, Fusions-S
   return best;
 }
 function placeCheck(c,r){
+  if(state.build==='wire'){                          // Stacheldraht liegt auf dem Weg, blockiert nichts
+    const c0=Math.round(c), r0=Math.round(r); if(!inside(c0,r0)) return 'Ausserhalb'; const i=idx(c0,r0);
+    if(rock[i] || isPortal(c0,r0)) return 'Hier kann nicht gebaut werden';
+    if(FREE()){ if(!walk[i]) return 'Stacheldraht gehört auf die Strecke'; } else if(grid[i]) return 'Feld ist besetzt';
+    const p=cellPos(FREE()?c:c0,FREE()?r:r0); if(mines.some(m=>Math.hypot(m.x-p.x,m.z-p.z)<.7)) return 'Hier liegt schon etwas';
+    return null;
+  }
   if(FREE()){
     if(!(c>=0 && r>=0 && c<=COLS-1 && r<=ROWS-1)) return 'Ausserhalb';
     const c0=Math.round(c), r0=Math.round(r);
@@ -251,6 +258,7 @@ function place(c,r){
   const def=TOWERS[state.build], cost=price(def.cost);
   if(state.gold<cost) return 'Nicht genug Gold';
   state.gold-=cost;
+  if(def.wire){ const p=FREE()?cellPos(c,r):cellPos(Math.round(c),Math.round(r)); addMine(p.x,p.z,{dmg:def.dmg,slow:def.slow,uses:def.uses},null,0x8a8f88,true); sfx('build'); buzz(12); updateGhost(); updateUI(); return null; }
   { const p=cellPos(c,r); for(let i=mines.length-1;i>=0;i--) if(Math.abs(mines[i].x-p.x)<.1&&Math.abs(mines[i].z-p.z)<.1) dropMine(i); }
   const t=newTower(state.build,c,r,{lv:[0,0,0,0],spent:cost,c,r}); undo.push(t); sfx('build'); buzz(12);
   recomputePaths(); updateGhost(); updateUI(); return null;
@@ -365,7 +373,7 @@ function hitFx(e,dmg,dot){
 }
 function damage(e,dmg,bonusGold,dot){
   if(e.dead || NET.client) return; if(e.markT>state.time) dmg*=1+e.mark;
-  if(e.sh>0){ const a=Math.min(e.sh,dmg); e.sh-=a; dmg-=a;                                             // Schild fängt Schaden ab, bis er aufgebraucht ist
+  if(e.sh>0){ const k=e.shx||1, a=Math.min(e.sh,dmg*k); e.sh-=a; dmg-=a/k; e.shx=1;                                             // Schild fängt Schaden ab, bis er aufgebraucht ist
     if(e.sh<=0){ const b=e.group.userData.shield; if(b) b.visible=false; floatText(hitPoint(e),'Schild weg',0x7fe0f0,1); pulse(e.pos,0x7fe0f0,.9); }
     else if(state.time>e.immT){ e.immT=state.time+1; floatText(hitPoint(e),'Schild',0x7fe0f0,.8); }
     if(dmg<=0) return; }
@@ -497,7 +505,7 @@ function hit(e,s,area,mult){
   let d=s.dmg*(mult||1);
   if(s.big && BIGS[e.type]) d*=s.big;
   if(s.crit && Math.random()<s.crit){ d*=3; e.dCrit=true; e.dT=0; burst(hitPoint(e),0xffffff,3); }
-  applyEffects(e,s); damage(e,d,s.bounty);
+  applyEffects(e,s); e.shx=s.shieldX||1; damage(e,d,s.bounty);
   if(s.exec && !e.dead && e.type!=='boss' && e.hp<e.maxHp*s.exec){ floatText(hitPoint(e),'erledigt',THEME.bad,1); damage(e,e.hp*2+1,s.bounty); }
 }
 function applyEffects(e,s){
@@ -511,7 +519,7 @@ function applyEffects(e,s){
   if(s.shred) reveal(e);
 }
 function splashAt(at,rad,s,col,mult){
-  for(const e of enemies){ if(e.dead || (e.air&&!s.air)) continue;
+  for(const e of enemies){ if(e.dead || (e.air&&!s.air) || (s.airOnly&&!e.air)) continue;
     const dx=e.pos.x-at.x, dz=e.pos.z-at.z; if(dx*dx+dz*dz<=rad*rad) hit(e,s,true,mult); }
   pulse(at,col,rad);
 }
@@ -523,8 +531,8 @@ function chainFrom(e,s,mult){
 }
 function fire(t,e){
   const d=TOWERS[t.type], s=t.stats, col=THEME.towers[t.type].shot, from=muzzle(t), big=1+t.mx*.16+(t.members.length-1)*.2;
-  const heavy=t.type==='gun'||t.type==='mortar'||t.type==='arty'||t.type==='rocket'||t.type==='sniper';
-  let mult=1; if(!d.cone && t.type!=='frost') flash(from,big,t.yaw,heavy); t.kick=1;
+  const heavy=t.type==='gun'||t.type==='mortar'||t.type==='arty'||t.type==='rocket'||t.type==='sniper'||t.type==='pak';
+  let mult=1; if(!d.cone && t.type!=='frost' && t.type!=='tesla') flash(from,big,t.yaw,heavy); t.kick=1;
   if(HI&&t.type==='rapid'&&Math.random()<.6){ const m=new THREE.Mesh(pGeo,B(0xc9a23c)), a=t.yaw+H; m.position.set(t.x,t.muzzleY,t.z); m.scale.set(.35,.35,.7); scene.add(m); fx.push({m,v:new THREE.Vector3(Math.sin(a)*1.6,2.2+Math.random(),Math.cos(a)*1.6),life:.45,max:.45,kind:'p'}); }      // Hülse fliegt seitlich weg
   { const sm=heroes.find(h=>h.id==='smith'&&h.placed&&near(h,t.x,t.z,HERO_AURA)); if(sm){ mult*=1.15+.02*heroLvl(); if(sm.buffT>state.time) mult*=2; } }
   for(const h of heroes) if(h.art.tdmg && h.placed && near(h,t.x,t.z,HERO_AURA)){ mult*=1+h.art.tdmg; break; }      // Set Artillerist      // Waffenmeisterin
@@ -549,17 +557,21 @@ function fire(t,e){
     }
     if(s.splash) splashAt(first,s.splash,s,THEME.towers[t.type].color,mult*.5);
     if(s.chain) chainFrom(e,s,mult);
+    if(t.type==='tesla'){ let p0=from.clone(); const n=HI?5:3; for(let i=1;i<=n;i++){ const p1=from.clone().lerp(end,i/n); if(i<n){ p1.x+=(Math.random()-.5)*.28; p1.y+=(Math.random()-.5)*.22; p1.z+=(Math.random()-.5)*.28; } beam(p0,p1,0xdff3ff,.012+.006*big,.11); beam(p0,p1,0x6fc8ff,.03+.01*big,.2); p0=p1; }      // gezackter Blitz
+      burst(end,0xbfe8ff,HI?3:1); sfx('zap'); return; }
     beam(from,end,0xfff6d8,.006+.004*big,.09); beam(from,end,0xffd890,.014+.01*big,.34); dust(first,HI?3:1,.8); sfx('zap'); return;      // heller Strich mit Nachleuchten
   }
-  const kind = d.arc ? (d.flight?'arty':'mortar') : t.type==='rocket'?'rocket' : t.type==='frost'?'wave' : (t.type==='mg'||t.type==='rapid')?'tracer' : 'shell';
+  const kind = d.arc ? (d.flight?'arty':'mortar') : t.type==='rocket'?'rocket' : t.type==='frost'?'wave' : (t.type==='mg'||t.type==='rapid'||t.type==='flak')?'tracer' : 'shell';
   const P=projMesh(kind,big,s), m=P.m; m.position.copy(from); m.rotation.y=t.yaw; scene.add(m);
-  const sh={m,s,col:dustCol(),big,mult,aim:true,trail:HI?P.trail:0,tk:P.tk,grow:P.grow,wob:P.wob,kind};
+  if(t.type==='pak') m.scale.multiplyScalar(1.5);
+  const sh={m,s,col:dustCol(),big,mult,aim:true,trail:HI?P.trail:0,tk:P.tk,grow:P.grow,wob:P.wob,kind:t.type==='flak'?'flak':kind};
   if(d.arc){ const T=d.flight||.85; Object.assign(sh,{arc:true,from,to:new THREE.Vector3(e.pos.x+e.vx*T,0,e.pos.z+e.vz*T),t:0,T,h:d.flight?4.2:1.6}); sfx(d.flight?'boom':'heavy');
     if(d.flight){ const mk=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0x1a1208,transparent:true,opacity:0,depthWrite:false})); mk.position.set(sh.to.x,.02,sh.to.z); scene.add(mk); fx.push({m:mk,life:T,max:T,kind:'aim',k:.7+s.splash*.5}); } }   // Schatten kündigt den Einschlag an
   else { Object.assign(sh,{target:e,last:hitPoint(e),speed:d.speed}); sfx(t.type==='gun'&&t.mx>=3?'heavy':'shot'); }
   shots.push(sh);
 }
 function impact(sh,at){
+  if(sh.kind==='flak'){ puff(at,1.5,0x26262a); if(HI) puff(new THREE.Vector3(at.x+.15,at.y+.1,at.z-.1),1.1,0x3a3a3e); }       // Sprengwolke der Flak
   const s=sh.s;
   if(s.splash){
     splashAt(at,s.splash,s,sh.col,sh.mult); if(s.splash>=.8) blast(at,Math.min(1.7,s.splash*.6)); if(sh.arc) shake(sh.h>3?7:2+sh.big*1.5); if(sh.arc) smoke(new THREE.Vector3(at.x,.2,at.z),sh.big); dust(at,HI?5:2,Math.min(1.6,.7+s.splash*.4)); if(sh.big>1.4 && sh.arc) sfx('boom');
@@ -649,9 +661,9 @@ function autoAbility(){
   if(id==='trade') useAbility();
 }
 /* Minen: liegen auf dem Weg und explodieren, sobald ein Gegner darüberfährt. Vom Sprengmeister (owner null) oder von Minenlegern. */
-function addMine(x,z,s,owner,col){
-  const m=new THREE.Group(); m.add(mesh(cyl(.17,.21,.08,10),M(0x1c1f1a),0,.04,0)); m.add(mesh(ball(.05),M(col,{emissive:col,emissiveIntensity:.9}),0,.11,0));
-  m.position.set(x,0,z); scene.add(m); mines.push({x,z,m,s,owner,col}); pulse(m.position,col,.5);
+function addMine(x,z,s,owner,col,wire){
+  let m; if(wire){ m=BUILD.wire(); m.rotation.y=(x*7+z*3)%3; } else { m=new THREE.Group(); m.add(mesh(cyl(.17,.21,.08,10),M(0x1c1f1a),0,.04,0)); m.add(mesh(ball(.05),M(col,{emissive:col,emissiveIntensity:.9}),0,.11,0)); }
+  m.position.set(x,0,z); scene.add(m); mines.push({x,z,m,s,owner,col,wire:!!wire,uses:s.uses||0}); pulse(m.position,col,.5);
 }
 function layMines(n,dmg){                                 // Sprengmeister: Minen nur auf Wegstücke in seinem Umkreis, zuerst dort, wo die Gegner als Nächstes durchkommen
   const hx=hero.t.x, hz=hero.t.z, R=HERO_RANGE, cand=[];
@@ -676,8 +688,11 @@ function mineLayer(t,dt){                                // Minenleger: legt Min
   { const mn=mines[mines.length-1], d=new THREE.Mesh(PGEO.disc,M(0x1c1f1a)); mn.m.visible=false; d.position.set(t.x,t.muzzleY||.6,t.z); scene.add(d); fx.push({m:d,a:d.position.clone(),b:new THREE.Vector3(p.x,.04,p.z),life:.5,max:.5,kind:'fly',end:()=>{ mn.m.visible=true; }}); }
 }
 function dropMine(i){ const mn=mines[i]; scene.remove(mn.m); disposeGroup(mn.m); mines.splice(i,1); }
-function updateMines(){
+function updateMines(dt){
   for(let i=mines.length-1;i>=0;i--){ const mn=mines[i], s=mn.s;
+    if(mn.wire){ for(const e of enemies){ if(e.dead||e.air||Math.abs(e.pos.x-mn.x)>.55||Math.abs(e.pos.z-mn.z)>.55) continue;                 // Stacheldraht: bremsen, Schaden, Abnutzung
+        e.slowF=Math.min(e.slowF,1-s.slow); e.slowT=Math.max(e.slowT,state.time+.2); damage(e,s.dmg*(e.mul||1)*dt,0,true); mn.uses-=dt*(BIGS[e.type]?3:1); if(HI&&Math.random()<dt*5) burst(new THREE.Vector3(mn.x,.2,mn.z),0xb8bdb6,1); }
+      mn.m.scale.setScalar(.6+.4*Math.max(0,mn.uses)/(s.uses||1)); if(mn.uses<=0){ burst(new THREE.Vector3(mn.x,.2,mn.z),0x8a8f88,8); sfx('sell'); dropMine(i); } continue; }
     if(!enemies.some(e=>!e.dead&&(!e.air||s.air)&&Math.abs(e.pos.x-mn.x)<.5&&Math.abs(e.pos.z-mn.z)<.5)) continue;
     const p=new THREE.Vector3(mn.x,0,mn.z); splashAt(p,s.splash||1.2,s,mn.col,1);
     for(let k=0;k<(s.cluster||0);k++){ const an=k/s.cluster*TAU+Math.random(), r=.7+Math.random()*.5; splashAt(new THREE.Vector3(p.x+Math.cos(an)*r,0,p.z+Math.sin(an)*r),.7,s,mn.col,.45); }

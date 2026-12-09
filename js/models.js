@@ -73,6 +73,7 @@ const BUILD = {
       g.add(mesh(box(.4,.06,.4),M(0x6f7168),0,.6,0));
       return {group:g, head:null, muzzleY:.5, mlen:0, mx:0};
     }
+    if(type==='wire') return {group:BUILD.wire(), head:null, muzzleY:.3, mlen:0, mx:0};
     lv = lv||[0,0,0,0];
     const [a,b,c,d] = lv, mx = Math.max(a,b,c,d), nP = lv.filter(x=>x>0).length;
     const PC = THEME.pathColors, PP = i => new THREE.Color(PC[i]).lerp(new THREE.Color(0x3b3e31),.42).getHex(), GM = i => M(PP(i),{roughness:.7,metalness:.25,tex:'metal'});      // Pfadfarbe als matter Anstrich, nichts leuchtet
@@ -147,6 +148,38 @@ const BUILD = {
         if(d>=4) for(const s of [-1,1]){ add(mesh(box(.12,.12,.34),Gd,s*(bw/2+.1),.1,.0)); add(mesh(cone(.06,.14,6),S,s*(bw/2+.1),.1,.24,H)); }
         if(d>=5){ add(mesh(cone(.13,.34,8),Gd,0,.58,-.02)); top=Math.max(top,.8); } }
       mz = .17; mlen = len+.08;
+    }
+    if(type==='flak'){                                                            // Flak: steil gerichtete Rohre auf einer Drehlafette
+      const n = a>=3?4:2, r = .028+b*.007, len = .5+c*.05+a*.02, el=.55;
+      add(mesh(cyl(.22,.27,.07),S,0,.035,0)); add(mesh(box(.3,.14,.4),C,0,.14,-.04)); for(const sx of [-1,1]){ add(mesh(box(.045,.3,.28),C2,sx*.19,.26,-.02)); add(mesh(box(.025,.3,.26),C2,sx*.3,.32,.14)); }
+      bg.position.set(0,.33,0); bg.rotation.x=-el; for(let i=0;i<n;i++) bar(r,len,((i%2)-.5)*.13,i>1?.085:0,A); bg.add(mesh(box(.3,.16,.22),C2,0,.03,0));
+      for(let i=0;i<1+Math.min(3,a);i++) add(mesh(cyl(.07,.07,.05,10),A,-.24,.12+i*.055,-.2));                                           // Munitionstrommeln
+      add(mesh(box(.12,.1,.16),A,.22,.12,-.2)); add(mesh(cyl(.012,.012,.2,5),S,.22,.27,-.2));                                             // Richtsitz
+      if(b>=2) for(let i=0;i<n;i++){ const fh=mesh(cyl(r+.025,r+.012,.1,8),Gb,((i%2)-.5)*.13,i>1?.085:0,len+.1,H); bg.add(fh); }
+      if(c){ add(mesh(box(.46,.04,.04),S,0,.5,-.16)); for(const sx of [-1,1]) add(mesh(ball(.035),Gc,sx*.23,.5,-.16)); top=.62; if(c>=3){ const dish=add(mesh(new THREE.ConeGeometry(.12,.07,10,1,true),M(PP(2),{side:THREE.DoubleSide,metalness:.3}),-.02,.62,-.22)); dish.rotation.x=-2.3; top=.8; } }
+      if(d){ for(let i=0;i<Math.min(5,d+1);i++) add(mesh(cyl(.03,.03,.14,6),Gd,-.12+i*.06,.08,-.3)); if(d>=4) add(mesh(box(.34,.06,.1),Gd,0,.03,-.3)); }
+      mz = .33+Math.sin(el)*(len+.08); mlen = Math.cos(el)*(len+.08); top = Math.max(top,.42+Math.sin(el)*len);
+    }
+    if(type==='pak'){                                                             // Panzerabwehrkanone: langes Rohr, Schutzschild, Spreizlafette
+      const len = .72+a*.07+c*.04, r = .042+a*.008, Dk = M(0x1c1f1a,{roughness:.9});
+      for(const sx of [-1,1]){ const w=add(mesh(cyl(.13,.13,.07,10),Dk,sx*.27,.13,-.02)); w.rotation.z=H; const tr=add(mesh(box(.05,.05,.62),A,sx*.19,.06,-.36)); tr.rotation.y=-sx*.36; add(mesh(box(.12,.03,.12),S,sx*.3,.03,-.64)); }
+      add(mesh(box(.3,.16,.3),C,0,.2,0)); bar(r,len,0,.25,A); bg.add(mesh(box(r*4.2,r*2.6,.14),A,0,.25,len+.14)); bg.add(mesh(box(.15,.13,.32),C2,0,.25,.02));
+      { const sh=add(mesh(box(.64,.36,.03),C2,0,.3,.2)); sh.rotation.x=-.22; if(a>=2){ const s2=add(mesh(box(.5,.24,.02),S,0,.33,.225)); s2.rotation.x=-.22; } }
+      if(a>=4) bg.add(mesh(cyl(r+.02,r+.02,.3,8),Ga,0,.25,len*.55,H));
+      for(let i=0;i<b;i++) add(mesh(cyl(.028,.028,.16,6),Gb,-.3+i*.065,.08,-.22)); if(b>=3) add(mesh(box(.2,.12,.14),WOOD,.22,.06,-.24));
+      if(c){ bg.add(mesh(cyl(.025,.025,.2,6),S,-.07,.36,.05,H)); bg.add(mesh(ball(.03),Gc,-.07,.36,.16)); if(c>=3) add(mesh(box(.1,.1,.08),Gc,.1,.38,-.05)); }
+      if(d){ bg.add(mesh(box(r*5.2,r*3.4,.1),Gd,0,.25,len+.2)); if(d>=3) for(let i=0;i<Math.min(3,d-2);i++) add(mesh(ball(.05),Gd,.14+i*.09,.06,-.34)); }
+      mz = .25; mlen = len+.22; top = .55;
+    }
+    if(type==='tesla'){                                                           // Blitzwerfer: Kupferspule mit Kugelelektrode
+      const hgt = .5+c*.05+a*.03, El = M(0xbfe8ff,{emissive:0x6fc8ff,emissiveIntensity:1.1}), Cu = M(0xb87333,{metalness:.7,roughness:.35}), Wh = M(0xe6e2d6,{roughness:.5});
+      add(mesh(cyl(.2,.26,.1),A,0,.05,0)); add(mesh(cyl(.05,.07,hgt),S,0,.1+hgt/2,0));
+      const rings = 4+Math.min(3,c+Math.floor(a/2)); for(let i=0;i<rings;i++){ const rg=add(mesh(new THREE.TorusGeometry(.17-i*.014,.02,6,16),Cu,0,.2+i*(hgt-.14)/rings,0)); rg.rotation.x=H; }
+      add(mesh(ball(.085+a*.012),El,0,.15+hgt,0)); for(let i=0;i<3;i++){ const an=i/3*TAU; add(mesh(cyl(.035,.045,.08,8),Wh,Math.sin(an)*.2,.14,Math.cos(an)*.2)); }
+      for(let i=0;i<(b?b+2:0);i++){ const an=i/(b+2)*TAU, pr=add(mesh(cone(.018,.16,5),S,Math.sin(an)*.1,.15+hgt,Math.cos(an)*.1)); pr.rotation.set(Math.cos(an)*1.1,0,-Math.sin(an)*1.1); }
+      for(let i=0;i<Math.min(4,d);i++){ const an=i*H+H/2; add(mesh(box(.1,.16,.1),Gd,Math.sin(an)*.25,.18,Math.cos(an)*.25)); add(mesh(cyl(.012,.012,.08,5),S,Math.sin(an)*.25,.3,Math.cos(an)*.25)); }
+      if(a>=3) add(mesh(new THREE.TorusGeometry(.13,.014,6,16),S,0,.15+hgt,0)).rotation.x=H;
+      mz = .15+hgt; mlen = 0; top = .3+hgt;
     }
     if(type==='rapid'){
       const n = 3+2*a, len = .42+b*.08, R = .05+.012*n;
@@ -355,6 +388,13 @@ const BUILD = {
     const topY = bh+top*s;
     head.userData.spins = spins;
     return {group:g, head, muzzleY:bh+mz*s, mlen:mlen*s, mx, nP};
+  },
+  wire(){                 // Stacheldraht: Spanische Reiter mit Drahtrollen, liegt auf dem Weg
+    const g = new THREE.Group(), Wd = M(THEME.crate,{roughness:.9,tex:'wood'}), St = M(0x8a8f88,{metalness:.6,roughness:.45});
+    for(let i=0;i<3;i++){ const an=i/3*Math.PI; for(const k of [-1,1]){ const b=mesh(box(.035,.5,.035),Wd,Math.cos(an)*.02,.17,Math.sin(an)*.02); b.rotation.set(Math.sin(an)*.9*k,0,-Math.cos(an)*.9*k); g.add(b); } }
+    for(let i=0;i<7;i++){ const an=i/7*TAU, rg=mesh(new THREE.TorusGeometry(.13,.008,4,12),St,Math.cos(an)*.27,.13,Math.sin(an)*.27); rg.rotation.y=-an; rg.castShadow=false; g.add(rg); }
+    { const rg=mesh(new THREE.TorusGeometry(.27,.008,4,20),St,0,.13,0); rg.rotation.x=H; rg.castShadow=false; g.add(rg); }
+    return g;
   },
   base(color){            // Fundament eines fusionierten Turms: Munitionsbunker, blockiert wie eine Mauer
     const g = new THREE.Group(), FR = M(THEME.frame,{roughness:.95,tex:'concrete'}), SAND = M(THEME.sand,{roughness:1,tex:'fabric'}), S = M(THEME.steel,{metalness:.5,roughness:.4,tex:'metal'}), WOOD = M(THEME.crate,{roughness:.9,tex:'wood'});

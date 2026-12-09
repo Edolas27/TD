@@ -549,7 +549,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 28', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 29', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -588,6 +588,10 @@ const THEME = {
     arty:   { color: 0x5c6539, accent: 0x282c1e, shot: 0x2b2b2b },
     radar:  { color: 0x8292a3, accent: 0x2c333b, shot: 0x9fd8ff },
     miner:  { color: 0xa88e3c, accent: 0x33301f, shot: 0x2b2b2b },
+    flak:   { color: 0x5f6b4a, accent: 0x2a3024, shot: 0xffe9a8 },
+    pak:    { color: 0x6c6a4c, accent: 0x2c2c22, shot: 0xffd28a },
+    tesla:  { color: 0x4a6a86, accent: 0x26323f, shot: 0xbfe8ff },
+    wire:   { color: 0x8a8f88, accent: 0x5a4630, shot: 0x2b2b2b },
   },
   enemies: {            // gedeckte Farben, aber jede Rolle mit eigenem Ton; accent = Erkennungsfarbe
     runner:  { color: 0x6e6a44, accent: 0x45432c, size: .22 },      // Jeep: oliv
@@ -632,9 +636,13 @@ const TOWERS = {            // cat: 'w' = Reiter Waffen, 'b' = Reiter Bauten
   rocket: { name:'Raketenwerfer', cost:95,  dmg:42, range:4.4, rate:2.4, speed:7, splash:1, air:1, cat:'w', desc:'Lenkraketen mit grosser Reichweite und Flächenschaden. Lädt langsam.' },
   sniper: { name:'Sniper',        cost:110, dmg:70, range:6,   rate:2.2, hitscan:true, air:1, see:1, ap:1, cat:'w', desc:'Scharfschützenstand: riesige Reichweite, sieht Getarnte, durchschlägt Panzerung.' },
   arty:   { name:'Artillerie',    cost:150, dmg:85, range:30,  rate:4.6, splash:1.4, arc:true, flight:1.5, cat:'w', desc:'Trifft die ganze Karte mit schwerem Flächenschaden. Sehr langsam, keine Flieger.' },
+  flak:   { name:'Flak',          cost:85,  dmg:16, range:3.6, rate:.7,  speed:22, splash:.9, air:1, airOnly:1, cat:'w', desc:'Flugabwehr: trifft nur Luftziele, dafür mit Flächenschaden.' },
+  pak:    { name:'Pak',           cost:130, dmg:120, range:4, rate:3.2, speed:26, ap:1, big:1.5, cat:'w', desc:'Panzerabwehrkanone: langsamer, sehr starker Einzelschuss, durchschlägt Panzerung. Trifft keine Flieger.' },
+  tesla:  { name:'Blitzwerfer',   cost:100, dmg:9,  range:2.5, rate:.5,  hitscan:true, chain:3, shieldX:3, air:1, cat:'w', desc:'Stromschlag springt auf mehrere Gegner über und baut Schilde dreimal so schnell ab.' },
   wall:   { name:'Mauer',         cost:5,   wall:true, cat:'b', desc:'Kein Angriff. Gedrückt halten und ziehen baut eine ganze Reihe.' },
   bank:   { name:'Bank',          cost:90,  bank:true, income:12, cat:'b', desc:'Kein Angriff. Zahlt während jeder Welle laufend Gold aus.' },
   radar:  { name:'Radarturm',     cost:70,  support:true, range:2.5, see:1, cat:'b', desc:'Kein Angriff. Türme in seinem Umkreis sehen getarnte Gegner.' },
+  wire:   { name:'Stacheldraht',  cost:20,  wire:true, dmg:5, uses:30, slow:.5, cat:'b', desc:'Kein Turm: ein Hindernis auf dem Weg. Bremst und beschädigt alles, was durchfährt, und nutzt sich dabei ab.' },
   miner:  { name:'Minenleger',    cost:80,  mine:true, dmg:40, range:2.4, rate:3.2, splash:1.1, cap:3, cat:'b', desc:'Legt Minen auf den Weg der Gegner in seinem Umkreis.' },
 };
 const TOWER_KEYS = Object.keys(TOWERS);
@@ -648,6 +656,24 @@ const TOWER_KEYS = Object.keys(TOWERS);
    shred = reisst Panzer/Tarnung ab · exec = erledigt unter x % Leben · ramp = Dauerfeuer-Bonus · aura = Kälte-Aura · interest/icap = Zinsen und Deckel */
 const PD = (name,names,mods) => ({name,names,tiers:[0,1,2,3,4].map(i=>{ const o={}; for(const k in mods){ const v=Array.isArray(mods[k])?mods[k][i]:mods[k]; if(v) o[k]=+v; } return o; })});
 const PATHS = {
+  flak: [
+    PD('Schnellfeuer', ['Zwillingsflak','Vierlingsflak','Sperrfeuer','Feuerwand','Stahlhimmel'],                         {rate:[.75,.6,.46,.36,.26], dmg:[1.1,1.2,1.35,1.5,1.8], multi:[0,0,2,2,3], crit:[0,0,0,.15,.2]}),
+    PD('Grosskaliber', ['Schwere Flak','Acht-Acht','Sprenggranate','Zerleger','Himmelsbrecher'],                         {dmg:[1.7,2.5,3.5,5,7.5], splash:[.2,.3,.45,.6,.8], ap:1, stun:[0,0,.15,.2,.25]}),
+    PD('Feuerleitung', ['Entfernungsmesser','Richtgerät','Feuerleitradar','Vorhalterechner','Luftraumüberwachung'],      {range:[.8,1.4,2,2.8,3.8], dmg:[1.15,1.35,1.6,2,2.6], see:[0,1,1,1,1], mark:[0,0,.2,.25,.35], buff:[0,0,0,0,.15]}),
+    PD('Splitterwolke',['Splittergranate','Brandsplitter','Streugranate','Wolkenbruch','Feuerregen'],                    {splash:[.5,.7,.9,1.15,1.5], burn:[4,8,13,20,32], slow:[0,.15,.2,.25,.3], dur:[0,1,1,1.2,1.5], cluster:[0,0,0,3,5]}),
+  ],
+  pak: [
+    PD('Wuchtgeschoss',['Hartkern','Wolframkern','Unterkaliber','Pfeilgeschoss','Panzertod'],                            {dmg:[1.6,2.3,3.2,4.6,7], big:[1.5,2,2.5,3,4], knock:[0,0,.3,.4,.5]}),
+    PD('Schnelllader', ['Ladehilfe','Halbautomat','Ladeautomat','Trommellader','Dauerfeuer'],                            {rate:[.8,.64,.5,.4,.3], crit:[0,.1,.15,.2,.25], multi:[0,0,0,0,2]}),
+    PD('Zieloptik',    ['Zielfernrohr','Entfernungsmesser','Wärmebild','Feuerleitrechner','Jagdpanzer'],                 {range:[.8,1.4,2,2.8,3.6], see:1, mark:[0,.2,.25,.3,.4], exec:[0,0,.1,.13,.16], air:[0,0,0,1,1]}),
+    PD('Sprenggranate',['Sprenggranate','Hohlladung','Splitterhohlladung','Bunkerbrecher','Feuerschlag'],                {splash:[.6,.8,1,1.25,1.6], shred:1, burn:[0,6,10,16,26], stun:[0,0,.15,.2,.25]}),
+  ],
+  tesla: [
+    PD('Hochspannung', ['Hochspannung','Starkstrom','Lichtbogen','Gewitterspule','Donnerkeil'],                          {dmg:[1.6,2.4,3.4,5,7.5], shieldX:[4,5,6,8,10], stun:[0,.1,.15,.2,.25]}),
+    PD('Kettenblitz',  ['Überschlag','Kettenblitz','Verästelung','Blitznetz','Gewittersturm'],                           {chain:[4,5,7,9,12], range:[.3,.6,.9,1.2,1.6], dmg:[1.1,1.2,1.35,1.5,1.8]}),
+    PD('Dauerstrom',   ['Kondensator','Schnelllader','Dauerstrom','Stromstoss','Dauerentladung'],                        {rate:[.75,.58,.45,.34,.24], ramp:[0,.5,.75,1,1.5], crit:[0,0,.1,.15,.2]}),
+    PD('Störfeld',     ['Lähmstrom','Störfeld','Kurzschluss','EMP-Stoss','Blackout'],                                    {slow:[.2,.3,.35,.4,.5], dur:[1,1.2,1.4,1.6,2], splash:[0,.5,.7,.9,1.2], see:[0,0,1,1,1], shred:[0,0,0,1,1]}),
+  ],
   gun: [
     PD('Schwer',      ['Schwere Kanone','Haubitze','Belagerungsgeschütz','Titan','Weltenbrecher'], {dmg:[1.7,2.4,3.2,4.6,7], ap:1, knock:[0,.3,.3,.4,.5], big:[0,0,2,2,3], stun:[0,0,0,.2,.25], splash:[0,0,0,0,.6]}),
     PD('Schnellfeuer',['Doppellauf','Drilling','Vierling','Sturmkanone','Bleigewitter'],           {rate:[.7,.55,.42,.32,.22], crit:[0,.12,.15,.2,.25], ramp:[0,0,.5,.75,1], multi:[0,0,0,2,2], chain:[0,0,0,0,2]}),
@@ -721,6 +747,9 @@ const PATHS = {
 };
 /* Fusionsnamen je Pfad-Kombination (Bitmaske: Pfad1=1, Pfad2=2, Pfad3=4, Pfad4=8) */
 const FUSION = {
+  flak:  {3:'Sturmflak',5:'Leitflak',9:'Splittersturm',6:'Präzisionsflak',10:'Sprengwolke',12:'Leitwolke',7:'Flakfestung',11:'Stahlgewitter',13:'Himmelsriegel',14:'Luftsperre',15:'Himmelsfestung'},
+  pak:   {3:'Schnellfeuer-Pak',5:'Jagdkanone',9:'Sprengwucht',6:'Zielautomat',10:'Granatautomat',12:'Leitgranate',7:'Panzerjäger',11:'Stahlhammer',13:'Bunkerjäger',14:'Feuerleitstand',15:'Panzerfriedhof'},
+  tesla: {3:'Blitzkette',5:'Dauerbogen',9:'Lähmschlag',6:'Stromnetz',10:'Störkette',12:'Dauerstörer',7:'Gewitterturm',11:'Blitzfalle',13:'Starkstromfeld',14:'Kraftwerk',15:'Sturmkern'},
   gun:   {3:'Sturmhaubitze',5:'Fernhaubitze',9:'Bunkerknacker',6:'Späherbatterie',10:'Granathagel',12:'Fernbombarde',7:'Feldherr',11:'Zerstörer',13:'Artilleriekönig',14:'Feuerwalze',15:'Juggernaut'},
   rapid: {3:'Stahlsäge',5:'Glutsturm',9:'Schwarmfeuer',6:'Glutbrecher',10:'Stahlhydra',12:'Feuerhydra',7:'Schmelzofen',11:'Kettenhydra',13:'Höllenschwarm',14:'Drachenbrut',15:'Armageddon'},
   mortar:{3:'Donnertrommel',5:'Bombenhagel',9:'Himmelshammer',6:'Splitterregen',10:'Flakbatterie',12:'Sternensplitter',7:'Erdspalter',11:'Sturmbringer',13:'Himmelsbrand',14:'Feuerwerk',15:'Ragnarök'},
@@ -805,7 +834,7 @@ const MAPS = [
 ];
 
 const ADDK = ['range','splash','slow','dur','income'];
-const SKEYS = ['burn','pois','multi','cluster','air','stun','pierce','bounty','knock','big','crit','chain','mark','buff','see','ap','shred','exec','ramp','aura','interest','icap','supRange','supRate','supCrit','supAp','heal','supBounty','cap','wide'];
+const SKEYS = ['burn','pois','multi','cluster','air','stun','pierce','bounty','knock','big','crit','chain','mark','buff','see','ap','shred','exec','ramp','aura','interest','icap','supRange','supRate','supCrit','supAp','heal','supBounty','cap','wide','airOnly','shieldX'];
 /* Werte eines Turms aus seinen Pfadstufen lv = [a,b,c,d] */
 function lvStats(type,lv){
   const b = TOWERS[type], s = {dmg:b.dmg||0,range:b.range||0,rate:b.rate||1,splash:b.splash||0,slow:b.slow||0,dur:b.slowDur||0,income:b.income||0};
@@ -924,6 +953,7 @@ const BUILD = {
       g.add(mesh(box(.4,.06,.4),M(0x6f7168),0,.6,0));
       return {group:g, head:null, muzzleY:.5, mlen:0, mx:0};
     }
+    if(type==='wire') return {group:BUILD.wire(), head:null, muzzleY:.3, mlen:0, mx:0};
     lv = lv||[0,0,0,0];
     const [a,b,c,d] = lv, mx = Math.max(a,b,c,d), nP = lv.filter(x=>x>0).length;
     const PC = THEME.pathColors, PP = i => new THREE.Color(PC[i]).lerp(new THREE.Color(0x3b3e31),.42).getHex(), GM = i => M(PP(i),{roughness:.7,metalness:.25,tex:'metal'});      // Pfadfarbe als matter Anstrich, nichts leuchtet
@@ -998,6 +1028,38 @@ const BUILD = {
         if(d>=4) for(const s of [-1,1]){ add(mesh(box(.12,.12,.34),Gd,s*(bw/2+.1),.1,.0)); add(mesh(cone(.06,.14,6),S,s*(bw/2+.1),.1,.24,H)); }
         if(d>=5){ add(mesh(cone(.13,.34,8),Gd,0,.58,-.02)); top=Math.max(top,.8); } }
       mz = .17; mlen = len+.08;
+    }
+    if(type==='flak'){                                                            // Flak: steil gerichtete Rohre auf einer Drehlafette
+      const n = a>=3?4:2, r = .028+b*.007, len = .5+c*.05+a*.02, el=.55;
+      add(mesh(cyl(.22,.27,.07),S,0,.035,0)); add(mesh(box(.3,.14,.4),C,0,.14,-.04)); for(const sx of [-1,1]){ add(mesh(box(.045,.3,.28),C2,sx*.19,.26,-.02)); add(mesh(box(.025,.3,.26),C2,sx*.3,.32,.14)); }
+      bg.position.set(0,.33,0); bg.rotation.x=-el; for(let i=0;i<n;i++) bar(r,len,((i%2)-.5)*.13,i>1?.085:0,A); bg.add(mesh(box(.3,.16,.22),C2,0,.03,0));
+      for(let i=0;i<1+Math.min(3,a);i++) add(mesh(cyl(.07,.07,.05,10),A,-.24,.12+i*.055,-.2));                                           // Munitionstrommeln
+      add(mesh(box(.12,.1,.16),A,.22,.12,-.2)); add(mesh(cyl(.012,.012,.2,5),S,.22,.27,-.2));                                             // Richtsitz
+      if(b>=2) for(let i=0;i<n;i++){ const fh=mesh(cyl(r+.025,r+.012,.1,8),Gb,((i%2)-.5)*.13,i>1?.085:0,len+.1,H); bg.add(fh); }
+      if(c){ add(mesh(box(.46,.04,.04),S,0,.5,-.16)); for(const sx of [-1,1]) add(mesh(ball(.035),Gc,sx*.23,.5,-.16)); top=.62; if(c>=3){ const dish=add(mesh(new THREE.ConeGeometry(.12,.07,10,1,true),M(PP(2),{side:THREE.DoubleSide,metalness:.3}),-.02,.62,-.22)); dish.rotation.x=-2.3; top=.8; } }
+      if(d){ for(let i=0;i<Math.min(5,d+1);i++) add(mesh(cyl(.03,.03,.14,6),Gd,-.12+i*.06,.08,-.3)); if(d>=4) add(mesh(box(.34,.06,.1),Gd,0,.03,-.3)); }
+      mz = .33+Math.sin(el)*(len+.08); mlen = Math.cos(el)*(len+.08); top = Math.max(top,.42+Math.sin(el)*len);
+    }
+    if(type==='pak'){                                                             // Panzerabwehrkanone: langes Rohr, Schutzschild, Spreizlafette
+      const len = .72+a*.07+c*.04, r = .042+a*.008, Dk = M(0x1c1f1a,{roughness:.9});
+      for(const sx of [-1,1]){ const w=add(mesh(cyl(.13,.13,.07,10),Dk,sx*.27,.13,-.02)); w.rotation.z=H; const tr=add(mesh(box(.05,.05,.62),A,sx*.19,.06,-.36)); tr.rotation.y=-sx*.36; add(mesh(box(.12,.03,.12),S,sx*.3,.03,-.64)); }
+      add(mesh(box(.3,.16,.3),C,0,.2,0)); bar(r,len,0,.25,A); bg.add(mesh(box(r*4.2,r*2.6,.14),A,0,.25,len+.14)); bg.add(mesh(box(.15,.13,.32),C2,0,.25,.02));
+      { const sh=add(mesh(box(.64,.36,.03),C2,0,.3,.2)); sh.rotation.x=-.22; if(a>=2){ const s2=add(mesh(box(.5,.24,.02),S,0,.33,.225)); s2.rotation.x=-.22; } }
+      if(a>=4) bg.add(mesh(cyl(r+.02,r+.02,.3,8),Ga,0,.25,len*.55,H));
+      for(let i=0;i<b;i++) add(mesh(cyl(.028,.028,.16,6),Gb,-.3+i*.065,.08,-.22)); if(b>=3) add(mesh(box(.2,.12,.14),WOOD,.22,.06,-.24));
+      if(c){ bg.add(mesh(cyl(.025,.025,.2,6),S,-.07,.36,.05,H)); bg.add(mesh(ball(.03),Gc,-.07,.36,.16)); if(c>=3) add(mesh(box(.1,.1,.08),Gc,.1,.38,-.05)); }
+      if(d){ bg.add(mesh(box(r*5.2,r*3.4,.1),Gd,0,.25,len+.2)); if(d>=3) for(let i=0;i<Math.min(3,d-2);i++) add(mesh(ball(.05),Gd,.14+i*.09,.06,-.34)); }
+      mz = .25; mlen = len+.22; top = .55;
+    }
+    if(type==='tesla'){                                                           // Blitzwerfer: Kupferspule mit Kugelelektrode
+      const hgt = .5+c*.05+a*.03, El = M(0xbfe8ff,{emissive:0x6fc8ff,emissiveIntensity:1.1}), Cu = M(0xb87333,{metalness:.7,roughness:.35}), Wh = M(0xe6e2d6,{roughness:.5});
+      add(mesh(cyl(.2,.26,.1),A,0,.05,0)); add(mesh(cyl(.05,.07,hgt),S,0,.1+hgt/2,0));
+      const rings = 4+Math.min(3,c+Math.floor(a/2)); for(let i=0;i<rings;i++){ const rg=add(mesh(new THREE.TorusGeometry(.17-i*.014,.02,6,16),Cu,0,.2+i*(hgt-.14)/rings,0)); rg.rotation.x=H; }
+      add(mesh(ball(.085+a*.012),El,0,.15+hgt,0)); for(let i=0;i<3;i++){ const an=i/3*TAU; add(mesh(cyl(.035,.045,.08,8),Wh,Math.sin(an)*.2,.14,Math.cos(an)*.2)); }
+      for(let i=0;i<(b?b+2:0);i++){ const an=i/(b+2)*TAU, pr=add(mesh(cone(.018,.16,5),S,Math.sin(an)*.1,.15+hgt,Math.cos(an)*.1)); pr.rotation.set(Math.cos(an)*1.1,0,-Math.sin(an)*1.1); }
+      for(let i=0;i<Math.min(4,d);i++){ const an=i*H+H/2; add(mesh(box(.1,.16,.1),Gd,Math.sin(an)*.25,.18,Math.cos(an)*.25)); add(mesh(cyl(.012,.012,.08,5),S,Math.sin(an)*.25,.3,Math.cos(an)*.25)); }
+      if(a>=3) add(mesh(new THREE.TorusGeometry(.13,.014,6,16),S,0,.15+hgt,0)).rotation.x=H;
+      mz = .15+hgt; mlen = 0; top = .3+hgt;
     }
     if(type==='rapid'){
       const n = 3+2*a, len = .42+b*.08, R = .05+.012*n;
@@ -1206,6 +1268,13 @@ const BUILD = {
     const topY = bh+top*s;
     head.userData.spins = spins;
     return {group:g, head, muzzleY:bh+mz*s, mlen:mlen*s, mx, nP};
+  },
+  wire(){                 // Stacheldraht: Spanische Reiter mit Drahtrollen, liegt auf dem Weg
+    const g = new THREE.Group(), Wd = M(THEME.crate,{roughness:.9,tex:'wood'}), St = M(0x8a8f88,{metalness:.6,roughness:.45});
+    for(let i=0;i<3;i++){ const an=i/3*Math.PI; for(const k of [-1,1]){ const b=mesh(box(.035,.5,.035),Wd,Math.cos(an)*.02,.17,Math.sin(an)*.02); b.rotation.set(Math.sin(an)*.9*k,0,-Math.cos(an)*.9*k); g.add(b); } }
+    for(let i=0;i<7;i++){ const an=i/7*TAU, rg=mesh(new THREE.TorusGeometry(.13,.008,4,12),St,Math.cos(an)*.27,.13,Math.sin(an)*.27); rg.rotation.y=-an; rg.castShadow=false; g.add(rg); }
+    { const rg=mesh(new THREE.TorusGeometry(.27,.008,4,20),St,0,.13,0); rg.rotation.x=H; rg.castShadow=false; g.add(rg); }
+    return g;
   },
   base(color){            // Fundament eines fusionierten Turms: Munitionsbunker, blockiert wie eine Mauer
     const g = new THREE.Group(), FR = M(THEME.frame,{roughness:.95,tex:'concrete'}), SAND = M(THEME.sand,{roughness:1,tex:'fabric'}), S = M(THEME.steel,{metalness:.5,roughness:.4,tex:'metal'}), WOOD = M(THEME.crate,{roughness:.9,tex:'wood'});
@@ -2122,6 +2191,13 @@ function unitNear(x,z,rad,skip){                    // nächster Turm, Fusions-S
   return best;
 }
 function placeCheck(c,r){
+  if(state.build==='wire'){                          // Stacheldraht liegt auf dem Weg, blockiert nichts
+    const c0=Math.round(c), r0=Math.round(r); if(!inside(c0,r0)) return 'Ausserhalb'; const i=idx(c0,r0);
+    if(rock[i] || isPortal(c0,r0)) return 'Hier kann nicht gebaut werden';
+    if(FREE()){ if(!walk[i]) return 'Stacheldraht gehört auf die Strecke'; } else if(grid[i]) return 'Feld ist besetzt';
+    const p=cellPos(FREE()?c:c0,FREE()?r:r0); if(mines.some(m=>Math.hypot(m.x-p.x,m.z-p.z)<.7)) return 'Hier liegt schon etwas';
+    return null;
+  }
   if(FREE()){
     if(!(c>=0 && r>=0 && c<=COLS-1 && r<=ROWS-1)) return 'Ausserhalb';
     const c0=Math.round(c), r0=Math.round(r);
@@ -2209,6 +2285,7 @@ function place(c,r){
   const def=TOWERS[state.build], cost=price(def.cost);
   if(state.gold<cost) return 'Nicht genug Gold';
   state.gold-=cost;
+  if(def.wire){ const p=FREE()?cellPos(c,r):cellPos(Math.round(c),Math.round(r)); addMine(p.x,p.z,{dmg:def.dmg,slow:def.slow,uses:def.uses},null,0x8a8f88,true); sfx('build'); buzz(12); updateGhost(); updateUI(); return null; }
   { const p=cellPos(c,r); for(let i=mines.length-1;i>=0;i--) if(Math.abs(mines[i].x-p.x)<.1&&Math.abs(mines[i].z-p.z)<.1) dropMine(i); }
   const t=newTower(state.build,c,r,{lv:[0,0,0,0],spent:cost,c,r}); undo.push(t); sfx('build'); buzz(12);
   recomputePaths(); updateGhost(); updateUI(); return null;
@@ -2323,7 +2400,7 @@ function hitFx(e,dmg,dot){
 }
 function damage(e,dmg,bonusGold,dot){
   if(e.dead || NET.client) return; if(e.markT>state.time) dmg*=1+e.mark;
-  if(e.sh>0){ const a=Math.min(e.sh,dmg); e.sh-=a; dmg-=a;                                             // Schild fängt Schaden ab, bis er aufgebraucht ist
+  if(e.sh>0){ const k=e.shx||1, a=Math.min(e.sh,dmg*k); e.sh-=a; dmg-=a/k; e.shx=1;                                             // Schild fängt Schaden ab, bis er aufgebraucht ist
     if(e.sh<=0){ const b=e.group.userData.shield; if(b) b.visible=false; floatText(hitPoint(e),'Schild weg',0x7fe0f0,1); pulse(e.pos,0x7fe0f0,.9); }
     else if(state.time>e.immT){ e.immT=state.time+1; floatText(hitPoint(e),'Schild',0x7fe0f0,.8); }
     if(dmg<=0) return; }
@@ -2455,7 +2532,7 @@ function hit(e,s,area,mult){
   let d=s.dmg*(mult||1);
   if(s.big && BIGS[e.type]) d*=s.big;
   if(s.crit && Math.random()<s.crit){ d*=3; e.dCrit=true; e.dT=0; burst(hitPoint(e),0xffffff,3); }
-  applyEffects(e,s); damage(e,d,s.bounty);
+  applyEffects(e,s); e.shx=s.shieldX||1; damage(e,d,s.bounty);
   if(s.exec && !e.dead && e.type!=='boss' && e.hp<e.maxHp*s.exec){ floatText(hitPoint(e),'erledigt',THEME.bad,1); damage(e,e.hp*2+1,s.bounty); }
 }
 function applyEffects(e,s){
@@ -2469,7 +2546,7 @@ function applyEffects(e,s){
   if(s.shred) reveal(e);
 }
 function splashAt(at,rad,s,col,mult){
-  for(const e of enemies){ if(e.dead || (e.air&&!s.air)) continue;
+  for(const e of enemies){ if(e.dead || (e.air&&!s.air) || (s.airOnly&&!e.air)) continue;
     const dx=e.pos.x-at.x, dz=e.pos.z-at.z; if(dx*dx+dz*dz<=rad*rad) hit(e,s,true,mult); }
   pulse(at,col,rad);
 }
@@ -2481,8 +2558,8 @@ function chainFrom(e,s,mult){
 }
 function fire(t,e){
   const d=TOWERS[t.type], s=t.stats, col=THEME.towers[t.type].shot, from=muzzle(t), big=1+t.mx*.16+(t.members.length-1)*.2;
-  const heavy=t.type==='gun'||t.type==='mortar'||t.type==='arty'||t.type==='rocket'||t.type==='sniper';
-  let mult=1; if(!d.cone && t.type!=='frost') flash(from,big,t.yaw,heavy); t.kick=1;
+  const heavy=t.type==='gun'||t.type==='mortar'||t.type==='arty'||t.type==='rocket'||t.type==='sniper'||t.type==='pak';
+  let mult=1; if(!d.cone && t.type!=='frost' && t.type!=='tesla') flash(from,big,t.yaw,heavy); t.kick=1;
   if(HI&&t.type==='rapid'&&Math.random()<.6){ const m=new THREE.Mesh(pGeo,B(0xc9a23c)), a=t.yaw+H; m.position.set(t.x,t.muzzleY,t.z); m.scale.set(.35,.35,.7); scene.add(m); fx.push({m,v:new THREE.Vector3(Math.sin(a)*1.6,2.2+Math.random(),Math.cos(a)*1.6),life:.45,max:.45,kind:'p'}); }      // Hülse fliegt seitlich weg
   { const sm=heroes.find(h=>h.id==='smith'&&h.placed&&near(h,t.x,t.z,HERO_AURA)); if(sm){ mult*=1.15+.02*heroLvl(); if(sm.buffT>state.time) mult*=2; } }
   for(const h of heroes) if(h.art.tdmg && h.placed && near(h,t.x,t.z,HERO_AURA)){ mult*=1+h.art.tdmg; break; }      // Set Artillerist      // Waffenmeisterin
@@ -2507,17 +2584,21 @@ function fire(t,e){
     }
     if(s.splash) splashAt(first,s.splash,s,THEME.towers[t.type].color,mult*.5);
     if(s.chain) chainFrom(e,s,mult);
+    if(t.type==='tesla'){ let p0=from.clone(); const n=HI?5:3; for(let i=1;i<=n;i++){ const p1=from.clone().lerp(end,i/n); if(i<n){ p1.x+=(Math.random()-.5)*.28; p1.y+=(Math.random()-.5)*.22; p1.z+=(Math.random()-.5)*.28; } beam(p0,p1,0xdff3ff,.012+.006*big,.11); beam(p0,p1,0x6fc8ff,.03+.01*big,.2); p0=p1; }      // gezackter Blitz
+      burst(end,0xbfe8ff,HI?3:1); sfx('zap'); return; }
     beam(from,end,0xfff6d8,.006+.004*big,.09); beam(from,end,0xffd890,.014+.01*big,.34); dust(first,HI?3:1,.8); sfx('zap'); return;      // heller Strich mit Nachleuchten
   }
-  const kind = d.arc ? (d.flight?'arty':'mortar') : t.type==='rocket'?'rocket' : t.type==='frost'?'wave' : (t.type==='mg'||t.type==='rapid')?'tracer' : 'shell';
+  const kind = d.arc ? (d.flight?'arty':'mortar') : t.type==='rocket'?'rocket' : t.type==='frost'?'wave' : (t.type==='mg'||t.type==='rapid'||t.type==='flak')?'tracer' : 'shell';
   const P=projMesh(kind,big,s), m=P.m; m.position.copy(from); m.rotation.y=t.yaw; scene.add(m);
-  const sh={m,s,col:dustCol(),big,mult,aim:true,trail:HI?P.trail:0,tk:P.tk,grow:P.grow,wob:P.wob,kind};
+  if(t.type==='pak') m.scale.multiplyScalar(1.5);
+  const sh={m,s,col:dustCol(),big,mult,aim:true,trail:HI?P.trail:0,tk:P.tk,grow:P.grow,wob:P.wob,kind:t.type==='flak'?'flak':kind};
   if(d.arc){ const T=d.flight||.85; Object.assign(sh,{arc:true,from,to:new THREE.Vector3(e.pos.x+e.vx*T,0,e.pos.z+e.vz*T),t:0,T,h:d.flight?4.2:1.6}); sfx(d.flight?'boom':'heavy');
     if(d.flight){ const mk=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0x1a1208,transparent:true,opacity:0,depthWrite:false})); mk.position.set(sh.to.x,.02,sh.to.z); scene.add(mk); fx.push({m:mk,life:T,max:T,kind:'aim',k:.7+s.splash*.5}); } }   // Schatten kündigt den Einschlag an
   else { Object.assign(sh,{target:e,last:hitPoint(e),speed:d.speed}); sfx(t.type==='gun'&&t.mx>=3?'heavy':'shot'); }
   shots.push(sh);
 }
 function impact(sh,at){
+  if(sh.kind==='flak'){ puff(at,1.5,0x26262a); if(HI) puff(new THREE.Vector3(at.x+.15,at.y+.1,at.z-.1),1.1,0x3a3a3e); }       // Sprengwolke der Flak
   const s=sh.s;
   if(s.splash){
     splashAt(at,s.splash,s,sh.col,sh.mult); if(s.splash>=.8) blast(at,Math.min(1.7,s.splash*.6)); if(sh.arc) shake(sh.h>3?7:2+sh.big*1.5); if(sh.arc) smoke(new THREE.Vector3(at.x,.2,at.z),sh.big); dust(at,HI?5:2,Math.min(1.6,.7+s.splash*.4)); if(sh.big>1.4 && sh.arc) sfx('boom');
@@ -2607,9 +2688,9 @@ function autoAbility(){
   if(id==='trade') useAbility();
 }
 /* Minen: liegen auf dem Weg und explodieren, sobald ein Gegner darüberfährt. Vom Sprengmeister (owner null) oder von Minenlegern. */
-function addMine(x,z,s,owner,col){
-  const m=new THREE.Group(); m.add(mesh(cyl(.17,.21,.08,10),M(0x1c1f1a),0,.04,0)); m.add(mesh(ball(.05),M(col,{emissive:col,emissiveIntensity:.9}),0,.11,0));
-  m.position.set(x,0,z); scene.add(m); mines.push({x,z,m,s,owner,col}); pulse(m.position,col,.5);
+function addMine(x,z,s,owner,col,wire){
+  let m; if(wire){ m=BUILD.wire(); m.rotation.y=(x*7+z*3)%3; } else { m=new THREE.Group(); m.add(mesh(cyl(.17,.21,.08,10),M(0x1c1f1a),0,.04,0)); m.add(mesh(ball(.05),M(col,{emissive:col,emissiveIntensity:.9}),0,.11,0)); }
+  m.position.set(x,0,z); scene.add(m); mines.push({x,z,m,s,owner,col,wire:!!wire,uses:s.uses||0}); pulse(m.position,col,.5);
 }
 function layMines(n,dmg){                                 // Sprengmeister: Minen nur auf Wegstücke in seinem Umkreis, zuerst dort, wo die Gegner als Nächstes durchkommen
   const hx=hero.t.x, hz=hero.t.z, R=HERO_RANGE, cand=[];
@@ -2634,8 +2715,11 @@ function mineLayer(t,dt){                                // Minenleger: legt Min
   { const mn=mines[mines.length-1], d=new THREE.Mesh(PGEO.disc,M(0x1c1f1a)); mn.m.visible=false; d.position.set(t.x,t.muzzleY||.6,t.z); scene.add(d); fx.push({m:d,a:d.position.clone(),b:new THREE.Vector3(p.x,.04,p.z),life:.5,max:.5,kind:'fly',end:()=>{ mn.m.visible=true; }}); }
 }
 function dropMine(i){ const mn=mines[i]; scene.remove(mn.m); disposeGroup(mn.m); mines.splice(i,1); }
-function updateMines(){
+function updateMines(dt){
   for(let i=mines.length-1;i>=0;i--){ const mn=mines[i], s=mn.s;
+    if(mn.wire){ for(const e of enemies){ if(e.dead||e.air||Math.abs(e.pos.x-mn.x)>.55||Math.abs(e.pos.z-mn.z)>.55) continue;                 // Stacheldraht: bremsen, Schaden, Abnutzung
+        e.slowF=Math.min(e.slowF,1-s.slow); e.slowT=Math.max(e.slowT,state.time+.2); damage(e,s.dmg*(e.mul||1)*dt,0,true); mn.uses-=dt*(BIGS[e.type]?3:1); if(HI&&Math.random()<dt*5) burst(new THREE.Vector3(mn.x,.2,mn.z),0xb8bdb6,1); }
+      mn.m.scale.setScalar(.6+.4*Math.max(0,mn.uses)/(s.uses||1)); if(mn.uses<=0){ burst(new THREE.Vector3(mn.x,.2,mn.z),0x8a8f88,8); sfx('sell'); dropMine(i); } continue; }
     if(!enemies.some(e=>!e.dead&&(!e.air||s.air)&&Math.abs(e.pos.x-mn.x)<.5&&Math.abs(e.pos.z-mn.z)<.5)) continue;
     const p=new THREE.Vector3(mn.x,0,mn.z); splashAt(p,s.splash||1.2,s,mn.col,1);
     for(let k=0;k<(s.cluster||0);k++){ const an=k/s.cluster*TAU+Math.random(), r=.7+Math.random()*.5; splashAt(new THREE.Vector3(p.x+Math.cos(an)*r,0,p.z+Math.sin(an)*r),.7,s,mn.col,.45); }
@@ -2858,7 +2942,7 @@ function update(dt){
     for(const e of enemies){ if(e.dead) continue;
       const dx=e.pos.x-t.x, dz=e.pos.z-t.z, d2=dx*dx+dz*dz;
       if(s.aura && !e.frostImm && d2<=s.range*s.range*.5){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); }
-      if((e.air&&!s.air) || ((e.camo||e.fogT>state.time)&&!s.see&&!scoutNear)) continue;
+      if((e.air&&!s.air) || (s.airOnly&&!e.air) || ((e.camo||e.fogT>state.time)&&!s.see&&!scoutNear)) continue;
       if(d2<=s.range*s.range) cand.push(e); }
     if(!cand.length) continue;
     if(t.mode==='strong') cand.sort((p,q)=>q.hp-p.hp); else if(t.mode==='weak') cand.sort((p,q)=>p.hp-q.hp); else cand.sort((p,q)=>p.remaining-q.remaining);
@@ -2882,7 +2966,7 @@ function update(dt){
     if(done){ impact(sh,at); scene.remove(sh.m); shots.splice(i,1); }
   }
 
-  if(mines.length && !C) updateMines();
+  if(mines.length && !C) updateMines(dt);
 
   for(let i=fx.length-1;i>=0;i--){
     const f=fx[i]; f.life-=dt; const k=Math.max(0,f.life/f.max);
@@ -3169,9 +3253,10 @@ const barKeys = () => TOWER_KEYS.filter(k=>TOWERS[k].cat===state.tab && (MAP.mod
 function buildBar(){
   const keys=barKeys(), raze=state.tab==='b'&&MAP.mode==='maze';
   $('towers').innerHTML=`<div class="tabsw"><button class="a tabb ${state.tab==='w'?'hot':''}" data-tab="w">Waffen</button><button class="a tabb ${state.tab==='b'?'hot':''}" data-tab="b">Bauten</button></div>`
-    +keys.map((k,i)=>`<button class="tb" data-k="${k}"><span class="k">${i+1}</span>${thumbTag(k)}${TOWERS[k].name}<span class="c">${price(TOWERS[k].cost)}</span></button>`).join('')
+    +keys.map((k,i)=>`<button class="tb" data-k="${k}"><span class="k">${i<9?i+1:''}</span>${thumbTag(k)}${TOWERS[k].name}<span class="c">${price(TOWERS[k].cost)}</span></button>`).join('')
     +(raze?`<button class="tb" data-k="raze"><span class="k">X</span><span class="x">✕</span>Abriss<span class="c">Mauern</span></button>`:'');
 }
+$('towers').addEventListener('wheel',e=>{ const el=$('towers'); if(el.scrollWidth>el.clientWidth){ el.scrollLeft+=e.deltaY||e.deltaX; e.preventDefault(); } },{passive:false});      // Mausrad blättert durch die Leiste
 $('towers').addEventListener('click',e=>{ const tb=e.target.closest('.tabb'); if(tb){ state.tab=tb.dataset.tab; buildBar(); updateUI(); return; } const b=e.target.closest('.tb'); if(b) setBuild(b.dataset.k); });
 $('wave').addEventListener('click',()=>startWave());
 $('bAuto').addEventListener('click',()=>{ if(NET.client){ toast('Auto-Wellen steuert der Ersteller des Raums'); return; } state.auto=!state.auto; if(state.auto&&!waveRunning()&&state.wave>0) state.autoTimer=1; updateUI(); });
@@ -3890,7 +3975,7 @@ function snapshot(){
     T:towers.map(t=>[t.id,t.type,t.c,t.r,t.owner,t.mode,t.members.map(m=>[m.lv.join(''),m.c,m.r,m.spent])]),
     E:enemies.filter(e=>!e.dead).map(e=>[e.id,e.type,r2(e.pos.x),r2(e.pos.z),Math.ceil(e.hp),Math.ceil(e.maxHp),(e.camo?1:0)|(e.armor?2:0)|(e.slowF<1?4:0)|(state.time<e.stunT?8:0)|(e.burnT>state.time?16:0)|(e.markT>state.time?32:0),r2(e.yaw)]),
     H:heroes.map(h=>[h.id,h.placed?1:0,h.t.c,h.t.r,Math.round(h.cd*10)/10,h.auto?1:0,r2(h.yawT)]),
-    M:mines.map(m=>[r2(m.x),r2(m.z)]),c:players.map(p=>p.pid&&!p.link?0:1),ev:NET.evq.splice(0)};
+    M:mines.map(m=>[r2(m.x),r2(m.z),m.wire?1:0]),c:players.map(p=>p.pid&&!p.link?0:1),ev:NET.evq.splice(0)};
 }
 function netPing(x,z,pid){
   if(NET.client){ netSend({t:'cmd',a:'ping',x,z}); return; }
@@ -3977,8 +4062,8 @@ function applySnap(S){
   for(const id in netIdx.E) if(!seenE[id]){ const e=netIdx.E[id]; if(!e.dead){ const hp=hitPoint(e); burst(hp,THEME.enemies[e.type].color,e.type==='boss'?26:10); smoke(hp,BIGS[e.type]?1.4:.8); removeEnemy(e); } delete netIdx.E[id]; }
   /* Minen */
   const key=m=>m.x.toFixed(1)+','+m.z.toFixed(1), want={}; for(const a of S.M) want[a[0].toFixed(1)+','+a[1].toFixed(1)]=a;
-  for(let i=mines.length-1;i>=0;i--){ const k=key(mines[i]); if(want[k]) delete want[k]; else { const mn=mines[i]; burst(new THREE.Vector3(mn.x,.3,mn.z),0xffb347,10); pulse(new THREE.Vector3(mn.x,0,mn.z),0xffb347,1.2); dropMine(i); } }
-  for(const k in want) addMine(want[k][0],want[k][1],{dmg:0},null,THEME.towers.miner.color);
+  for(let i=mines.length-1;i>=0;i--){ const k=key(mines[i]); if(want[k]) delete want[k]; else { const mn=mines[i]; if(!mn.wire){ burst(new THREE.Vector3(mn.x,.3,mn.z),0xffb347,10); pulse(new THREE.Vector3(mn.x,0,mn.z),0xffb347,1.2); } dropMine(i); } }
+  for(const k in want) addMine(want[k][0],want[k][1],{dmg:0},null,want[k][2]?0x8a8f88:THEME.towers.miner.color,!!want[k][2]);
   /* Ereignisse */
   for(const ev of S.ev||[]){
     if(ev.k==='toast') toast(ev.m);

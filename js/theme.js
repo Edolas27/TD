@@ -35,6 +35,10 @@ const THEME = {
     arty:   { color: 0x5c6539, accent: 0x282c1e, shot: 0x2b2b2b },
     radar:  { color: 0x8292a3, accent: 0x2c333b, shot: 0x9fd8ff },
     miner:  { color: 0xa88e3c, accent: 0x33301f, shot: 0x2b2b2b },
+    flak:   { color: 0x5f6b4a, accent: 0x2a3024, shot: 0xffe9a8 },
+    pak:    { color: 0x6c6a4c, accent: 0x2c2c22, shot: 0xffd28a },
+    tesla:  { color: 0x4a6a86, accent: 0x26323f, shot: 0xbfe8ff },
+    wire:   { color: 0x8a8f88, accent: 0x5a4630, shot: 0x2b2b2b },
   },
   enemies: {            // gedeckte Farben, aber jede Rolle mit eigenem Ton; accent = Erkennungsfarbe
     runner:  { color: 0x6e6a44, accent: 0x45432c, size: .22 },      // Jeep: oliv
