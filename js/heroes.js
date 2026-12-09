@@ -37,6 +37,15 @@ const HERO_HEAD = {      // Charakterkopf je Figur
 let HERO_FACE = 'r';      // Kopf-Stil: 'b' = markant (gewählt), 'a' = natürlich, 'c' = taktisch, '0' = rund
 const V3 = (a,b,c) => Array.isArray(a) ? new THREE.Vector3(a[0],a[1],a[2]) : new THREE.Vector3(a,b,c);
 const heroSimple = BUILD.hero;
+/* Tuch der Standarte: Feld in der Farbe des Kommandanten, goldener Rand, Stern */
+const FLAG_TEX = {};
+function flagTex(col){ if(FLAG_TEX[col]) return FLAG_TEX[col]; const cv=document.createElement('canvas'); cv.width=256; cv.height=160; const x=cv.getContext('2d'), c=new THREE.Color(col), css=k=>'#'+c.clone().multiplyScalar(k).getHexString();
+  const g=x.createLinearGradient(0,0,256,0); g.addColorStop(0,css(1)); g.addColorStop(1,css(.72)); x.fillStyle=g; x.fillRect(0,0,256,160);
+  x.fillStyle='rgba(0,0,0,.14)'; for(let i=0;i<6;i++) x.fillRect(30+i*40,0,10,160);                                  // Faltenschatten
+  x.strokeStyle='#e8c24a'; x.lineWidth=9; x.strokeRect(8,8,240,144); x.lineWidth=2.5; x.strokeRect(21,21,214,118);
+  x.fillStyle='#f4ecd2'; x.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, r=i%2?19:46; x.lineTo(128+Math.cos(a)*r,80+Math.sin(a)*r); } x.closePath(); x.fill(); x.strokeStyle='#e8c24a'; x.lineWidth=3; x.stroke();
+  const t=new THREE.CanvasTexture(cv); return FLAG_TEX[col]=t; }
+
 /* ---------- Geformter Kopf: eine durchgehende Fläche statt zusammengesetzter Kugeln ----------
    Eine Kugel wird Punkt für Punkt zur Kopfform verschoben (Stirn, Brauenwulst, Augenhöhlen, Nase, Wangenknochen, Lippen,
    Kiefer, Kinn). Hautfarbe, Lippen, Bartschatten und Schatten in den Augenhöhlen liegen als Farbe auf den Punkten.
@@ -173,9 +182,13 @@ BUILD.hero = function(id,opt){
     if(face!=='r') orb(head,.1,Hr,0,.03,-.03,1.02,.95,.95);
     for(const sx of [-1,1]){ const bn=put(tor,new THREE.CylinderGeometry(.027,.032,.08,S(8)),D,wL.x+sx*.03+.02,wL.y+.03,wL.z+.03); bn.rotation.x=H; put(tor,new THREE.CylinderGeometry(.029,.029,.012,S(8)),Ms(0x9fd0e8,{roughness:.2,metalness:.4}),wL.x+sx*.03+.02,wL.y+.03,wL.z+.075).rotation.x=H; }
     bone(arm,hand.clone().add(V3(0,-.03,-.02)),hand.clone().add(V3(.02,.34,.4)),.012,.006,St,false); orb(arm,.03,Gd,hand.x,hand.y-.01,hand.z+.035,1.3,.5,1); bone(arm,hand.clone().add(V3(0,-.05,-.05)),hand.clone().add(V3(0,-.03,-.01)),.016,.016,Lth,false);   // Säbel, nach vorn gestreckt
-    bone(body,V3(-.26,.1,-.24),V3(-.3,1.32,-.3),.014,.012,St,false); orb(body,.03,Gd,-.3,1.34,-.3);                                                                                   // Standarte mit wehendem Tuch
-    const fls=[]; for(let i=0;i<4;i++){ const fl=put(body,new THREE.CylinderGeometry(.19,.19,.2-i*.012,S(8),1,true,-.5+i*.15,.75),Ms(col,{emissive:col,emissiveIntensity:.45,side:THREE.DoubleSide}),-.3,1.2-i*.004,-.49-i*.06); fl.rotation.y=i%2?.5:-.3; fls.push(fl); }
-    out.tick=(t,sw)=>{ fls.forEach((f,i)=>{ f.rotation.y=(i%2?.5:-.3)+Math.sin(t*3.2+i*.9)*.22*(1+sw); }); };
+    bone(body,V3(-.26,.1,-.24),V3(-.3,1.36,-.3),.014,.012,Ms(0x5a4630,{roughness:.8}),false); put(body,new THREE.ConeGeometry(.026,.1,6),Gd,-.3,1.43,-.3); orb(body,.026,Gd,-.3,1.37,-.3); put(body,new THREE.CylinderGeometry(.02,.02,.03,8),Gd,-.3,1.06,-.3);   // Standarte: Holzstange mit Messingspitze
+    { const W=.46, Hh=.29, nx=HI?12:6, ny=HI?5:3, geo=new THREE.PlaneGeometry(W,Hh,nx,ny), mat=new THREE.MeshStandardMaterial({map:flagTex(col),side:THREE.DoubleSide,roughness:.85,metalness:0}), fl=new THREE.Mesh(geo,mat); fl.userData.own=true; fl.castShadow=true;
+      const fg=new THREE.Group(); fg.position.set(-.3,1.21,-.3); fg.rotation.y=Math.PI*.9; fg.add(fl); body.add(fg); const p=geo.attributes.position, base=Float32Array.from(p.array);
+      for(let k=0;k<p.count;k++) base[k*3]+=W/2;                                                    // linke Kante an der Stange
+      out.tick=(t,sw)=>{ const amp=1+sw*1.2; for(let k=0;k<p.count;k++){ const x=base[k*3], y=base[k*3+1], u=x/W;
+          p.setXYZ(k, x-u*u*.03, y-u*u*.045+Math.sin(u*5-t*4.2)*.012*u, Math.sin(u*6.5-t*5.2+y*4)*.05*u*amp+Math.sin(u*2.2-t*2.1)*.04*u); }
+        p.needsUpdate=true; geo.computeVertexNormals(); }; out.tick(0,0); }
   }
   if(id==='ice'){                                    // Funker: geduckt, Hand am Kopfhörer, Tornister-Funkgerät mit gebogener Antenne, Hörer am Mund
     const Rd=Ms(0x3d4a34,{tex:'metal',roughness:.7});

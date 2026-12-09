@@ -296,6 +296,7 @@ const hasPaths = t => !!t.members && !!FUSION[t.type] && t.members.every(m=>m.lv
 const canFuse = (a,b) => a!==b && a.type===b.type && hasPaths(a) && hasPaths(b) && !(mainMask(a)&mainMask(b)) && a.members.length+b.members.length<=FUSE_MAX;
 function addBase(owner,m){
   const g=BUILD.base(THEME.pathColors[mMain(m)]), p=cellPos(m.c,m.r); g.position.copy(p); scene.add(g);
+  { const dx=owner.x-p.x, dz=owner.z-p.z, L=Math.hypot(dx,dz); if(L>.9){ const cb=mesh(box(.04,.025,L-.7),M(0x1c1d1a,{roughness:.8}),dx/2,.014,dz/2); cb.rotation.y=Math.atan2(dx,dz); cb.castShadow=false; g.add(cb); } }      // Kabel zum Hauptturm
   m.base=g; gset(m.c,m.r,{type:'base',owner,c:m.c,r:m.r,x:p.x,z:p.z});
 }
 function dropBase(m){ if(m.base){ scene.remove(m.base); disposeGroup(m.base); m.base=null; } gset(m.c,m.r,null); }

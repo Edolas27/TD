@@ -549,7 +549,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 21', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 22', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -902,11 +902,12 @@ const BUILD = {
     }
     lv = lv||[0,0,0,0];
     const [a,b,c,d] = lv, mx = Math.max(a,b,c,d), nP = lv.filter(x=>x>0).length;
-    const PC = THEME.pathColors, GM = i => M(PC[i],{emissive:PC[i],emissiveIntensity:.6});
+    const PC = THEME.pathColors, PP = i => new THREE.Color(PC[i]).lerp(new THREE.Color(0x3b3e31),.42).getHex(), GM = i => M(PP(i),{roughness:.7,metalness:.25,tex:'metal'});      // Pfadfarbe als matter Anstrich, nichts leuchtet
+    const fused = !lv.sub && lv.filter(x=>x>=3).length>=2;                             // zwei Hauptpfade gibt es nur in einer Fusion
     const C = M(T.color,{tex:'camo'}), A = M(T.accent,{tex:'metal',metalness:.35}), S = M(THEME.steel,{metalness:.5,roughness:.35,tex:'metal'}), SAND = M(THEME.sand,{roughness:1,tex:'fabric'}), WOOD = M(THEME.crate,{roughness:.9,tex:'wood'});
     const Ga = GM(0), Gb = GM(1), Gc = GM(2), Gd = GM(3);
     const C2 = M(shade(T.color,.78),{tex:'camo'}), FR = M(THEME.frame,{roughness:.95,tex:'concrete'});
-    const bh = .26+mx*.06+Math.max(0,nP-1)*.06+(type==='sniper'?.24:0), br = .36+mx*.012+Math.max(0,nP-1)*.03;
+    const bh = .26+mx*.06+Math.max(0,nP-1)*.04+(type==='sniper'?.24:0), br = .36+mx*.012+(fused?.13:0);
     if(type==='sniper'){                                                      // Hochstand auf vier Beinen
       for(const sx of [-1,1]) for(const sz of [-1,1]){ const lg=mesh(box(.055,bh+.03,.055),A,sx*(br-.07),bh/2,sz*(br-.07)); lg.rotation.z=-sx*.1; lg.rotation.x=sz*.1; g.add(lg); }
       if(HI) for(const sz of [-1,1]) for(const k of [-1,1]){ const cb=mesh(box(br*2-.12,.028,.028),S,0,bh*.5,sz*(br-.07)); cb.rotation.z=k*.55; g.add(cb); }
@@ -917,11 +918,26 @@ const BUILD = {
     if(HI && type!=='sniper'){ for(let i=0;i<8;i++){ const an=i/8*TAU; g.add(mesh(cyl(.018,.018,.03,6),S,Math.sin(an)*(br-.035),bh+.008,Math.cos(an)*(br-.035))); }
       g.add(mesh(box(.15,bh*.55,.03),S,0,bh*.38,-(br+.035))); g.add(mesh(box(.05,.05,.02),M(THEME.gold),.04,bh*.38,-(br+.05))); }
     if(!mx) for(let i=0;i<7;i++){ const an=i/7*TAU+.2, sb=mesh(box(.2,.1,.13),M(THEME.sand,{roughness:1,tex:'fabric'}),Math.sin(an)*.41,.05+(i%2)*.0,Math.cos(an)*.41); sb.rotation.y=an; g.add(sb); }   // Sandsäcke
-    let ry = .06;
-    lv.forEach((t,i)=>{ if(!t) return;                                  // Sockelring + Stufenmarken je Pfad
-      g.add(mesh(cyl(br+.09,br+.11,.06,16),GM(i),0,ry,0)); ry += .07;
-      for(let k=0;k<t;k++){ const an=i*H+(k-(t-1)/2)*.24, p=mesh(box(.07,.09,.05),GM(i),Math.sin(an)*(br+.04),bh*.62,Math.cos(an)*(br+.04)); p.rotation.y=an; g.add(p); } });
-    if(mx>=3) g.add(mesh(cyl(br+.03,br+.03,.05,12),S,0,bh-.03,0));
+    lv.forEach((t,i)=>{ if(!t) return;                                  // Stufe je Pfad: aufgemalte Streifen am Sockel, wie Rangabzeichen
+      for(let k=0;k<t;k++){ const an=i*H+(k-(t-1)/2)*.2+H/2, rr=type==='sniper'?br+.02:br+(bh*.5-bh*.62*.5)*.0+.032, p=mesh(box(.05,.1,.012),GM(i),Math.sin(an)*rr,bh*.6,Math.cos(an)*rr); p.rotation.y=an; p.castShadow=false; g.add(p); } });
+    if(type!=='sniper'){
+      if(mx>=3) g.add(mesh(cyl(br+.03,br+.03,.05,12),S,0,bh-.03,0));                                                                   // Stahlkranz
+      if(mx>=4) for(let i=0;i<8;i++){ const an=i/8*TAU+TAU/16, p=mesh(box(.2,bh*.5,.03),A,Math.sin(an)*(br+.075),bh*.27,Math.cos(an)*(br+.075)); p.rotation.y=an; p.rotation.x=0; g.add(p); }   // Panzerschürzen
+      if(mx>=5){ g.add(mesh(cyl(br+.115,br+.125,.025,16),M(THEME.gold,{metalness:.6,roughness:.35}),0,.045,0)); for(let i=0;i<4;i++){ const an=i*H+H/2; g.add(mesh(box(.09,.13,.09),S,Math.sin(an)*(br+.13),.065,Math.cos(an)*(br+.13))); } }   // Messingband, Eckklötze
+      if(fused){ g.add(mesh(cyl(br+.2,br+.24,.07,8),FR,0,.035,0)); for(let i=0;i<4;i++){ const an=i*H+H/2, lg=mesh(box(.1,.06,.34),A,Math.sin(an)*(br+.26),.05,Math.cos(an)*(br+.26)); lg.rotation.y=an; g.add(lg); g.add(mesh(cyl(.07,.085,.04,8),S,Math.sin(an)*(br+.42),.02,Math.cos(an)*(br+.42))); }   // breite Plattform mit Stützen
+        for(let i=0;i<2;i++){ const an=H*.5+i*Math.PI+.5, cr=mesh(box(.17,.13,.13),WOOD,Math.sin(an)*(br+.19),.135,Math.cos(an)*(br+.19)); cr.rotation.y=an; g.add(cr); } }                                                                // Munitionskisten
+    }
+    if(fused){                                                                // Fusion: die Waffen der Hauptpfade stehen als Zwilling oder Drilling auf einem gemeinsamen Drehkranz
+      const mains=[0,1,2,3].filter(i=>lv[i]>=3), k=mains.length>2?.6:.74, fh=new THREE.Group(), ud=fh.userData; fh.position.y=bh; g.add(fh); ud.spins=[]; ud.spinZs=[]; ud.recoils=[];
+      fh.add(mesh(cyl(br-.01,br+.03,.07,12),S,0,.035,0)); fh.add(mesh(box(br*1.7,.05,.3),A,0,.09,-.02));               // Drehkranz und Lafettenbrücke
+      let mY=bh+.3, mL=.4;
+      mains.forEach((pi,n)=>{ const l=[0,0,0,0]; l[pi]=lv[pi]; if(n===0) lv.forEach((v,q)=>{ if(v&&v<3) l[q]=v; }); l.sub=1;
+        const sub=BUILD.tower(type,l), sh=sub.head, rel=sub.muzzleY-sh.position.y; sub.group.remove(sh); disposeGroup(sub.group);
+        const mid=mains.length===3&&n===1; sh.position.set(mains.length===2?(n?.3:-.3):(n-1)*.4,.1+(mid?.12:0),mid?-.1:0); sh.scale.multiplyScalar(k); fh.add(sh);
+        ud.spins.push(...(sh.userData.spins||[])); if(sh.userData.spinZ) ud.spinZs.push(sh.userData.spinZ); if(sh.userData.recoil) ud.recoils.push(sh.userData.recoil);
+        if(!n||mid){ mY=bh+.1+(mid?.12:0)+rel*k/ (sh.scale.x/k||1) * (sh.scale.x/k||1); mL=sub.mlen*k; } });
+      return {group:g, head:fh, muzzleY:mY, mlen:mL, mx, nP};
+    }
     const head = new THREE.Group(); head.position.y = bh; g.add(head);
     const spins = [];
     const add = m => { head.add(m); return m; };
@@ -948,9 +964,9 @@ const BUILD = {
       if(b>=4) for(const s of [-1,1]) add(mesh(box(.07,.07,.4),Gb,s*(bw/2+.05),.04,.02));
       if(b>=5) add(mesh(box(bw+.2,.05,.12),Gb,0,.36,-.1));
       if(c){ const mh=.16*c; add(mesh(cyl(.022,.022,mh),S,-.13,.3+mh/2,-.12)); add(mesh(ball(.05),Gc,-.13,.32+mh,-.12)); top=Math.max(top,.4+mh);
-        if(c>=2){ const dish=add(mesh(new THREE.ConeGeometry(.13,.08,10,1,true),M(PC[2],{emissive:PC[2],emissiveIntensity:.6,side:THREE.DoubleSide}),.12,.42,-.1)); dish.rotation.x=-2.2; }
+        if(c>=2){ const dish=add(mesh(new THREE.ConeGeometry(.13,.08,10,1,true),M(PP(2),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),.12,.42,-.1)); dish.rotation.x=-2.2; }
         if(c>=3) add(mesh(cyl(.04,.04,.3),S,0,.32,.2,H));
-        if(c>=4){ const dish=add(mesh(new THREE.ConeGeometry(.1,.07,10,1,true),M(PC[2],{emissive:PC[2],emissiveIntensity:.6,side:THREE.DoubleSide}),-.02,.5,-.2)); dish.rotation.x=-2.4; }
+        if(c>=4){ const dish=add(mesh(new THREE.ConeGeometry(.1,.07,10,1,true),M(PP(2),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),-.02,.5,-.2)); dish.rotation.x=-2.4; }
         if(c>=5){ const rg=add(mesh(new THREE.TorusGeometry(.17,.02,6,20),Gc,-.13,.3+mh,-.12)); rg.rotation.x=H; spins.push(rg); } }
       if(d){ add(mesh(cyl(r+.04+.02*d,r+.02,.1),Gd,0,.17,len+.04,H));
         for(let i=0;i<d;i++) add(mesh(ball(.065),Gd,(i-(d-1)/2)*.13,.36,-.08-Math.abs(i-(d-1)/2)*.03));
@@ -1002,7 +1018,7 @@ const BUILD = {
       if(d){ const fn = d<3?2:d<5?4:6, fl = .42+.08*d;
         for(let i=0;i<fn;i++){ const row=Math.floor(i/2); add(mesh(cyl(.035,.035,fl),S,(i%2?1:-1)*(bs+.02+row*.07),.3+fl*.25+row*.03,-.05+fl*.25,Math.PI/4)); }
         add(mesh(box(bs*2+.1,.07,.16),Gd,0,.26,-.06));
-        if(d>=2){ const dish=add(mesh(new THREE.ConeGeometry(.12,.07,10,1,true),M(PC[3],{emissive:PC[3],emissiveIntensity:.6,side:THREE.DoubleSide}),0,.52,-.26)); dish.rotation.x=-2.3; }
+        if(d>=2){ const dish=add(mesh(new THREE.ConeGeometry(.12,.07,10,1,true),M(PP(3),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),0,.52,-.26)); dish.rotation.x=-2.3; }
         if(d>=4) add(mesh(cyl(.02,.02,.3),S,.16,.5,-.26));
         if(d>=5){ const rg=add(mesh(new THREE.TorusGeometry(.16,.02,6,20),Gd,.16,.66,-.26)); rg.rotation.x=H; spins.push(rg); } }
       mz = .55; mlen = .25; top = .75+(d?.1*d:0)*.6;
@@ -1080,7 +1096,7 @@ const BUILD = {
       for(let i=0;i<b;i++){ const sx=i%2?1:-1; g.add(mesh(cyl(.032,.032,.3,8),i>2?S:Gb,sx*.31,bh+.035+Math.floor(i/2)*.068,-.04,H)); }     // Salve: Reserveraketen
       let rtop=.62;
       if(c){ const mh=.1+c*.03, dd=new THREE.Group(); add(mesh(cyl(.012,.012,mh,6),S,.2,.36+mh/2,-.14)); dd.position.set(.2,.36+mh,-.14); head.add(dd); rtop=.5+mh;      // Zielsuche: Suchkopf-Radar
-        const ds=mesh(new THREE.ConeGeometry(.06+c*.012,.05,12,1,true),M(PC[2],{emissive:PC[2],emissiveIntensity:.5,side:THREE.DoubleSide}),0,.03,.02); ds.rotation.x=-1.2; dd.add(ds); dd.add(mesh(ball(.02),Gc,0,.06,.06)); if(c>=3) spins.push(dd); }
+        const ds=mesh(new THREE.ConeGeometry(.06+c*.012,.05,12,1,true),M(PP(2),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),0,.03,.02); ds.rotation.x=-1.2; dd.add(ds); dd.add(mesh(ball(.02),Gc,0,.06,.06)); if(c>=3) spins.push(dd); }
       for(let i=0;i<Math.min(d,4);i++){ const px=(i%2?1:-1)*(.055*cols+.012), py=(i>1?1:-1)*(.055*rows+.012); pod.add(mesh(cyl(.01,.01,.22,5),S,px,py,.05+pl/2+.1,H)); pod.add(mesh(ball(.022),Gd,px,py,.05+pl/2+.21)); }   // Panzerabwehr: Abstandszünder, ab V Seitenschürzen
       if(d>=5) for(const sx of [-1,1]) add(mesh(box(.03,.3,.3),Gd,sx*.235,.22,.02));
       mz=.42; mlen=.3; top=rtop;
@@ -1126,7 +1142,7 @@ const BUILD = {
       { const ds=mesh(new THREE.ConeGeometry(.2+a*.02,.1,seg(18),1,true),M(T.color,{side:THREE.DoubleSide,tex:'metal',metalness:.4}),0,.06,.03); ds.rotation.x=-1.2; dg.add(ds); }
       dg.add(mesh(cyl(.012,.012,.2,6),S,0,.08,.1,1.2)); dg.add(mesh(ball(.03),M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:.9}),0,.15,.19)); dg.add(mesh(cyl(.04,.05,.06,8),A,0,0,0));
       if(a){ const rr=mesh(new THREE.TorusGeometry(.2+a*.02,.012,6,20),Ga,0,.042,.077); rr.rotation.x=H-1.2; dg.add(rr); }             // Aufklärung: Schüsselrand, ab III zweite Antenne
-      if(a>=3){ const d2=mesh(new THREE.ConeGeometry(.09,.05,12,1,true),M(PC[0],{emissive:PC[0],emissiveIntensity:.5,side:THREE.DoubleSide}),0,.2,-.04); d2.rotation.x=1.2; dg.add(d2); dg.add(mesh(cyl(.01,.01,.16,5),S,0,.12,-.02)); }
+      if(a>=3){ const d2=mesh(new THREE.ConeGeometry(.09,.05,12,1,true),M(PP(0),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),0,.2,-.04); d2.rotation.x=1.2; dg.add(d2); dg.add(mesh(cyl(.01,.01,.16,5),S,0,.12,-.02)); }
       for(let i=0;i<b;i++){ const hh=.3+i*.04; add(mesh(cyl(.007,.007,hh,5),S,.12-i*.05,.18+hh/2,-.17)); add(mesh(ball(.018),Gb,.12-i*.05,.18+hh,-.17)); }      // Feuerleitung: Funkantennen, ab III Lagebildschirm
       if(b>=3) add(mesh(box(.012,.1,.18),Gb,.166,.1,-.06));
       if(c){ dg.add(mesh(cyl(.03,.04,.12,10),S,0,-.06,.06,H)); dg.add(mesh(cyl(.022,.022,.012,10),Gc,0,-.06,.125,H));                 // Zielmarkierung: Laserkopf mit Strahlstäben
@@ -1161,24 +1177,18 @@ const BUILD = {
       if(b>=4){ const rg=add(mesh(new THREE.TorusGeometry(.2,.025,6,20),GD,0,.95,-.2)); spins.push(rg); }
       mz = .5; mlen = 0; top = .62+a*.04+(b?.25+b*.05:0);
     }
-    const s = 1+mx*.055+Math.max(0,nP-1)*.05; head.scale.setScalar(s);
+    const s = 1+mx*.055+(fused?.08:0); head.scale.setScalar(s);
     const topY = bh+top*s;
-    /* Stufe 4+: kreisende Energiesplitter · Stufe 5: Heiligenschein und Lichtsäule */
-    const orbit = new THREE.Group(); orbit.position.y = bh+.25*s;
-    lv.forEach((t,i)=>{ if(t<4) return; const k=t>=5?3:2;
-      for(let j=0;j<k;j++){ const an=j/k*TAU+i*.8; orbit.add(mesh(new THREE.OctahedronGeometry(.075),GM(i),Math.cos(an)*(.56+nP*.03),(i-1.5)*.09,Math.sin(an)*(.56+nP*.03))); } });
-    if(orbit.children.length){ g.add(orbit); g.userData.orbit = orbit; }
-    let hi = 0;
-    lv.forEach((t,i)=>{ if(t<5) return; const h=mesh(new THREE.TorusGeometry(.3+hi*.07,.025,6,28),GM(i),0,topY+.22+hi*.05,0); h.rotation.x=H; g.add(h); hi++;
-      const bm=new THREE.Mesh(new THREE.CylinderGeometry(.05,.16,topY+.2,8,1,true),new THREE.MeshBasicMaterial({color:PC[i],transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
-      bm.position.y=(topY+.2)/2; bm.userData.own=true; g.add(bm); });
     head.userData.spins = spins;
     return {group:g, head, muzzleY:bh+mz*s, mlen:mlen*s, mx, nP};
   },
-  base(color){            // Fundament eines fusionierten Turms: blockiert wie eine Mauer
-    const g = new THREE.Group();
-    g.add(mesh(box(.86,.22,.86),M(THEME.towers.wall.accent),0,.11,0));
-    g.add(mesh(cyl(.26,.3,.08,10),M(color,{emissive:color,emissiveIntensity:.5}),0,.26,0));
+  base(color){            // Fundament eines fusionierten Turms: Munitionsbunker, blockiert wie eine Mauer
+    const g = new THREE.Group(), FR = M(THEME.frame,{roughness:.95,tex:'concrete'}), SAND = M(THEME.sand,{roughness:1,tex:'fabric'}), S = M(THEME.steel,{metalness:.5,roughness:.4,tex:'metal'}), WOOD = M(THEME.crate,{roughness:.9,tex:'wood'});
+    const P = new THREE.Color(color).lerp(new THREE.Color(0x3b3e31),.42).getHex();
+    g.add(mesh(cyl(.4,.44,.2,8),FR,0,.1,0)); { const r=mesh(cyl(.3,.4,.1,8),FR,0,.25,0); g.add(r); }
+    g.add(mesh(cyl(.13,.13,.03,10),S,0,.31,0)); g.add(mesh(box(.05,.02,.16),M(P,{roughness:.7}),0,.33,0));                       // Luke mit Farbstreifen des Pfads
+    for(let i=0;i<5;i++){ const an=i/5*TAU+.4, sb=mesh(box(.2,.1,.13),SAND,Math.sin(an)*.43,.05,Math.cos(an)*.43); sb.rotation.y=an; g.add(sb); }
+    g.add(mesh(box(.16,.12,.12),WOOD,.3,.26,.12)); g.add(mesh(cyl(.035,.035,.16,6),S,-.28,.28,-.14));
     return g;
   },
   hero(id){          // body und arm werden für Animationen bewegt
@@ -1359,6 +1369,15 @@ const HERO_HEAD = {      // Charakterkopf je Figur
 let HERO_FACE = 'r';      // Kopf-Stil: 'b' = markant (gewählt), 'a' = natürlich, 'c' = taktisch, '0' = rund
 const V3 = (a,b,c) => Array.isArray(a) ? new THREE.Vector3(a[0],a[1],a[2]) : new THREE.Vector3(a,b,c);
 const heroSimple = BUILD.hero;
+/* Tuch der Standarte: Feld in der Farbe des Kommandanten, goldener Rand, Stern */
+const FLAG_TEX = {};
+function flagTex(col){ if(FLAG_TEX[col]) return FLAG_TEX[col]; const cv=document.createElement('canvas'); cv.width=256; cv.height=160; const x=cv.getContext('2d'), c=new THREE.Color(col), css=k=>'#'+c.clone().multiplyScalar(k).getHexString();
+  const g=x.createLinearGradient(0,0,256,0); g.addColorStop(0,css(1)); g.addColorStop(1,css(.72)); x.fillStyle=g; x.fillRect(0,0,256,160);
+  x.fillStyle='rgba(0,0,0,.14)'; for(let i=0;i<6;i++) x.fillRect(30+i*40,0,10,160);                                  // Faltenschatten
+  x.strokeStyle='#e8c24a'; x.lineWidth=9; x.strokeRect(8,8,240,144); x.lineWidth=2.5; x.strokeRect(21,21,214,118);
+  x.fillStyle='#f4ecd2'; x.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, r=i%2?19:46; x.lineTo(128+Math.cos(a)*r,80+Math.sin(a)*r); } x.closePath(); x.fill(); x.strokeStyle='#e8c24a'; x.lineWidth=3; x.stroke();
+  const t=new THREE.CanvasTexture(cv); return FLAG_TEX[col]=t; }
+
 /* ---------- Geformter Kopf: eine durchgehende Fläche statt zusammengesetzter Kugeln ----------
    Eine Kugel wird Punkt für Punkt zur Kopfform verschoben (Stirn, Brauenwulst, Augenhöhlen, Nase, Wangenknochen, Lippen,
    Kiefer, Kinn). Hautfarbe, Lippen, Bartschatten und Schatten in den Augenhöhlen liegen als Farbe auf den Punkten.
@@ -1495,9 +1514,13 @@ BUILD.hero = function(id,opt){
     if(face!=='r') orb(head,.1,Hr,0,.03,-.03,1.02,.95,.95);
     for(const sx of [-1,1]){ const bn=put(tor,new THREE.CylinderGeometry(.027,.032,.08,S(8)),D,wL.x+sx*.03+.02,wL.y+.03,wL.z+.03); bn.rotation.x=H; put(tor,new THREE.CylinderGeometry(.029,.029,.012,S(8)),Ms(0x9fd0e8,{roughness:.2,metalness:.4}),wL.x+sx*.03+.02,wL.y+.03,wL.z+.075).rotation.x=H; }
     bone(arm,hand.clone().add(V3(0,-.03,-.02)),hand.clone().add(V3(.02,.34,.4)),.012,.006,St,false); orb(arm,.03,Gd,hand.x,hand.y-.01,hand.z+.035,1.3,.5,1); bone(arm,hand.clone().add(V3(0,-.05,-.05)),hand.clone().add(V3(0,-.03,-.01)),.016,.016,Lth,false);   // Säbel, nach vorn gestreckt
-    bone(body,V3(-.26,.1,-.24),V3(-.3,1.32,-.3),.014,.012,St,false); orb(body,.03,Gd,-.3,1.34,-.3);                                                                                   // Standarte mit wehendem Tuch
-    const fls=[]; for(let i=0;i<4;i++){ const fl=put(body,new THREE.CylinderGeometry(.19,.19,.2-i*.012,S(8),1,true,-.5+i*.15,.75),Ms(col,{emissive:col,emissiveIntensity:.45,side:THREE.DoubleSide}),-.3,1.2-i*.004,-.49-i*.06); fl.rotation.y=i%2?.5:-.3; fls.push(fl); }
-    out.tick=(t,sw)=>{ fls.forEach((f,i)=>{ f.rotation.y=(i%2?.5:-.3)+Math.sin(t*3.2+i*.9)*.22*(1+sw); }); };
+    bone(body,V3(-.26,.1,-.24),V3(-.3,1.36,-.3),.014,.012,Ms(0x5a4630,{roughness:.8}),false); put(body,new THREE.ConeGeometry(.026,.1,6),Gd,-.3,1.43,-.3); orb(body,.026,Gd,-.3,1.37,-.3); put(body,new THREE.CylinderGeometry(.02,.02,.03,8),Gd,-.3,1.06,-.3);   // Standarte: Holzstange mit Messingspitze
+    { const W=.46, Hh=.29, nx=HI?12:6, ny=HI?5:3, geo=new THREE.PlaneGeometry(W,Hh,nx,ny), mat=new THREE.MeshStandardMaterial({map:flagTex(col),side:THREE.DoubleSide,roughness:.85,metalness:0}), fl=new THREE.Mesh(geo,mat); fl.userData.own=true; fl.castShadow=true;
+      const fg=new THREE.Group(); fg.position.set(-.3,1.21,-.3); fg.rotation.y=Math.PI*.9; fg.add(fl); body.add(fg); const p=geo.attributes.position, base=Float32Array.from(p.array);
+      for(let k=0;k<p.count;k++) base[k*3]+=W/2;                                                    // linke Kante an der Stange
+      out.tick=(t,sw)=>{ const amp=1+sw*1.2; for(let k=0;k<p.count;k++){ const x=base[k*3], y=base[k*3+1], u=x/W;
+          p.setXYZ(k, x-u*u*.03, y-u*u*.045+Math.sin(u*5-t*4.2)*.012*u, Math.sin(u*6.5-t*5.2+y*4)*.05*u*amp+Math.sin(u*2.2-t*2.1)*.04*u); }
+        p.needsUpdate=true; geo.computeVertexNormals(); }; out.tick(0,0); }
   }
   if(id==='ice'){                                    // Funker: geduckt, Hand am Kopfhörer, Tornister-Funkgerät mit gebogener Antenne, Hörer am Mund
     const Rd=Ms(0x3d4a34,{tex:'metal',roughness:.7});
@@ -1698,7 +1721,7 @@ const MAP_THEMES = {
   wiese:  { g:['#5f7d3a','#6f8f45','#4d6a30'], road:'#9a8358', edge:'#6b5a3a', env:0x4c6a30, bg:0x18210f, obs:'rock',  out:['leaf','leaf','pine','bush','rock','hay'],        deco:['tuft','tuft','flower','pebble'] },
   wald:   { g:['#3f5a2c','#4b6934','#324a24'], road:'#7d6a48', edge:'#55462e', env:0x2f4622, bg:0x11180c, obs:'tree',  out:['pine','pine','pine','leaf','stump','bush'],      deco:['tuft','fern','mush','pebble'] },
   wueste: { g:['#b3935a','#c2a36a','#a08048'], road:'#8a6c42', edge:'#614a2c', env:0xa5864f, bg:0x241c10, obs:'mesa',  out:['cactus','cactus','palm','dead','mesa','rock'],   deco:['pebble','bone','dry','dry'] },
-  winter: { g:['#a7b4c0','#b9c5cf','#94a2af'], road:'#6c777d', edge:'#4a545b', env:0x9eabb8, bg:0x1a2129, obs:'ice',   out:['snowpine','snowpine','snowpine','rocksnow','dead'], deco:['snowm','snowm','pebble'] },
+  winter: { g:['#8e9ba8','#a0adb9','#7d8a97'], road:'#5c666c', edge:'#3f484e', env:0x86939f, bg:0x1a2129, obs:'ice',   out:['snowpine','snowpine','snowpine','rocksnow','dead'], deco:['snowm','snowm','pebble'] },
   see:    { g:['#5c7b3c','#6c8c47','#4b6830'], road:'#978258', edge:'#6a5a3b', env:0x48672f, bg:0x152010, obs:'water', out:['leaf','leaf','bush','pine','rock','reed'],       deco:['tuft','flower','reed','pebble'] },
   ruine:  { g:['#6d6e66','#7b7c72','#5a5b54'], road:'#4e4d47', edge:'#35342f', env:0x4d4e47, bg:0x141513, obs:'ruin',  out:['ruin','ruin','dead','wreck','rubble','lamp'],    deco:['rubble','rubble','pebble','tuft'] },
   fels:   { g:['#6a715a','#778066','#586049'], road:'#8c7b5b', edge:'#60533b', env:0x4f5843, bg:0x151812, obs:'rock',  out:['rock','rock','pine','pine','bush','mesa'],       deco:['pebble','pebble','tuft','moss'] },
@@ -1734,9 +1757,10 @@ function paintGround(m,T){
   if(m.mode==='maze'){ const g=x.createRadialGradient(px(GOAL.c),px(GOAL.r),0,px(GOAL.c),px(GOAL.r),ppc*1.1); g.addColorStop(0,T.road); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(px(GOAL.c)-ppc*1.2,px(GOAL.r)-ppc*1.2,ppc*2.4,ppc*2.4); }
   /* Hindernisse: Wasser als Teich mit Ufer, sonst ein dunkler Fleck unter Felsen und Bäumen */
   const rocks=m.rocks||[];
-  if(T.obs==='water'){ x.fillStyle='#b9a676'; for(const [c,r] of rocks){ x.beginPath(); x.arc(px(c),px(r),ppc*.8,0,7); x.fill(); }
-    x.fillStyle='#3f86a6'; for(const [c,r] of rocks){ x.beginPath(); x.arc(px(c),px(r),ppc*.7,0,7); x.fill(); }
-    for(const [c,r] of rocks){ const g=x.createRadialGradient(px(c),px(r),0,px(c),px(r),ppc*.55); g.addColorStop(0,'rgba(20,60,95,.75)'); g.addColorStop(1,'rgba(20,60,95,0)'); x.fillStyle=g; x.fillRect(px(c)-ppc,px(r)-ppc,2*ppc,2*ppc); } }
+  if(T.obs==='water'){ const W8=new Set(rocks.map(q=>q[0]+','+q[1])), nb=(c,r)=>W8.has((c+1)+','+r)||W8.has((c-1)+','+r)||W8.has(c+','+(r+1))||W8.has(c+','+(r-1));
+    const blob=(grow,col)=>{ x.fillStyle=x.strokeStyle=col; x.lineJoin='round'; for(const [c,r] of rocks){ if(nb(c,r)){ x.lineWidth=(grow+.2)*2*ppc; x.fillRect(px(c)-ppc*.5,px(r)-ppc*.5,ppc,ppc); x.strokeRect(px(c)-ppc*.3,px(r)-ppc*.3,ppc*.6,ppc*.6); } else { x.beginPath(); x.arc(px(c),px(r),ppc*(.56+grow),0,7); x.fill(); } } };
+    blob(.24,'#b9a676'); blob(.13,'#3f86a6');                                                                    // zusammenhängende Felder verschmelzen zu einem See mit Ufer
+    for(const [c,r] of rocks){ const g=x.createRadialGradient(px(c),px(r),0,px(c),px(r),ppc*.75); g.addColorStop(0,'rgba(20,60,95,.6)'); g.addColorStop(1,'rgba(20,60,95,0)'); x.fillStyle=g; x.fillRect(px(c)-ppc,px(r)-ppc,2*ppc,2*ppc); } }
   else for(const [c,r] of rocks){ const g=x.createRadialGradient(px(c),px(r),0,px(c),px(r),ppc*.7); g.addColorStop(0,'rgba(0,0,0,.34)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(px(c)-ppc,px(r)-ppc,2*ppc,2*ppc); }
   /* Bonuszonen und Tore */
   for(const [c,r,k] of m.bonus||[]){ const col=k==='dmg'?'255,120,100':'110,235,170', g=x.createRadialGradient(px(c),px(r),0,px(c),px(r),ppc*.56); g.addColorStop(0,`rgba(${col},.5)`); g.addColorStop(.8,`rgba(${col},.22)`); g.addColorStop(1,`rgba(${col},0)`); x.fillStyle=g; x.fillRect(px(c)-ppc,px(r)-ppc,2*ppc,2*ppc); }
@@ -1751,7 +1775,7 @@ function paintGround(m,T){
 /* ---------- Bausteine ---------- */
 const TM = { };
 function terMat(){ if(TM.done===HI) return; TM.done=HI;
-  const R=c=>M(c,{roughness:1}); Object.assign(TM,{ trunk:R(0x4a3b28), pine:R(0x2f4a2a), pine2:R(0x3a5a30), leaf:R(0x4f7a34), leaf2:R(0x66913d), bush:R(0x3f6a2e), snow:R(0xf2f6fa), rock:M(0x7c7f78,{roughness:.95}), rock2:M(0x8d8f86,{roughness:.95}),
+  const R=c=>M(c,{roughness:1}); Object.assign(TM,{ trunk:R(0x4a3b28), pine:R(0x2f4a2a), pine2:R(0x3a5a30), leaf:R(0x4f7a34), leaf2:R(0x66913d), bush:R(0x3f6a2e), snow:R(0xcfd8e0), rock:M(0x7c7f78,{roughness:.95}), rock2:M(0x8d8f86,{roughness:.95}),
     sandst:M(0xb98a52,{roughness:1}), sandst2:M(0xcda066,{roughness:1}), ice:M(0xbfe3f5,{roughness:.2,metalness:.1,emissive:0x3a7aa0,emissiveIntensity:.25}), cactus:R(0x4f8046), palm:R(0x5a8a3a), dead:R(0x5a4a3a),
     conc:M(0x8a8a80,{roughness:.95,tex:'concrete'}), conc2:M(0x6a6a62,{roughness:.95,tex:'concrete'}), brick:M(0x8a4a38,{roughness:1}), rust:M(0x6a4030,{roughness:.9,metalness:.3}), dark:R(0x24262a), bone:R(0xe6dfc8), dry:R(0xb89a52),
     flowA:M(0xffd84d,{roughness:.8}), flowB:M(0xf2f2ee,{roughness:.8}), flowC:M(0xe86a8a,{roughness:.8}), mush:M(0xc8442e,{roughness:.8}), moss:R(0x5d7a3a), fern:R(0x3f7034), reed:R(0x7a8a3a), reedT:R(0x5a3a22), lily:R(0x3f8a4a), hay:R(0xc9a94e),
@@ -1786,9 +1810,10 @@ function prop(kind,rnd,small){                    // ein Element der Landschaft;
   return g;
 }
 const WATER_MAT = new THREE.MeshStandardMaterial({color:0x4f9ec4,roughness:.12,metalness:.35,transparent:true,opacity:.38,emissive:0x2a6a8a,emissiveIntensity:.25,depthWrite:false});
+const WATER_J = new THREE.MeshStandardMaterial({color:0x4f9ec4,roughness:.12,metalness:.35,transparent:true,opacity:.22,emissive:0x2a6a8a,emissiveIntensity:.25,depthWrite:false});      // Seefelder überlappen, darum schwächer
 const RIPPLE_MAT = new THREE.MeshBasicMaterial({color:0xdff3ff,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide});
-function obstacle(kind,p,rnd){                    // was auf einem gesperrten Feld steht
-  if(kind==='water'){ const g=new THREE.Group(); g.position.set(p.x,0,p.z); const w=new THREE.Mesh(new THREE.CircleGeometry(.7,22),WATER_MAT); w.rotation.x=-H; w.position.y=.006; g.add(w);
+function obstacle(kind,p,rnd,joined){             // was auf einem gesperrten Feld steht
+  if(kind==='water'){ const g=new THREE.Group(); g.position.set(p.x,0,p.z); const w=new THREE.Mesh(new THREE.CircleGeometry(joined?.5:.69,22),joined?WATER_J:WATER_MAT); w.rotation.x=-H; w.position.y=.006; g.add(w);
     const rp=new THREE.Mesh(new THREE.RingGeometry(.16,.19,20),RIPPLE_MAT.clone()); rp.userData.own=true; rp.rotation.x=-H; rp.position.set((rnd()-.5)*.4,.01,(rnd()-.5)*.4); g.add(rp); TER.water.push({w,rp,ph:rnd()*6});
     if(rnd()<.6){ terMat(); const l=mesh(cyl(.09,.09,.012,8),TM.lily,(rnd()-.5)*.6,.014,(rnd()-.5)*.6); l.castShadow=false; g.add(l); if(rnd()<.5){ const f=mesh(new THREE.IcosahedronGeometry(.03,0),TM.flowC,l.position.x,.035,l.position.z); f.castShadow=false; g.add(f); } }
     if(rnd()<.45){ const r=prop('reed',rnd); r.position.set((rnd()<.5?-1:1)*.42,0,(rnd()-.5)*.6); g.add(r); TER.sway.push({o:r,ph:rnd()*6,k:2}); }
@@ -1806,7 +1831,7 @@ function buildTerrain(m,group){
     TER.far=new THREE.Mesh(new THREE.CircleGeometry(120,48),new THREE.MeshStandardMaterial({roughness:1})); TER.far.rotation.x=-H; TER.far.position.y=-.02; TER.far.receiveShadow=true; scene.add(TER.far); }
   if(TER.ground.material.map) TER.ground.material.map.dispose(); TER.ground.material.map=paintGround(m,T); TER.ground.material.needsUpdate=true; TER.far.material.color.setHex(T.env);
   /* Hindernisse auf gesperrten Feldern */
-  for(let i=0;i<N;i++) if(rock[i]) group.add(obstacle(T.obs,cellPos(i%COLS,(i/COLS)|0),rnd));
+  for(let i=0;i<N;i++) if(rock[i]){ const c=i%COLS, r=(i/COLS)|0, jn=(c>0&&rock[i-1])||(c<COLS-1&&rock[i+1])||(r>0&&rock[i-COLS])||(r<ROWS-1&&rock[i+COLS]); group.add(obstacle(T.obs,cellPos(c,r),rnd,jn)); }
   /* Kleinkram auf dem Feld: flach und nur Zierde, Türme dürfen darauf stehen */
   const nDeco=HI?150:50; for(let i=0;i<nDeco;i++){ const c=rnd()*(COLS-1), r=rnd()*(ROWS-1), j=idx(Math.round(c),Math.round(r)); if(walk[j]&&m.mode==='track' || rock[j] || isPortal(Math.round(c),Math.round(r))) continue;
     const o=prop(T.deco[(rnd()*T.deco.length)|0],rnd,true), p=cellPos(c,r); o.position.set(p.x,0,p.z); o.rotation.y=rnd()*TAU; if(o.userData.sway) TER.sway.push({o,ph:rnd()*6,k:2}); group.add(o); }
@@ -1834,7 +1859,7 @@ function gridDots(show){
 function terrainTick(t){
   for(const s of TER.sway){ const a=Math.sin(t*1.25+s.ph)*.028*s.k; s.o.rotation.z=a; s.o.rotation.x=Math.cos(t*.9+s.ph)*.018*s.k; }
   for(const w of TER.water){ const u=(t*.45+w.ph)%1; w.rp.scale.setScalar(.6+u*2.2); w.rp.material.opacity=.4*(1-u); }
-  WATER_MAT.emissiveIntensity=.22+.1*Math.sin(t*1.7);
+  WATER_J.emissiveIntensity=WATER_MAT.emissiveIntensity=.22+.1*Math.sin(t*1.7);
   for(const b of TER.birds){ const u=b.userData, a=t*u.sp+u.ph; b.position.set(Math.cos(a)*u.r*1.3,u.h+Math.sin(a*2.3)*.4,Math.sin(a)*u.r); b.rotation.y=-a; const f=Math.sin(t*7+u.ph)*.6; u.L.rotation.z=f; u.R.rotation.z=-f; }
   for(const s of TER.smoke) s.puffs.forEach((p,i)=>{ const u=((t*.25+s.ph+i/s.puffs.length)%1); p.position.set(.1*Math.sin(u*5+i),.55+u*1.6,0); p.scale.setScalar(.6+u*1.6); p.material.opacity=.42*(1-u); });
 }
@@ -2138,6 +2163,7 @@ const hasPaths = t => !!t.members && !!FUSION[t.type] && t.members.every(m=>m.lv
 const canFuse = (a,b) => a!==b && a.type===b.type && hasPaths(a) && hasPaths(b) && !(mainMask(a)&mainMask(b)) && a.members.length+b.members.length<=FUSE_MAX;
 function addBase(owner,m){
   const g=BUILD.base(THEME.pathColors[mMain(m)]), p=cellPos(m.c,m.r); g.position.copy(p); scene.add(g);
+  { const dx=owner.x-p.x, dz=owner.z-p.z, L=Math.hypot(dx,dz); if(L>.9){ const cb=mesh(box(.04,.025,L-.7),M(0x1c1d1a,{roughness:.8}),dx/2,.014,dz/2); cb.rotation.y=Math.atan2(dx,dz); cb.castShadow=false; g.add(cb); } }      // Kabel zum Hauptturm
   m.base=g; gset(m.c,m.r,{type:'base',owner,c:m.c,r:m.r,x:p.x,z:p.z});
 }
 function dropBase(m){ if(m.base){ scene.remove(m.base); disposeGroup(m.base); m.base=null; } gset(m.c,m.r,null); }
@@ -3837,10 +3863,10 @@ function loop(now){
   for(const o of fusePool.items) if(o.visible){ o.position.y=o.userData.t.topY+.45+.12*k; o.rotation.y+=dt*3; }
   if(state.sel){ const t=state.sel; selFrame.material.opacity=.55+.45*k; selFrame.scale.setScalar(1+.06*k); selArrow.position.y=t.topY+.42+.1*k; selArrow.rotation.y+=dt*3; }
   for(const t of towers){ if(t.pop<1){ t.pop=Math.min(1,t.pop+dt*5); const p=t.pop; t.group.scale.setScalar(.4+.6*(1-Math.pow(1-p,3))+Math.sin(p*Math.PI)*.12); }
-    if(t.group.userData.orbit) t.group.userData.orbit.rotation.y+=dt*1.6;
     if(t.head){ for(const s of t.head.userData.spins||[]) s.rotation.y+=dt*2; if(t.firing>0) t.firing-=dt;
-      if(t.kick>0){ t.kick=Math.max(0,t.kick-dt*7); if(t.head.userData.recoil) t.head.userData.recoil.position.z=-t.kick*.09; }
-      if(t.head.userData.spinZ) t.head.userData.spinZ.rotation.z+=dt*(t.firing>0?18:1.5); } }
+      const ud=t.head.userData;
+      if(t.kick>0){ t.kick=Math.max(0,t.kick-dt*7); for(const r of ud.recoils||[ud.recoil]) if(r) r.position.z=-t.kick*.09; }
+      for(const z of ud.spinZs||[ud.spinZ]) if(z) z.rotation.z+=dt*(t.firing>0?18:1.5); } }
   for(const hero of heroes) if(hero.placed&&hero.rig){ const t=hero.t, rg=hero.rig;           // Spezialisten-Animation: atmen, zum Gegner drehen, Geste bei Fähigkeit
     if(t.pop<1){ t.pop=Math.min(1,t.pop+dt*5); t.group.scale.setScalar(.4+.6*t.pop); }
     hero.yaw=lerpAngle(hero.yaw,hero.yawT,Math.min(1,dt*8)); rg.body.rotation.y=hero.yaw;

@@ -75,11 +75,12 @@ const BUILD = {
     }
     lv = lv||[0,0,0,0];
     const [a,b,c,d] = lv, mx = Math.max(a,b,c,d), nP = lv.filter(x=>x>0).length;
-    const PC = THEME.pathColors, GM = i => M(PC[i],{emissive:PC[i],emissiveIntensity:.6});
+    const PC = THEME.pathColors, PP = i => new THREE.Color(PC[i]).lerp(new THREE.Color(0x3b3e31),.42).getHex(), GM = i => M(PP(i),{roughness:.7,metalness:.25,tex:'metal'});      // Pfadfarbe als matter Anstrich, nichts leuchtet
+    const fused = !lv.sub && lv.filter(x=>x>=3).length>=2;                             // zwei Hauptpfade gibt es nur in einer Fusion
     const C = M(T.color,{tex:'camo'}), A = M(T.accent,{tex:'metal',metalness:.35}), S = M(THEME.steel,{metalness:.5,roughness:.35,tex:'metal'}), SAND = M(THEME.sand,{roughness:1,tex:'fabric'}), WOOD = M(THEME.crate,{roughness:.9,tex:'wood'});
     const Ga = GM(0), Gb = GM(1), Gc = GM(2), Gd = GM(3);
     const C2 = M(shade(T.color,.78),{tex:'camo'}), FR = M(THEME.frame,{roughness:.95,tex:'concrete'});
-    const bh = .26+mx*.06+Math.max(0,nP-1)*.06+(type==='sniper'?.24:0), br = .36+mx*.012+Math.max(0,nP-1)*.03;
+    const bh = .26+mx*.06+Math.max(0,nP-1)*.04+(type==='sniper'?.24:0), br = .36+mx*.012+(fused?.13:0);
     if(type==='sniper'){                                                      // Hochstand auf vier Beinen
       for(const sx of [-1,1]) for(const sz of [-1,1]){ const lg=mesh(box(.055,bh+.03,.055),A,sx*(br-.07),bh/2,sz*(br-.07)); lg.rotation.z=-sx*.1; lg.rotation.x=sz*.1; g.add(lg); }
       if(HI) for(const sz of [-1,1]) for(const k of [-1,1]){ const cb=mesh(box(br*2-.12,.028,.028),S,0,bh*.5,sz*(br-.07)); cb.rotation.z=k*.55; g.add(cb); }
@@ -90,11 +91,26 @@ const BUILD = {
     if(HI && type!=='sniper'){ for(let i=0;i<8;i++){ const an=i/8*TAU; g.add(mesh(cyl(.018,.018,.03,6),S,Math.sin(an)*(br-.035),bh+.008,Math.cos(an)*(br-.035))); }
       g.add(mesh(box(.15,bh*.55,.03),S,0,bh*.38,-(br+.035))); g.add(mesh(box(.05,.05,.02),M(THEME.gold),.04,bh*.38,-(br+.05))); }
     if(!mx) for(let i=0;i<7;i++){ const an=i/7*TAU+.2, sb=mesh(box(.2,.1,.13),M(THEME.sand,{roughness:1,tex:'fabric'}),Math.sin(an)*.41,.05+(i%2)*.0,Math.cos(an)*.41); sb.rotation.y=an; g.add(sb); }   // Sandsäcke
-    let ry = .06;
-    lv.forEach((t,i)=>{ if(!t) return;                                  // Sockelring + Stufenmarken je Pfad
-      g.add(mesh(cyl(br+.09,br+.11,.06,16),GM(i),0,ry,0)); ry += .07;
-      for(let k=0;k<t;k++){ const an=i*H+(k-(t-1)/2)*.24, p=mesh(box(.07,.09,.05),GM(i),Math.sin(an)*(br+.04),bh*.62,Math.cos(an)*(br+.04)); p.rotation.y=an; g.add(p); } });
-    if(mx>=3) g.add(mesh(cyl(br+.03,br+.03,.05,12),S,0,bh-.03,0));
+    lv.forEach((t,i)=>{ if(!t) return;                                  // Stufe je Pfad: aufgemalte Streifen am Sockel, wie Rangabzeichen
+      for(let k=0;k<t;k++){ const an=i*H+(k-(t-1)/2)*.2+H/2, rr=type==='sniper'?br+.02:br+(bh*.5-bh*.62*.5)*.0+.032, p=mesh(box(.05,.1,.012),GM(i),Math.sin(an)*rr,bh*.6,Math.cos(an)*rr); p.rotation.y=an; p.castShadow=false; g.add(p); } });
+    if(type!=='sniper'){
+      if(mx>=3) g.add(mesh(cyl(br+.03,br+.03,.05,12),S,0,bh-.03,0));                                                                   // Stahlkranz
+      if(mx>=4) for(let i=0;i<8;i++){ const an=i/8*TAU+TAU/16, p=mesh(box(.2,bh*.5,.03),A,Math.sin(an)*(br+.075),bh*.27,Math.cos(an)*(br+.075)); p.rotation.y=an; p.rotation.x=0; g.add(p); }   // Panzerschürzen
+      if(mx>=5){ g.add(mesh(cyl(br+.115,br+.125,.025,16),M(THEME.gold,{metalness:.6,roughness:.35}),0,.045,0)); for(let i=0;i<4;i++){ const an=i*H+H/2; g.add(mesh(box(.09,.13,.09),S,Math.sin(an)*(br+.13),.065,Math.cos(an)*(br+.13))); } }   // Messingband, Eckklötze
+      if(fused){ g.add(mesh(cyl(br+.2,br+.24,.07,8),FR,0,.035,0)); for(let i=0;i<4;i++){ const an=i*H+H/2, lg=mesh(box(.1,.06,.34),A,Math.sin(an)*(br+.26),.05,Math.cos(an)*(br+.26)); lg.rotation.y=an; g.add(lg); g.add(mesh(cyl(.07,.085,.04,8),S,Math.sin(an)*(br+.42),.02,Math.cos(an)*(br+.42))); }   // breite Plattform mit Stützen
+        for(let i=0;i<2;i++){ const an=H*.5+i*Math.PI+.5, cr=mesh(box(.17,.13,.13),WOOD,Math.sin(an)*(br+.19),.135,Math.cos(an)*(br+.19)); cr.rotation.y=an; g.add(cr); } }                                                                // Munitionskisten
+    }
+    if(fused){                                                                // Fusion: die Waffen der Hauptpfade stehen als Zwilling oder Drilling auf einem gemeinsamen Drehkranz
+      const mains=[0,1,2,3].filter(i=>lv[i]>=3), k=mains.length>2?.6:.74, fh=new THREE.Group(), ud=fh.userData; fh.position.y=bh; g.add(fh); ud.spins=[]; ud.spinZs=[]; ud.recoils=[];
+      fh.add(mesh(cyl(br-.01,br+.03,.07,12),S,0,.035,0)); fh.add(mesh(box(br*1.7,.05,.3),A,0,.09,-.02));               // Drehkranz und Lafettenbrücke
+      let mY=bh+.3, mL=.4;
+      mains.forEach((pi,n)=>{ const l=[0,0,0,0]; l[pi]=lv[pi]; if(n===0) lv.forEach((v,q)=>{ if(v&&v<3) l[q]=v; }); l.sub=1;
+        const sub=BUILD.tower(type,l), sh=sub.head, rel=sub.muzzleY-sh.position.y; sub.group.remove(sh); disposeGroup(sub.group);
+        const mid=mains.length===3&&n===1; sh.position.set(mains.length===2?(n?.3:-.3):(n-1)*.4,.1+(mid?.12:0),mid?-.1:0); sh.scale.multiplyScalar(k); fh.add(sh);
+        ud.spins.push(...(sh.userData.spins||[])); if(sh.userData.spinZ) ud.spinZs.push(sh.userData.spinZ); if(sh.userData.recoil) ud.recoils.push(sh.userData.recoil);
+        if(!n||mid){ mY=bh+.1+(mid?.12:0)+rel*k/ (sh.scale.x/k||1) * (sh.scale.x/k||1); mL=sub.mlen*k; } });
+      return {group:g, head:fh, muzzleY:mY, mlen:mL, mx, nP};
+    }
     const head = new THREE.Group(); head.position.y = bh; g.add(head);
     const spins = [];
     const add = m => { head.add(m); return m; };
@@ -121,9 +137,9 @@ const BUILD = {
       if(b>=4) for(const s of [-1,1]) add(mesh(box(.07,.07,.4),Gb,s*(bw/2+.05),.04,.02));
       if(b>=5) add(mesh(box(bw+.2,.05,.12),Gb,0,.36,-.1));
       if(c){ const mh=.16*c; add(mesh(cyl(.022,.022,mh),S,-.13,.3+mh/2,-.12)); add(mesh(ball(.05),Gc,-.13,.32+mh,-.12)); top=Math.max(top,.4+mh);
-        if(c>=2){ const dish=add(mesh(new THREE.ConeGeometry(.13,.08,10,1,true),M(PC[2],{emissive:PC[2],emissiveIntensity:.6,side:THREE.DoubleSide}),.12,.42,-.1)); dish.rotation.x=-2.2; }
+        if(c>=2){ const dish=add(mesh(new THREE.ConeGeometry(.13,.08,10,1,true),M(PP(2),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),.12,.42,-.1)); dish.rotation.x=-2.2; }
         if(c>=3) add(mesh(cyl(.04,.04,.3),S,0,.32,.2,H));
-        if(c>=4){ const dish=add(mesh(new THREE.ConeGeometry(.1,.07,10,1,true),M(PC[2],{emissive:PC[2],emissiveIntensity:.6,side:THREE.DoubleSide}),-.02,.5,-.2)); dish.rotation.x=-2.4; }
+        if(c>=4){ const dish=add(mesh(new THREE.ConeGeometry(.1,.07,10,1,true),M(PP(2),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),-.02,.5,-.2)); dish.rotation.x=-2.4; }
         if(c>=5){ const rg=add(mesh(new THREE.TorusGeometry(.17,.02,6,20),Gc,-.13,.3+mh,-.12)); rg.rotation.x=H; spins.push(rg); } }
       if(d){ add(mesh(cyl(r+.04+.02*d,r+.02,.1),Gd,0,.17,len+.04,H));
         for(let i=0;i<d;i++) add(mesh(ball(.065),Gd,(i-(d-1)/2)*.13,.36,-.08-Math.abs(i-(d-1)/2)*.03));
@@ -175,7 +191,7 @@ const BUILD = {
       if(d){ const fn = d<3?2:d<5?4:6, fl = .42+.08*d;
         for(let i=0;i<fn;i++){ const row=Math.floor(i/2); add(mesh(cyl(.035,.035,fl),S,(i%2?1:-1)*(bs+.02+row*.07),.3+fl*.25+row*.03,-.05+fl*.25,Math.PI/4)); }
         add(mesh(box(bs*2+.1,.07,.16),Gd,0,.26,-.06));
-        if(d>=2){ const dish=add(mesh(new THREE.ConeGeometry(.12,.07,10,1,true),M(PC[3],{emissive:PC[3],emissiveIntensity:.6,side:THREE.DoubleSide}),0,.52,-.26)); dish.rotation.x=-2.3; }
+        if(d>=2){ const dish=add(mesh(new THREE.ConeGeometry(.12,.07,10,1,true),M(PP(3),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),0,.52,-.26)); dish.rotation.x=-2.3; }
         if(d>=4) add(mesh(cyl(.02,.02,.3),S,.16,.5,-.26));
         if(d>=5){ const rg=add(mesh(new THREE.TorusGeometry(.16,.02,6,20),Gd,.16,.66,-.26)); rg.rotation.x=H; spins.push(rg); } }
       mz = .55; mlen = .25; top = .75+(d?.1*d:0)*.6;
@@ -253,7 +269,7 @@ const BUILD = {
       for(let i=0;i<b;i++){ const sx=i%2?1:-1; g.add(mesh(cyl(.032,.032,.3,8),i>2?S:Gb,sx*.31,bh+.035+Math.floor(i/2)*.068,-.04,H)); }     // Salve: Reserveraketen
       let rtop=.62;
       if(c){ const mh=.1+c*.03, dd=new THREE.Group(); add(mesh(cyl(.012,.012,mh,6),S,.2,.36+mh/2,-.14)); dd.position.set(.2,.36+mh,-.14); head.add(dd); rtop=.5+mh;      // Zielsuche: Suchkopf-Radar
-        const ds=mesh(new THREE.ConeGeometry(.06+c*.012,.05,12,1,true),M(PC[2],{emissive:PC[2],emissiveIntensity:.5,side:THREE.DoubleSide}),0,.03,.02); ds.rotation.x=-1.2; dd.add(ds); dd.add(mesh(ball(.02),Gc,0,.06,.06)); if(c>=3) spins.push(dd); }
+        const ds=mesh(new THREE.ConeGeometry(.06+c*.012,.05,12,1,true),M(PP(2),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),0,.03,.02); ds.rotation.x=-1.2; dd.add(ds); dd.add(mesh(ball(.02),Gc,0,.06,.06)); if(c>=3) spins.push(dd); }
       for(let i=0;i<Math.min(d,4);i++){ const px=(i%2?1:-1)*(.055*cols+.012), py=(i>1?1:-1)*(.055*rows+.012); pod.add(mesh(cyl(.01,.01,.22,5),S,px,py,.05+pl/2+.1,H)); pod.add(mesh(ball(.022),Gd,px,py,.05+pl/2+.21)); }   // Panzerabwehr: Abstandszünder, ab V Seitenschürzen
       if(d>=5) for(const sx of [-1,1]) add(mesh(box(.03,.3,.3),Gd,sx*.235,.22,.02));
       mz=.42; mlen=.3; top=rtop;
@@ -299,7 +315,7 @@ const BUILD = {
       { const ds=mesh(new THREE.ConeGeometry(.2+a*.02,.1,seg(18),1,true),M(T.color,{side:THREE.DoubleSide,tex:'metal',metalness:.4}),0,.06,.03); ds.rotation.x=-1.2; dg.add(ds); }
       dg.add(mesh(cyl(.012,.012,.2,6),S,0,.08,.1,1.2)); dg.add(mesh(ball(.03),M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:.9}),0,.15,.19)); dg.add(mesh(cyl(.04,.05,.06,8),A,0,0,0));
       if(a){ const rr=mesh(new THREE.TorusGeometry(.2+a*.02,.012,6,20),Ga,0,.042,.077); rr.rotation.x=H-1.2; dg.add(rr); }             // Aufklärung: Schüsselrand, ab III zweite Antenne
-      if(a>=3){ const d2=mesh(new THREE.ConeGeometry(.09,.05,12,1,true),M(PC[0],{emissive:PC[0],emissiveIntensity:.5,side:THREE.DoubleSide}),0,.2,-.04); d2.rotation.x=1.2; dg.add(d2); dg.add(mesh(cyl(.01,.01,.16,5),S,0,.12,-.02)); }
+      if(a>=3){ const d2=mesh(new THREE.ConeGeometry(.09,.05,12,1,true),M(PP(0),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),0,.2,-.04); d2.rotation.x=1.2; dg.add(d2); dg.add(mesh(cyl(.01,.01,.16,5),S,0,.12,-.02)); }
       for(let i=0;i<b;i++){ const hh=.3+i*.04; add(mesh(cyl(.007,.007,hh,5),S,.12-i*.05,.18+hh/2,-.17)); add(mesh(ball(.018),Gb,.12-i*.05,.18+hh,-.17)); }      // Feuerleitung: Funkantennen, ab III Lagebildschirm
       if(b>=3) add(mesh(box(.012,.1,.18),Gb,.166,.1,-.06));
       if(c){ dg.add(mesh(cyl(.03,.04,.12,10),S,0,-.06,.06,H)); dg.add(mesh(cyl(.022,.022,.012,10),Gc,0,-.06,.125,H));                 // Zielmarkierung: Laserkopf mit Strahlstäben
@@ -334,24 +350,18 @@ const BUILD = {
       if(b>=4){ const rg=add(mesh(new THREE.TorusGeometry(.2,.025,6,20),GD,0,.95,-.2)); spins.push(rg); }
       mz = .5; mlen = 0; top = .62+a*.04+(b?.25+b*.05:0);
     }
-    const s = 1+mx*.055+Math.max(0,nP-1)*.05; head.scale.setScalar(s);
+    const s = 1+mx*.055+(fused?.08:0); head.scale.setScalar(s);
     const topY = bh+top*s;
-    /* Stufe 4+: kreisende Energiesplitter · Stufe 5: Heiligenschein und Lichtsäule */
-    const orbit = new THREE.Group(); orbit.position.y = bh+.25*s;
-    lv.forEach((t,i)=>{ if(t<4) return; const k=t>=5?3:2;
-      for(let j=0;j<k;j++){ const an=j/k*TAU+i*.8; orbit.add(mesh(new THREE.OctahedronGeometry(.075),GM(i),Math.cos(an)*(.56+nP*.03),(i-1.5)*.09,Math.sin(an)*(.56+nP*.03))); } });
-    if(orbit.children.length){ g.add(orbit); g.userData.orbit = orbit; }
-    let hi = 0;
-    lv.forEach((t,i)=>{ if(t<5) return; const h=mesh(new THREE.TorusGeometry(.3+hi*.07,.025,6,28),GM(i),0,topY+.22+hi*.05,0); h.rotation.x=H; g.add(h); hi++;
-      const bm=new THREE.Mesh(new THREE.CylinderGeometry(.05,.16,topY+.2,8,1,true),new THREE.MeshBasicMaterial({color:PC[i],transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
-      bm.position.y=(topY+.2)/2; bm.userData.own=true; g.add(bm); });
     head.userData.spins = spins;
     return {group:g, head, muzzleY:bh+mz*s, mlen:mlen*s, mx, nP};
   },
-  base(color){            // Fundament eines fusionierten Turms: blockiert wie eine Mauer
-    const g = new THREE.Group();
-    g.add(mesh(box(.86,.22,.86),M(THEME.towers.wall.accent),0,.11,0));
-    g.add(mesh(cyl(.26,.3,.08,10),M(color,{emissive:color,emissiveIntensity:.5}),0,.26,0));
+  base(color){            // Fundament eines fusionierten Turms: Munitionsbunker, blockiert wie eine Mauer
+    const g = new THREE.Group(), FR = M(THEME.frame,{roughness:.95,tex:'concrete'}), SAND = M(THEME.sand,{roughness:1,tex:'fabric'}), S = M(THEME.steel,{metalness:.5,roughness:.4,tex:'metal'}), WOOD = M(THEME.crate,{roughness:.9,tex:'wood'});
+    const P = new THREE.Color(color).lerp(new THREE.Color(0x3b3e31),.42).getHex();
+    g.add(mesh(cyl(.4,.44,.2,8),FR,0,.1,0)); { const r=mesh(cyl(.3,.4,.1,8),FR,0,.25,0); g.add(r); }
+    g.add(mesh(cyl(.13,.13,.03,10),S,0,.31,0)); g.add(mesh(box(.05,.02,.16),M(P,{roughness:.7}),0,.33,0));                       // Luke mit Farbstreifen des Pfads
+    for(let i=0;i<5;i++){ const an=i/5*TAU+.4, sb=mesh(box(.2,.1,.13),SAND,Math.sin(an)*.43,.05,Math.cos(an)*.43); sb.rotation.y=an; g.add(sb); }
+    g.add(mesh(box(.16,.12,.12),WOOD,.3,.26,.12)); g.add(mesh(cyl(.035,.035,.16,6),S,-.28,.28,-.14));
     return g;
   },
   hero(id){          // body und arm werden für Animationen bewegt
