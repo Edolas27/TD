@@ -1,4 +1,4 @@
-# Tower Defense
+# Crossfire
 
 3D-Tower-Defense im Browser (Three.js), spielbar mit Maus und Touch, allein oder im Koop mit bis zu vier Spielern.
 
@@ -12,12 +12,14 @@ Am PC ohne Internet: `index.html` doppelklicken (der Mehrspieler braucht Interne
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Seitengerüst, lädt Stil und Skripte. Hier steht die Version (`const VERSION`). |
-| `css/style.css` | Gesamtes Aussehen der Oberfläche, inklusive Handy-Layout |
+| `css/style.css` | Anordnung und schlichtes Aussehen der Oberfläche, inklusive Handy-Layout |
+| `css/skin.css` | Oberfläche im Spielstil: Stahl, Tarnanstrich, Beton, Holz, Papier. Jedes Fenster hat sein eigenes Material. |
 | `js/theme.js` | Farben und Look an einer Stelle |
 | `js/data.js` | Spieldaten: Türme, Pfade, Fusionen, Helden, Gegner, Karten, Schwierigkeiten |
 | `js/models.js` | 3D-Modelle aus Code, Vorschaubilder, Ton |
 | `js/scene.js` | Renderer, Licht, Spielfeld, Karten laden |
 | `js/game.js` | Spielzustand, Fortschritt, Bauen, Ausbauen, Gegner, Effekte, Schiessen, Helden |
+| `js/skin.js` | Nahtlose Texturen für die Oberfläche, drehender Held im Startmenü, Tasten-Ton |
 | `js/waves.js` | Wellen, Lebenskurve, Update-Schleife |
 | `js/camera-input.js` | Kamera, Zoom, Maus und Touch, Tastatur |
 | `js/ui.js` | Leisten, Turmfenster, Menüs, Lexikon, geführte Runde |

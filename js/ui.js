@@ -54,6 +54,7 @@ $('bHome').addEventListener('click',()=>{
 function setDetail(hi,auto){       // Detailstufe umschalten: Vorschaubilder und alle Modelle neu aufbauen
   HI=hi; autoDetail=false; if(!auto){ prefs.detail=hi?'high':'low'; save(); } for(const k in thumbs) delete thumbs[k];
   for(const t of towers) buildTowerMesh(t); if(hero&&hero.placed) buildTowerMesh(hero.t); recalcAll(); if(MAP&&state.started) buildBar(); lastSel=''; lastInfo='';
+  applySkin();
 }
 function abilClick(){
   if(!hero) return; if(hero.cd>0){ toast(`${hero.def.abil} lädt noch ${Math.ceil(hero.cd)} s`); return; }
@@ -172,7 +173,8 @@ function toast(msg,ms){ if(state.acting) return; const t=$('toast'); t.textConte
 
 /* ---------- Menüs ---------- */
 const card=$('card'), ov=$('ov');
-function openCard(html,wide){ if(state.booted) setTimeout(layout,0); card.className='card'+(wide?' wide':''); card.innerHTML=html; card.scrollTop=0; ov.classList.remove('hide'); }
+const CARD_KIND = [[/class="mtitle"/,'menu'],[/<h1>Lexikon/,'lex'],[/<h1>Pause/,'pause'],[/<h1>Ausrüstung/,'arts'],[/<h1>(Lobby|Mehrspieler)/,'net'],[/<h1>Gewonnen/,'win'],[/<h1>Basis gefallen/,'over'],[/<h1>Anleitung/,'help']];
+function openCard(html,wide){ if(state.booted) setTimeout(layout,0); card.className='card'+(wide?' wide':''); card.dataset.w=(CARD_KIND.find(k=>k[0].test(html.slice(0,400)))||[0,'dlg'])[1]; card.innerHTML=html; card.scrollTop=0; ov.classList.remove('hide'); }
 const mapThumbs={};
 function mapThumb(m){
   if(mapThumbs[m.id]) return mapThumbs[m.id];
@@ -195,7 +197,7 @@ function showMenu(){
   if(prefs.unlockAll){ delete prefs.unlockAll; save(); } if(!heroOpen(prefs.hero)) prefs.hero='hunt'; if(!mapOpen(m)) { prefs.map=maps.find(mapOpen).id; return showMenu(); }
   const medal = x => `<span class="med">${Object.keys(DIFFS).map(d=>`<i title="${MEDAL[d][0]}: ${DIFFS[d].name}" style="${(wins[x.id]||[]).includes(d)?'background:'+MEDAL[d][1]:''}"></i>`).join('')}</span>`;
   const stars = k => { const l=mastery(k); return `<small><span class="stars">${'★'.repeat(l)}<span style="opacity:.25">${'★'.repeat(5-l)}</span></span> Meisterstufe ${l}${l>1?` · Fähigkeit lädt ${(l-1)*4} % schneller`:''}</small>`; };
-  openCard(`<div class="mtitle"><h1>Tower Defense</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
+  openCard(`<div class="mtitle"><h1>${GAME_NAME}</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
   ${rankBar()}
   <h2>Modus</h2>
   <div class="seg">
@@ -209,7 +211,7 @@ function showMenu(){
   <h2>Schwierigkeit</h2>
   <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
   <h2>Held</h2>
-  <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
+  <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${k===prefs.hero&&HI&&thumbR?`<canvas class="spin" id="heroSpin" data-h="${k}" width="144" height="144" style="width:72px;height:72px"></canvas>`:imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
     :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
   <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Held setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>

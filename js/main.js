@@ -26,6 +26,7 @@ function loop(now){
   if(autoDetail && HI && state.started && !state.paused && !state.menu && !document.hidden){ fpsAcc+=now-fpsLast<500?now-fpsLast:0; fpsN++;       // ruckelt es dauerhaft, Details automatisch senken
     if(fpsAcc>5000){ const fps=fpsN/(fpsAcc/1000); fpsAcc=fpsN=0; if(fps<21){ setDetail(false,true); toast('Grafik-Details gesenkt, damit es flüssig läuft',3200); } } }
   fpsLast=now;
+  if(state.menu) heroSpin(dt);
   if(state.menu){ const a=clock*.12, R=state.fitDist*.8; camera.position.set(camTarget.x+Math.sin(a)*R*.75,R*.6,Math.cos(a)*R*.75); camera.lookAt(camTarget); }
   for(const r of portalRings) r.rotation.x+=dt*1.5;
   drawFlow(clock);
