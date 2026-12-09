@@ -46,7 +46,7 @@ function loop(now){
     const sw=hero.gest>0?Math.sin((1-hero.gest)*Math.PI):0, br=Math.sin(clock*2.2);
     rg.body.position.y=br*.012+sw*.18; rg.body.scale.y=1+br*.025;
     rg.arm.rotation.x=-sw*2.7-hero.rec*2.6+Math.sin(clock*1.3)*.08;
-    if(rg.blink) rg.blink.material.emissiveIntensity=Math.sin(clock*5)>0.2?1.6:.15; }
+    if(rg.tick) rg.tick(clock,sw); else if(rg.blink) rg.blink.material.emissiveIntensity=Math.sin(clock*5)>0.2?1.6:.15; }
   renderer.render(scene,camera);
 }
 requestAnimationFrame(loop);

@@ -547,7 +547,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 15', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 16', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -1340,8 +1340,8 @@ const HERO_POSE = {
   hunt: {hip:.37,lean:.16,twist:-.5,head:[.02,.42], kL:[-.1,.37,.2],  fL:[-.11,.14,.2],  kR:[.11,.15,.0],   fR:[.14,.15,-.23], eL:[-.2,.1,.2],    wL:[-.02,.2,.36],  eR:[.09,-.13,.04], wR:[-.05,-.05,.17]},
   demo: {lean:-.08,twist:.18,head:[-.12,-.15], kL:[-.15,.33,.04], fL:[-.21,.14,.07], kR:[.15,.33,.02],  fR:[.21,.14,-.03], eL:[-.28,.12,.04], wL:[-.2,.04,.17],  eR:[.12,.1,.06],   wR:[.14,.32,.12]},
   smith:{w:.9,lean:.06,twist:.25,head:[0,-.2],  kL:[-.1,.39,.21],  fL:[-.11,.27,.22], kR:[.09,.32,-.03], fR:[.12,.14,-.1],  eL:[-.27,.1,.1],   wL:[-.17,.0,.2],   eR:[.08,-.03,.14], wR:[.02,.13,.05]},
-  scout:{w:.9,hip:.4,lean:.38,twist:-.22,head:[-.3,.15], kL:[-.12,.35,.19], fL:[-.13,.14,.15], kR:[.12,.21,.0],  fR:[.16,.14,-.21], eL:[-.2,.22,.2],  wL:[-.07,.44,.2],  eR:[.0,-.06,.2],   wR:[-.13,.16,.2]},
-  eng:  {lean:.08,twist:.12,head:[.14,-.1],      kL:[-.1,.33,.05],  fL:[-.13,.14,.09], kR:[.1,.33,.0],    fR:[.13,.14,-.05], eL:[-.25,.1,.12],  wL:[-.13,.08,.27], eR:[.05,-.15,.12], wR:[-.07,-.18,.27]},
+  scout:{w:.9,hip:.4,lean:.34,twist:-.22,head:[-.24,.2], kL:[-.12,.35,.19], fL:[-.13,.14,.15], kR:[.12,.21,.0],  fR:[.16,.14,-.21], eL:[-.26,.14,.14], wL:[-.2,.02,.22], eR:[.03,-.1,.17],  wR:[-.1,.06,.24]},
+  eng:  {lean:.05,twist:.12,head:[.2,-.06],      kL:[-.1,.33,.05],  fL:[-.13,.14,.09], kR:[.1,.33,.0],    fR:[.13,.14,-.05], eL:[-.27,.08,.12], wL:[-.15,.08,.28], eR:[.07,-.17,.12], wR:[-.05,-.19,.28]},
   trade:{lean:-.04,twist:-.14,head:[0,.18],    kL:[-.09,.33,.04], fL:[-.12,.14,.08], kR:[.1,.33,.0],    fR:[.15,.14,-.04], eL:[-.27,.1,.04],  wL:[-.21,.04,.17], eR:[.09,-.1,.12],  wR:[.11,.03,.23]},
 };
 let HERO_FACE = 'b';      // Kopf-Stil: 'b' = markant (gewählt), 'a' = natürlich, 'c' = taktisch, '0' = rund
@@ -1353,7 +1353,7 @@ BUILD.hero = function(id,opt){
   opt=opt||{}; const col=THEME.heroes[id], L=HERO_LOOK[id], P=HERO_POSE[id], g=new THREE.Group(), body=new THREE.Group(), tor=new THREE.Group(), arm=new THREE.Group(), head=new THREE.Group();
   const U=Ms(L.u,{roughness:.92}), U2=Ms(shade(L.u,.72),{roughness:.92}), Sk=Ms(L.s,{roughness:.75}), Hr=Ms(L.h,{roughness:.9}), D=Ms(0x1c1f1a,{roughness:.8}), Lth=Ms(0x5a3d2a,{roughness:.8}),
     St=Ms(THEME.steel,{metalness:.5,roughness:.35,tex:'metal'}), Gd=Ms(THEME.gold,{metalness:.65,roughness:.3}), Ac=Ms(col,{roughness:.8}), Em=Ms(col,{emissive:col,emissiveIntensity:.7}), Sand=Ms(THEME.sand,{roughness:1,tex:'fabric'}), Wh=Ms(0xf4f1e6);
-  const out={group:g,body,arm,blink:null}, S=n=>seg(n), HY=P.hip||.52;
+  const out={group:g,body,arm,blink:null,tick:null}, S=n=>seg(n), HY=P.hip||.52;
   const put=(par,geo,mat,x,y,z,sx,sy,sz)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); if(sx) m.scale.set(sx,sy,sz); m.castShadow=true; par.add(m); return m; };
   const orb=(par,r,mat,x,y,z,sx,sy,sz)=>put(par,new THREE.SphereGeometry(r,S(12),S(9)),mat,x,y,z,sx,sy,sz);
   /* runde Röhre von a nach b (Radius ra -> rb) mit Gelenkkugel bei b */
@@ -1402,11 +1402,11 @@ BUILD.hero = function(id,opt){
   }
   /* --- Arme: Schulterkugel in Kennfarbe, Oberarm, Unterarm, Hand. Links fest, rechts beweglich um die Schulter --- */
   const sL=V3(-.2,.27,0), eL=V3(P.eL), wL=V3(P.wL);
-  orb(tor,.066,Ac,sL.x,sL.y+.012,0,1.05,.82,1.05); bone(tor,sL,eL,.056,.046,U); bone(tor,eL,wL,.045,.037,U,false); orb(tor,.044,Sk,wL.x,wL.y,wL.z,.9,1.1,1);
+  orb(tor,.064,U2,sL.x,sL.y+.012,0,1.05,.85,1.05); orb(tor,.05,Ac,sL.x+.012,sL.y+.058,0,1.25,.22,.75); bone(tor,sL,eL,.056,.046,U); bone(tor,eL,wL,.045,.037,U,false); orb(tor,.044,Sk,wL.x,wL.y,wL.z,.9,1.1,1);
   { const mid=sL.clone().lerp(eL,.4), bd=bone(tor,sL.clone().lerp(eL,.25),sL.clone().lerp(eL,.55),.06,.058,Ac,false);                                                              // Armbinde mit Rangstreifen
     if(opt.rank>0){ const n=opt.rank>=11?0:Math.min(3,Math.ceil(opt.rank/3)); for(let i=0;i<n;i++) orb(tor,.014,Gd,mid.x-.058,mid.y+.03-i*.026,mid.z,.5,.6,2.4); if(opt.rank>=11) put(tor,new THREE.OctahedronGeometry(.026),Gd,mid.x-.062,mid.y,mid.z); } }
   arm.position.set(.2,.27,0); tor.add(arm); const eR=V3(P.eR), wR=V3(P.wR), hand=wR.clone();
-  orb(tor,.066,Ac,.2,.282,0,1.05,.82,1.05); bone(arm,V3(0,0,0),eR,.056,.046,U); bone(arm,eR,wR,.045,.037,U,false); orb(arm,.044,Sk,wR.x,wR.y,wR.z,.9,1.1,1);
+  orb(tor,.064,U2,.2,.282,0,1.05,.85,1.05); orb(tor,.05,Ac,.188,.328,0,1.25,.22,.75); bone(arm,V3(0,0,0),eR,.056,.046,U); bone(arm,eR,wR,.045,.037,U,false); orb(arm,.044,Sk,wR.x,wR.y,wR.z,.9,1.1,1);
 
   if(id==='cmd'){                                    // Kommandant: Schirmmütze, wehender Mantel, Umhang über der Schulter, Fernglas, Säbel, Standarte
     const Coat=Ms(0x66736b,{roughness:.9,side:THREE.DoubleSide}), Nv=Ms(0x2c3446,{roughness:.9}), Cape=Ms(col,{side:THREE.DoubleSide,roughness:.85});
@@ -1420,7 +1420,8 @@ BUILD.hero = function(id,opt){
     for(const sx of [-1,1]){ const bn=put(tor,new THREE.CylinderGeometry(.027,.032,.08,S(8)),D,wL.x+sx*.03+.02,wL.y+.03,wL.z+.03); bn.rotation.x=H; put(tor,new THREE.CylinderGeometry(.029,.029,.012,S(8)),Ms(0x9fd0e8,{roughness:.2,metalness:.4}),wL.x+sx*.03+.02,wL.y+.03,wL.z+.075).rotation.x=H; }
     bone(arm,hand.clone().add(V3(0,-.03,-.02)),hand.clone().add(V3(.02,.34,.4)),.012,.006,St,false); orb(arm,.03,Gd,hand.x,hand.y-.01,hand.z+.035,1.3,.5,1); bone(arm,hand.clone().add(V3(0,-.05,-.05)),hand.clone().add(V3(0,-.03,-.01)),.016,.016,Lth,false);   // Säbel, nach vorn gestreckt
     bone(body,V3(-.26,.1,-.24),V3(-.3,1.32,-.3),.014,.012,St,false); orb(body,.03,Gd,-.3,1.34,-.3);                                                                                   // Standarte mit wehendem Tuch
-    for(let i=0;i<4;i++){ const fl=put(body,new THREE.CylinderGeometry(.19,.19,.2-i*.012,S(8),1,true,-.5+i*.15,.75),Ms(col,{emissive:col,emissiveIntensity:.45,side:THREE.DoubleSide}),-.3,1.2-i*.004,-.49-i*.06); fl.rotation.y=i%2?.5:-.3; }
+    const fls=[]; for(let i=0;i<4;i++){ const fl=put(body,new THREE.CylinderGeometry(.19,.19,.2-i*.012,S(8),1,true,-.5+i*.15,.75),Ms(col,{emissive:col,emissiveIntensity:.45,side:THREE.DoubleSide}),-.3,1.2-i*.004,-.49-i*.06); fl.rotation.y=i%2?.5:-.3; fls.push(fl); }
+    out.tick=(t,sw)=>{ fls.forEach((f,i)=>{ f.rotation.y=(i%2?.5:-.3)+Math.sin(t*3.2+i*.9)*.22*(1+sw); }); };
   }
   if(id==='ice'){                                    // Funker: geduckt, Hand am Kopfhörer, Tornister-Funkgerät mit gebogener Antenne, Hörer am Mund
     const Rd=Ms(0x3d4a34,{tex:'metal',roughness:.7});
@@ -1433,7 +1434,7 @@ BUILD.hero = function(id,opt){
       for(let i=0;i<3;i++) put(pk,new THREE.CylinderGeometry(.02,.022,.03,S(8)),D,-.07+i*.07,.19,0); for(let i=0;i<4;i++){ const gl=put(pk,new THREE.CylinderGeometry(.006,.006,.16,4),D,0,-.09+i*.03,-.07); gl.rotation.z=H; }
       orb(pk,.03,Ms(0x9fd8ff,{emissive:0x4da3ff,emissiveIntensity:.7}),.05,.07,-.066,1.2,.7,.3);
       let a=V3(.09,.17,.0); for(let i=0;i<6;i++){ const b=a.clone().add(V3(.012-i*.004,.14,-.02-i*.03)); bone(pk,a,b,.008-i*.0008,.007-i*.0008,St,false); a=b; }                      // Peitschenantenne, nach hinten gebogen
-      const lm=new THREE.Mesh(new THREE.SphereGeometry(.024,8,6),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1})); lm.userData.own=true; lm.position.copy(a); pk.add(lm); out.blink=lm; }
+      const lm=new THREE.Mesh(new THREE.SphereGeometry(.024,8,6),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1})); lm.userData.own=true; lm.position.copy(a); pk.add(lm); out.tick=(t,sw)=>{ const on=Math.sin(t*(sw>0?30:5))>.2; lm.material.emissiveIntensity=on?(sw>0?3:1.6):.15; lm.scale.setScalar(sw>0&&on?1.9:1); head.rotation.y=P.head[1]+sw*.5; }; }
     for(const sx of [-1,1]){ const st=put(tor,new THREE.TorusGeometry(.13,.014,5,S(12),Math.PI*1.15),Lth,sx*.1,.2,-.03); st.rotation.set(0,H,-.3); }                                 // Tragriemen
     orb(tor,.13,Ac,0,.33,-.02,1.15,.32,1); bone(tor,V3(.06,.33,.1),V3(.12,.16,.17),.035,.012,Ac,false);                                                                                // Halstuch
     bone(arm,hand.clone().add(V3(0,-.07,.0)),hand.clone().add(V3(0,.09,.02)),.02,.02,D,false); orb(arm,.032,D,hand.x,hand.y+.1,hand.z+.03,1,.7,1); orb(arm,.032,D,hand.x,hand.y-.075,hand.z+.02,1,.7,1);      // Hörer
@@ -1457,7 +1458,7 @@ BUILD.hero = function(id,opt){
     { const vs=put(head,new THREE.CylinderGeometry(.118,.11,.09,S(14),1,true,-1.1,2.2),Ms(col,{emissive:col,emissiveIntensity:.3,roughness:.15,metalness:.5,transparent:true,opacity:.7,side:THREE.DoubleSide}),0,.03,.012); }
     for(let i=0;i<3;i++){ const an=i/3*TAU; bone(arm,hand.clone().add(V3(Math.cos(an)*.03,-.06,Math.sin(an)*.03)),hand.clone().add(V3(Math.cos(an)*.03,.14,Math.sin(an)*.03)),.028,.028,Red,false); }
     put(arm,new THREE.TorusGeometry(.055,.012,5,S(12)),D,hand.x,hand.y+.04,hand.z).rotation.x=H; bone(arm,hand.clone().add(V3(0,.14,0)),hand.clone().add(V3(.03,.22,.01)),.006,.005,D,false);
-    { const sp=new THREE.Mesh(new THREE.OctahedronGeometry(.03),new THREE.MeshStandardMaterial({color:0xffd070,emissive:0xff8a2e,emissiveIntensity:1.5})); sp.userData.own=true; sp.position.copy(hand).add(V3(.03,.235,.01)); arm.add(sp); out.blink=sp; }
+    { const sp=new THREE.Mesh(new THREE.OctahedronGeometry(.03),new THREE.MeshStandardMaterial({color:0xffd070,emissive:0xff8a2e,emissiveIntensity:1.5})); sp.userData.own=true; sp.position.copy(hand).add(V3(.03,.235,.01)); arm.add(sp); out.tick=(t,sw)=>{ sp.material.emissiveIntensity=1+Math.abs(Math.sin(t*17))*1.6; sp.scale.setScalar(.7+Math.abs(Math.sin(t*23))*.7+sw); sp.rotation.y=t*9; }; }
     orb(tor,.05,D,wL.x,wL.y-.02,wL.z+.03,1.3,.9,.8); bone(tor,V3(wL.x,wL.y+.02,wL.z+.03),V3(wL.x,wL.y+.09,wL.z+.03),.008,.008,St,false); orb(tor,.018,Red,wL.x,wL.y+.1,wL.z+.03);                 // Zündmaschine
     let c=V3(wL.x+.04,wL.y-.03,wL.z); for(let i=0;i<6;i++){ const n=c.clone().add(V3(.05,-.03+i*.012,-.04+i*.004)); bone(tor,c,n,.006,.006,D,false); c=n; }
   }
@@ -1476,8 +1477,9 @@ BUILD.hero = function(id,opt){
     { const c1=put(tor,new THREE.CylinderGeometry(.14,.34,.6,S(12),1,true,1.9,2.5),Clk,0,.02,-.08); c1.rotation.x=-.75; const c2=put(tor,new THREE.CylinderGeometry(.13,.22,.3,S(12),1,true,1.4,3.5),Clk,0,.2,-.02); c2.rotation.x=-.2; }
     for(let i=0;i<7;i++){ const an=2+i*.4; orb(tor,.03,Ms(i%2?0x4f6a34:0x2c3a22,{roughness:1}),Math.sin(an)*.19,.14+((i*5)%4)*.05,Math.cos(an)*.19-.04,1.4,.5,1); }
     orb(head,.118,Clk,0,.04,-.02,1.04,1.02,1.06); orb(head,.1,Hr,0,.02,.0,1.0,.95,.95); orb(head,.11,Ac,0,.06,.0,1,.25,1.02);
-    for(const sx of [-1,1]){ const bn=put(head,new THREE.CylinderGeometry(.026,.032,.1,S(8)),D,sx*.036,.03,.14); bn.rotation.x=H; put(head,new THREE.CylinderGeometry(.03,.03,.012,S(8)),Ms(0x9fd0e8,{emissive:0x4da3ff,emissiveIntensity:.4,roughness:.2}),sx*.036,.03,.195).rotation.x=H; }
-    orb(head,.03,D,0,.03,.14,.6,.6,1.6);
+    for(const sx of [-1,1]){ const bn=put(arm,new THREE.CylinderGeometry(.026,.032,.1,S(8)),D,hand.x+sx*.034,hand.y+.035,hand.z+.03); bn.rotation.x=H-.25;
+      const ln=put(arm,new THREE.CylinderGeometry(.03,.03,.012,S(8)),Ms(0x9fd0e8,{emissive:0x4da3ff,emissiveIntensity:.5,roughness:.2}),hand.x+sx*.034,hand.y+.05,hand.z+.08); ln.rotation.x=H-.25; }
+    orb(arm,.028,D,hand.x,hand.y+.035,hand.z+.03,.7,.7,1.5); bone(arm,hand.clone().add(V3(-.04,.03,.0)),V3(-.16,.18,.06),.005,.005,Lth,false);                                       // Trageriemen zum Hals
     orb(tor,.06,Ms(0x3d4a34,{roughness:.7}),.1,.08,-.13,1,1.3,.7); let a=V3(.1,.15,-.14); for(let i=0;i<4;i++){ const b=a.clone().add(V3(.008,.1,-.03-i*.02)); bone(tor,a,b,.006,.005,St,false); a=b; }
     { const lm=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1})); lm.userData.own=true; lm.position.copy(a); tor.add(lm); out.blink=lm; }
     bone(tor,V3(-.11,.0,-.06),V3(-.16,-.2,-.1),.02,.012,St,false); orb(tor,.022,Lth,-.11,.0,-.06);                                                                                  // Kampfmesser am Gurt
@@ -1486,8 +1488,10 @@ BUILD.hero = function(id,opt){
     const Hat=Ms(THEME.gold,{roughness:.35,metalness:.2}), Pap=Ms(0xdfeaff,{side:THREE.DoubleSide,roughness:.9});
     orb(head,.118,Hat,0,.06,-.005,1.04,.78,1.1); put(head,new THREE.CylinderGeometry(.135,.14,.014,S(16)),Hat,0,.045,.015,1,1,1.15); orb(head,.03,Hat,0,.15,-.005,.5,.6,3); orb(head,.098,Hr,0,.02,-.03,1.02,.9,.95);
     put(head,new THREE.CylinderGeometry(.006,.006,.09,5),Ms(0xd94a2a),.105,.035,.02).rotation.x=H;                                                                                   // Bleistift hinterm Ohr
-    { const pl=put(tor,new THREE.CylinderGeometry(.3,.3,.2,S(10),1,true,-.42,.84),Pap,0,.03,.0); pl.rotation.x=-1.25; const ln=Ms(0x3c6bd9); for(let i=0;i<3;i++){ const l=put(tor,new THREE.CylinderGeometry(.303,.303,.006,S(10),1,true,-.32,.64),ln,0,.012+i*.017,-.05+i*.05); l.rotation.x=-1.25; } }
-    for(const sx of [-1,1]){ const rl=put(tor,new THREE.CylinderGeometry(.018,.018,.21,S(8)),Pap,sx*.125,.085,.285); rl.rotation.x=-1.25+H; }
+    { const pg=new THREE.Group(); pg.position.set(0,.105,.285); pg.rotation.x=-.62; tor.add(pg); const Ln=Ms(0x3c6bd9), R=.5;                                                       // Blatt leicht gewölbt, schräg zum Betrachter
+      put(pg,new THREE.CylinderGeometry(R,R,.23,S(10),1,true,-.27,.54),Pap,0,0,-R); for(const sx of [-1,1]) put(pg,new THREE.CylinderGeometry(.017,.017,.25,S(8)),Pap,sx*.135,0,-.018);
+      for(let i=0;i<4;i++) put(pg,new THREE.CylinderGeometry(R+.002,R+.002,.007,S(10),1,true,-.2+(i%2)*.05,.4-(i%2)*.14),Ln,0,-.075+i*.05,-R);
+      put(pg,new THREE.CylinderGeometry(R+.002,R+.002,.11,S(6),1,true,-.02,.012),Ln,0,.0,-R); orb(pg,.016,Ms(0xd94a2a),.05,.04,.004,1,1,.4); }
     for(let i=0;i<4;i++){ const an=-.9+i*.6; orb(tor,.036,Lth,Math.sin(an)*.125,-.03,Math.cos(an)*.1,.8,1.2,.6); } bone(tor,V3(.13,-.02,.03),V3(.15,-.2,.05),.012,.012,Ms(0x6b5a44),false); orb(tor,.03,St,.15,-.2,.05,1.6,.7,.8);     // Werkzeuggurt, Hammer
     bone(tor,V3(-.13,-.02,.0),V3(-.14,-.17,.02),.01,.01,St,false); orb(tor,.022,Ac,-.14,-.18,.02,1,1.6,.6);
     orb(tor,.162,Ms(0xe8742a,{roughness:.8}),0,.215,-.004,1.17,.93,.86); put(tor,new THREE.CylinderGeometry(.139,.112,.15,S(12)),Ms(0xe8742a,{roughness:.8}),0,.075,-.004,1,1,.84); for(const y of [.12,.25]){ const r=put(tor,new THREE.TorusGeometry(y>.2?.178:.128,.012,4,S(18)),Ms(0xf4f1e6,{emissive:0xffffff,emissiveIntensity:.3}),0,y,0,1,.84,1); r.rotation.x=H; }           // Warnweste mit Leuchtstreifen
@@ -1496,7 +1500,7 @@ BUILD.hero = function(id,opt){
     { const cp=orb(head,.105,Ac,0,.1,-.005,.78,.62,1.28); cp.rotation.z=.12; orb(head,.014,Gd,-.035,.115,.115); put(head,new THREE.CylinderGeometry(.106,.106,.02,S(14)),Ms(shade(col,.7)),0,.07,-.005,.8,1,1.26); } orb(head,.098,Hr,0,.025,-.03,1.02,.88,.95);
     { const ms=put(head,new THREE.CylinderGeometry(.012,.006,.075,5),Hr,0,-.03,.1); ms.rotation.z=H; } put(head,new THREE.CylinderGeometry(.005,.005,.085,5),Ms(0xd94a2a),-.105,.035,.02).rotation.x=H;
     put(tor,new THREE.BoxGeometry(.2,.15,.2),Ms(THEME.crate,{roughness:.9}),-.3,.1,.08).rotation.set(0,.25,.12); put(tor,new THREE.BoxGeometry(.205,.03,.205),Ms(0x3a2c18),-.3,.1,.08).rotation.set(0,.25,.12); orb(tor,.03,Ac,-.3,.185,.08,2.4,.3,1);
-    { const cn=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.012,S(14)),new THREE.MeshStandardMaterial({color:THEME.gold,emissive:THEME.gold,emissiveIntensity:.8,metalness:.6,roughness:.3})); cn.userData.own=true; cn.position.copy(hand).add(V3(0,.2,.02)); cn.rotation.set(.6,0,.3); arm.add(cn); out.blink=cn; out.coin=cn; }
+    { const cn=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.012,S(14)),new THREE.MeshStandardMaterial({color:THEME.gold,emissive:THEME.gold,emissiveIntensity:.8,metalness:.6,roughness:.3})); cn.userData.own=true; cn.position.copy(hand).add(V3(0,.2,.02)); cn.rotation.set(.6,0,.3); arm.add(cn); const cy=cn.position.y; out.tick=(t,sw)=>{ const u=(t*1.1)%1, up=4*u*(1-u); cn.position.y=cy-.16+up*(.2+sw*.25); cn.rotation.x=t*14; cn.material.emissiveIntensity=.5+up*.7; }; }
     for(let i=0;i<3;i++) orb(arm,.008,Ms(0xfff1b0,{emissive:0xffd23f,emissiveIntensity:1}),hand.x,hand.y+.07+i*.04,hand.z+.01);
     orb(tor,.055,Lth,.12,-.06,.09,1,1.15,.8); orb(tor,.03,Gd,.12,.0,.09,1,.4,1); put(tor,new THREE.BoxGeometry(.11,.15,.012),Ms(0x6b5a44),.02,-.12,.125).rotation.x=.15; put(tor,new THREE.BoxGeometry(.09,.12,.006),Ms(0xf4f1e6),.02,-.125,.134).rotation.x=.15;
     orb(tor,.14,U2,0,.1,.03,1.05,.9,.95);                                                                                                                                            // etwas Bauch
@@ -2293,9 +2297,10 @@ const spin = {id:null, grp:null, a:0, ctr:new THREE.Vector3(), d:1, skip:0};
 function heroSpin(dt){
   const cv=document.getElementById('heroSpin');
   if(!cv || !thumbR){ if(spin.grp){ disposeGroup(spin.grp); spin.grp=null; spin.id=null; } return; }
-  if(spin.id!==cv.dataset.h){ if(spin.grp) disposeGroup(spin.grp); spin.id=cv.dataset.h; spin.grp=BUILD.hero(spin.id).group; spin.grp.updateMatrixWorld(true);
+  if(spin.id!==cv.dataset.h){ if(spin.grp) disposeGroup(spin.grp); spin.id=cv.dataset.h; spin.rig=BUILD.hero(spin.id); spin.grp=spin.rig.group; spin.grp.updateMatrixWorld(true);
     const bx=new THREE.Box3().setFromObject(spin.grp), sz=new THREE.Vector3(); bx.getCenter(spin.ctr); bx.getSize(sz); spin.d=sz.length()*1.5; if(spin.grp.userData.frame){ spin.ctr.set(0,spin.grp.userData.frame[0],0); spin.d=spin.grp.userData.frame[1]; } }
   spin.a+=dt*1.2; if((spin.skip^=1) && cv.dataset.drawn) return; cv.dataset.drawn='1';                  // jedes zweite Bild reicht
+  if(spin.rig.tick) spin.rig.tick(spin.a/1.2,0);
   spin.grp.rotation.y=spin.a; tScene.add(spin.grp); tCam.position.set(.5,.62,1).normalize().multiplyScalar(spin.d).add(spin.ctr); tCam.lookAt(spin.ctr);
   thumbR.render(tScene,tCam); tScene.remove(spin.grp);
   const x=cv.getContext('2d'); x.clearRect(0,0,cv.width,cv.height); x.drawImage(thumbR.domElement,0,0,cv.width,cv.height);
@@ -3616,7 +3621,7 @@ function loop(now){
     const sw=hero.gest>0?Math.sin((1-hero.gest)*Math.PI):0, br=Math.sin(clock*2.2);
     rg.body.position.y=br*.012+sw*.18; rg.body.scale.y=1+br*.025;
     rg.arm.rotation.x=-sw*2.7-hero.rec*2.6+Math.sin(clock*1.3)*.08;
-    if(rg.blink) rg.blink.material.emissiveIntensity=Math.sin(clock*5)>0.2?1.6:.15; }
+    if(rg.tick) rg.tick(clock,sw); else if(rg.blink) rg.blink.material.emissiveIntensity=Math.sin(clock*5)>0.2?1.6:.15; }
   renderer.render(scene,camera);
 }
 requestAnimationFrame(loop);
