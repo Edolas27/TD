@@ -193,3 +193,6 @@ body.skin.phone #top{padding-bottom:11px} body.skin.phone .chip b{font-size:16px
 body.skin.rail #bottom{box-shadow:inset 3px 0 0 #ffffff33,inset 4px 0 0 #000a,-4px 0 0 #0a0d08,-9px 0 14px #000a}
 body.skin.rail #info{margin:0;border-radius:0}
 body.skin.phone #coach{transform:translateX(-50%)}
+
+/* Spezialisten grösser zeigen, damit sich die Details lohnen */
+.grid.heroes img,.grid.heroes .ic{width:96px;height:96px} .lgrid.wide .lt img,.lgrid.wide .lt .ic{max-width:170px}

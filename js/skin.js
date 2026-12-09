@@ -51,7 +51,7 @@ function heroSpin(dt){
   const cv=document.getElementById('heroSpin');
   if(!cv || !thumbR){ if(spin.grp){ disposeGroup(spin.grp); spin.grp=null; spin.id=null; } return; }
   if(spin.id!==cv.dataset.h){ if(spin.grp) disposeGroup(spin.grp); spin.id=cv.dataset.h; spin.grp=BUILD.hero(spin.id).group; spin.grp.updateMatrixWorld(true);
-    const bx=new THREE.Box3().setFromObject(spin.grp), sz=new THREE.Vector3(); bx.getCenter(spin.ctr); bx.getSize(sz); spin.d=sz.length()*1.5; }
+    const bx=new THREE.Box3().setFromObject(spin.grp), sz=new THREE.Vector3(); bx.getCenter(spin.ctr); bx.getSize(sz); spin.d=sz.length()*1.5; if(spin.grp.userData.frame){ spin.ctr.set(0,spin.grp.userData.frame[0],0); spin.d=spin.grp.userData.frame[1]; } }
   spin.a+=dt*1.2; if((spin.skip^=1) && cv.dataset.drawn) return; cv.dataset.drawn='1';                  // jedes zweite Bild reicht
   spin.grp.rotation.y=spin.a; tScene.add(spin.grp); tCam.position.set(.5,.62,1).normalize().multiplyScalar(spin.d).add(spin.ctr); tCam.lookAt(spin.ctr);
   thumbR.render(tScene,tCam); tScene.remove(spin.grp);

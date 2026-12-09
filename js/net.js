@@ -99,7 +99,7 @@ card.addEventListener('change',e=>{ if(!NET.host) return; if(e.target.id==='lbMa
 function lobbyHero(k){ if(!heroOpen(k)) return; prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; players[0].art=artOf(k); showLobby(); } else { netSend({t:'hero',hero:k,art:artOf(k)}); } }
 function lobbyStart(){
   const cfg={map:prefs.map,diff:prefs.diff,heroes:players.map(p=>({id:p.heroId,auto:p.auto,art:artClean(p.art)}))};
-  for(const p of players) if(p.link) p.link.send({t:'start',cfg:Object.assign({me:p.pid},cfg),names:players.map(q=>q.name)});
+  for(const p of players) if(p.link) p.link.send({t:'start',cfg:Object.assign({me:p.pid},cfg),names:players.map(q=>q.name),rks:players.map(q=>q.rk|0)});
   startMatch(Object.assign({me:0},cfg));
 }
 function backToLobby(){ netAll({t:'tolobby'}); showLobby(); }
@@ -110,7 +110,7 @@ function hostMsg(l,m){
     const name=String(m.name||'Spieler').slice(0,14), hid=HEROES[m.hero]?m.hero:'cmd';
     if(state.started && !state.menu){ const p=players.find(q=>q.pid&&q.name===name);       // Wiedereinstieg mit gleichem Namen
       if(!p){ l.send({t:'kick',msg:'Das Match läuft bereits.'}); return; }
-      if(p.link&&p.link!==l){ const old=p.link; p.link=null; try{ old.close(); }catch(e){} } p.link=l; l.pid=p.pid; l.send({t:'start',cfg:{map:MAP.id,diff:state.diff,heroes:players.map(q=>({id:q.heroId,auto:q.auto,art:artClean(q.art)})),me:p.pid},names:players.map(q=>q.name)}); toast(`${name} ist wieder da`); return; }
+      if(p.link&&p.link!==l){ const old=p.link; p.link=null; try{ old.close(); }catch(e){} } p.link=l; l.pid=p.pid; l.send({t:'start',cfg:{map:MAP.id,diff:state.diff,heroes:players.map(q=>({id:q.heroId,auto:q.auto,art:artClean(q.art)})),me:p.pid},names:players.map(q=>q.name),rks:players.map(q=>q.rk|0)}); toast(`${name} ist wieder da`); return; }
     if(players.length>=4){ l.send({t:'kick',msg:'Der Raum ist voll.'}); return; }
     const p={pid:players.length,name,heroId:hid,auto:!!m.auto,gold:0,link:l,rk:Math.max(0,Math.min(RANKS.length-1,m.rk|0)),art:artClean(m.art)}; players.push(p); l.pid=p.pid; showLobby(); return;
   }
@@ -198,9 +198,9 @@ function clientMsg(m){
   if(m.t==='pong'){ NET.rtt=Math.round(performance.now()-m.ts); drawPlayers(); return; }
   if(m.t==='handover'){ hostLost(m.to===NET.pid?-1:9000); return; }
   if(m.t==='kick'){ const msg=m.msg; netClose(); showMP(msg); return; }
-  if(m.t==='lobby'){ NET.pid=m.you; NET.lobby=m; players=m.ps.map((p,i)=>({pid:i,name:p.name,heroId:p.hero,gold:0})); showLobby(); return; }
+  if(m.t==='lobby'){ NET.pid=m.you; NET.lobby=m; players=m.ps.map((p,i)=>({pid:i,name:p.name,heroId:p.hero,gold:0,rk:p.rk|0})); showLobby(); return; }
   if(m.t==='tolobby'){ if(NET.lobby) showLobby(); return; }
-  if(m.t==='start'){ NET.pid=m.cfg.me; players=m.names.map((n,i)=>({pid:i,name:n,heroId:m.cfg.heroes[i].id,gold:0})); netIdx={T:{},E:{}}; startMatch(m.cfg); return; }
+  if(m.t==='start'){ NET.pid=m.cfg.me; players=m.names.map((n,i)=>({pid:i,name:n,heroId:m.cfg.heroes[i].id,gold:0,rk:(m.rks||[])[i]|0})); netIdx={T:{},E:{}}; startMatch(m.cfg); return; }
   if(m.t==='snap' && state.started) applySnap(m);
   if(m.t==='end'){ state.over=true; state.wave=Math.max(state.wave,m.wave||0); const aw=award(m.kind==='win'); openCard(`<h1>${m.kind==='win'?'Gewonnen!':'Basis gefallen'}</h1><div class="sub">${MAP.name} · Welle ${m.wave}</div>${awardHtml(aw)}
     <p class="sub">Der Ersteller entscheidet, wie es weitergeht.</p><button class="go sec" id="gMenu">Raum verlassen</button>`); }

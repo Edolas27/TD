@@ -450,7 +450,7 @@ function thumbOf(key,make){
   if(!thumbR) return thumbs[key]='';
   const grp = make(), bx = new THREE.Box3(), ctr = new THREE.Vector3(), sz = new THREE.Vector3();
   grp.rotation.y = 1.05; tScene.add(grp); grp.updateMatrixWorld(true);
-  bx.setFromObject(grp); bx.getCenter(ctr); bx.getSize(sz);
+  bx.setFromObject(grp); bx.getCenter(ctr); bx.getSize(sz); if(grp.userData.frame){ ctr.set(0,grp.userData.frame[0],0); sz.setLength(grp.userData.frame[1]/1.5); }      // feste Bildmitte, damit Fahnen und Antennen die Figur nicht verkleinern
   tCam.position.copy(new THREE.Vector3(.5,.62,1).normalize().multiplyScalar(sz.length()*1.5)).add(ctr); tCam.lookAt(ctr);
   thumbR.render(tScene,tCam); let url=''; try{ url = thumbR.domElement.toDataURL('image/png'); }catch(e){}
   tScene.remove(grp); disposeGroup(grp);

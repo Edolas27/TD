@@ -40,7 +40,7 @@ const ARTS = {
 };
 const ART_KEYS = Object.keys(ARTS);
 const ART_RANK = {2:1, 5:2, 8:2, 11:3, 12:4};                         // Rang (Index) -> Seltenheit des sicheren Artefakts
-const NO_ART = () => ({cd:0,aura:0,dmg:0,rate:0,abil:0,gold:0,lives:0,price:0,see:0,tdmg:0,wgold:0});
+const NO_ART = () => ({cd:0,aura:0,dmg:0,rate:0,abil:0,gold:0,lives:0,price:0,see:0,tdmg:0,wgold:0,top:0});      // top = höchste angelegte Seltenheit, für den Sockelring
 
 prog.inv = prog.inv||[]; prog.eq = prog.eq||{}; prog.pity = prog.pity||0; prog.uid = prog.uid||0; prog.rk = prog.rk||0;
 const saveProg = () => { try{ localStorage.setItem('td_prog',JSON.stringify(prog)); }catch(e){} };
@@ -51,12 +51,12 @@ function addArt(k,r){ const it={u:++prog.uid,k,r}; prog.inv.push(it); return it;
 /* Summe aller Boni der Ausrüstung eines Spezialisten, inklusive Set-Boni */
 function artOf(hid){
   const a=NO_ART(), sets={}; a.sets=sets;
-  for(const u of prog.eq[hid]||[]){ const it=u&&artItem(u); if(!it) continue; const d=ARTS[it.k]; a[d.stat]+=ART_STATS[d.stat].v[it.r]; sets[d.set]=(sets[d.set]||0)+1; }
+  for(const u of prog.eq[hid]||[]){ const it=u&&artItem(u); if(!it) continue; const d=ARTS[it.k]; a[d.stat]+=ART_STATS[d.stat].v[it.r]; a.top=Math.max(a.top,it.r); sets[d.set]=(sets[d.set]||0)+1; }
   for(const s in sets){ const S=ART_SETS[s]; if(sets[s]>=2) for(const k in S.two) a[k]+=S.two[k]; if(sets[s]>=3) for(const k in S.three) a[k]+=S.three[k]; }
   return a;
 }
 /* fürs Netz: nur die Zahlen, begrenzt auf das, was mit drei experimentellen Teilen und Set höchstens möglich ist */
-const ART_MAX = {cd:.45,aura:.5,dmg:.7,rate:.5,abil:.7,gold:60,lives:8,price:.06,see:1,tdmg:.05,wgold:3};
+const ART_MAX = {cd:.45,aura:.5,dmg:.7,rate:.5,abil:.7,gold:60,lives:8,price:.06,see:1,tdmg:.05,wgold:3,top:4};
 function artClean(a){ const o=NO_ART(); if(a) for(const k in ART_MAX) o[k]=Math.max(0,Math.min(ART_MAX[k],+a[k]||0)); return o; }
 function equip(hid,u){
   const it=artItem(u); if(!it) return; const slot=ARTS[it.k].slot;

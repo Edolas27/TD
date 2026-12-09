@@ -17,6 +17,7 @@ Am PC ohne Internet: `index.html` doppelklicken (der Mehrspieler braucht Interne
 | `js/theme.js` | Farben und Look an einer Stelle |
 | `js/data.js` | Spieldaten: Türme, Pfade, Fusionen, Spezialisten, Gegner, Karten, Schwierigkeiten |
 | `js/models.js` | 3D-Modelle aus Code, Vorschaubilder, Ton |
+| `js/heroes.js` | Detaillierte Figuren der acht Spezialisten: Skelett aus Gelenkpunkten, eigene Haltung pro Figur |
 | `js/scene.js` | Renderer, Licht, Spielfeld, Karten laden |
 | `js/game.js` | Spielzustand, Fortschritt, Bauen, Ausbauen, Gegner, Effekte, Schiessen, Spezialisten |
 | `js/skin.js` | Nahtlose Texturen für die Oberfläche, drehender Spezialist im Startmenü, Tasten-Ton |

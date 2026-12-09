@@ -196,7 +196,7 @@ function recalcAll(){
 function buildTowerMesh(t){
   if(t.group){ scene.remove(t.group); disposeGroup(t.group); }
   let b;
-  if(t.type==='hero'){ const hb=BUILD.hero(t.h.id); t.h.rig=hb; b={group:hb.group,head:null,muzzleY:1,mlen:0,mx:0}; }
+  if(t.type==='hero'){ const hh=t.h, hb=BUILD.hero(hh.id,{rank:NET.on?(players[hh.pid]&&players[hh.pid].rk)|0:rankOf(prog.xp), glow:hh.art&&hh.art.top>=3?parseInt(RARITY[hh.art.top].col.slice(1),16):0}); t.h.rig=hb; b={group:hb.group,head:null,muzzleY:1,mlen:0,mx:0}; }
   else b = BUILD.tower(t.type,lvOf(t));
   t.group=b.group; t.head=b.head; t.muzzleY=b.muzzleY; t.mlen=b.mlen; t.mx=b.mx||0;
   t.group.position.set(t.x,0,t.z); if(t.head && TOWERS[t.type].dmg) t.head.rotation.y=t.yaw||0; t.pop=0;
