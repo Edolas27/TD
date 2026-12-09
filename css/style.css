@@ -293,3 +293,10 @@ body.phone .tabs.main .a{flex:1} body.phone .card>h1{position:relative;z-index:3
 body.phone .lt{font-size:12.5px} body.phone .lhead{font-size:13.5px}
 body.phone .card li{margin:6px 0}
 @media (min-width:600px){body.phone .pgrid{grid-template-columns:1fr 1fr}}
+
+.rlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.rrow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:#ffffff0a;opacity:.62}
+.rrow.done{opacity:1}.rrow.mine{background:#ffc94d1f;outline:2px solid var(--acc)}
+.rrow>span:first-of-type{flex:1;min-width:0}.rrow b{display:block;font-size:15px}.rrow small{display:block;font-size:12px;color:var(--mut)}
+.rrow .rget{font-size:12.5px;color:#ffe9a8;text-align:right;max-width:46%}
+.rrow svg{flex:none}

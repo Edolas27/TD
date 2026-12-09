@@ -188,6 +188,15 @@ function mapThumb(m){
   for(const [c,r] of sp) dot(c,r,.42,hex(THEME.spawn)); dot(g[0],g[1],.42,hex(THEME.goal));
   return mapThumbs[m.id]=cv.toDataURL();
 }
+/* ---------- Übersicht aller Ränge: Abzeichen, nötige Erfahrung, Belohnung ---------- */
+function showRanks(){
+  const cur=rankOf(prog.xp);
+  let h=`<h1>Ränge</h1><div class="sub">Erfahrung gibt es für jede geschaffte Welle und für Siege. Du bist <b style="color:var(--txt)">${RANKS[cur]}</b> mit ${prog.xp} Erfahrung.</div><div class="rlist">`;
+  RANKS.forEach((n,r)=>{ const need=RANK_XP[r], done=r<=cur, nxt=r===cur+1;
+    h+=`<div class="rrow ${done?'done':''} ${r===cur?'mine':''}">${rankBadge(r,44)}<span><b>${n}${r===cur?' <i class="anew">DEIN RANG</i>':''}</b><small>${r?`ab ${need} Erfahrung`:'Startrang'}${nxt?` · noch ${need-prog.xp}`:''}</small></span><span class="rget">${r?rankGives(r):'–'}</span></div>`; });
+  h+=`</div><button class="go stick" id="rBack">Zurück</button>`;
+  openCard(h,true); card.scrollTop=0; const el=card.querySelector('.rrow.mine'); if(el) el.scrollIntoView({block:'center'});
+}
 function showMenu(){
   if(NET.on) netClose();
   if(state.booted){ tutEnd0(); if(state.started && !state.over) award(false); } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
@@ -199,6 +208,7 @@ function showMenu(){
   const stars = k => { const l=mastery(k); return `<small><span class="stars">${'★'.repeat(l)}<span style="opacity:.25">${'★'.repeat(5-l)}</span></span> Meisterstufe ${l}${l>1?` · Fähigkeit lädt ${(l-1)*4} % schneller`:''}</small>`; };
   openCard(`<div class="mtitle"><h1>${GAME_NAME}</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
   ${rankBar()}
+  <button class="a" id="mRanks" style="margin:6px 0 0;height:34px">Alle Ränge ansehen</button>
   <h2>Modus</h2>
   <div class="seg">
     <button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze"><b>Labyrinth</b><small>Offenes Feld: Du baust den Weg der Gegner selbst.</small></button>
@@ -278,6 +288,8 @@ card.addEventListener('click',e=>{
   { const lh=e.target.closest('[data-lh]'); if(lh) lobbyHero(lh.dataset.lh); }
   if(id==='mHelp') showHelp('menu');
   if(id==='pHelp') showHelp('pause');
+  if(id==='mRanks') showRanks();
+  if(id==='rBack') showMenu();
   if(id==='mLex') showLex('menu');
   if(id==='pLex') showLex('pause');
   if(id==='pResume'||id==='wGo') resume();

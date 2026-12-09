@@ -311,6 +311,13 @@ body.phone .tabs.main .a{flex:1} body.phone .card>h1{position:relative;z-index:3
 body.phone .lt{font-size:12.5px} body.phone .lhead{font-size:13.5px}
 body.phone .card li{margin:6px 0}
 @media (min-width:600px){body.phone .pgrid{grid-template-columns:1fr 1fr}}
+
+.rlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.rrow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:#ffffff0a;opacity:.62}
+.rrow.done{opacity:1}.rrow.mine{background:#ffc94d1f;outline:2px solid var(--acc)}
+.rrow>span:first-of-type{flex:1;min-width:0}.rrow b{display:block;font-size:15px}.rrow small{display:block;font-size:12px;color:var(--mut)}
+.rrow .rget{font-size:12.5px;color:#ffe9a8;text-align:right;max-width:46%}
+.rrow svg{flex:none}
 </style>
 <style>
 /* =====================================================================
@@ -549,7 +556,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 31', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 32', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -3455,6 +3462,15 @@ function mapThumb(m){
   for(const [c,r] of sp) dot(c,r,.42,hex(THEME.spawn)); dot(g[0],g[1],.42,hex(THEME.goal));
   return mapThumbs[m.id]=cv.toDataURL();
 }
+/* ---------- Übersicht aller Ränge: Abzeichen, nötige Erfahrung, Belohnung ---------- */
+function showRanks(){
+  const cur=rankOf(prog.xp);
+  let h=`<h1>Ränge</h1><div class="sub">Erfahrung gibt es für jede geschaffte Welle und für Siege. Du bist <b style="color:var(--txt)">${RANKS[cur]}</b> mit ${prog.xp} Erfahrung.</div><div class="rlist">`;
+  RANKS.forEach((n,r)=>{ const need=RANK_XP[r], done=r<=cur, nxt=r===cur+1;
+    h+=`<div class="rrow ${done?'done':''} ${r===cur?'mine':''}">${rankBadge(r,44)}<span><b>${n}${r===cur?' <i class="anew">DEIN RANG</i>':''}</b><small>${r?`ab ${need} Erfahrung`:'Startrang'}${nxt?` · noch ${need-prog.xp}`:''}</small></span><span class="rget">${r?rankGives(r):'–'}</span></div>`; });
+  h+=`</div><button class="go stick" id="rBack">Zurück</button>`;
+  openCard(h,true); card.scrollTop=0; const el=card.querySelector('.rrow.mine'); if(el) el.scrollIntoView({block:'center'});
+}
 function showMenu(){
   if(NET.on) netClose();
   if(state.booted){ tutEnd0(); if(state.started && !state.over) award(false); } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
@@ -3466,6 +3482,7 @@ function showMenu(){
   const stars = k => { const l=mastery(k); return `<small><span class="stars">${'★'.repeat(l)}<span style="opacity:.25">${'★'.repeat(5-l)}</span></span> Meisterstufe ${l}${l>1?` · Fähigkeit lädt ${(l-1)*4} % schneller`:''}</small>`; };
   openCard(`<div class="mtitle"><h1>${GAME_NAME}</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
   ${rankBar()}
+  <button class="a" id="mRanks" style="margin:6px 0 0;height:34px">Alle Ränge ansehen</button>
   <h2>Modus</h2>
   <div class="seg">
     <button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze"><b>Labyrinth</b><small>Offenes Feld: Du baust den Weg der Gegner selbst.</small></button>
@@ -3545,6 +3562,8 @@ card.addEventListener('click',e=>{
   { const lh=e.target.closest('[data-lh]'); if(lh) lobbyHero(lh.dataset.lh); }
   if(id==='mHelp') showHelp('menu');
   if(id==='pHelp') showHelp('pause');
+  if(id==='mRanks') showRanks();
+  if(id==='rBack') showMenu();
   if(id==='mLex') showLex('menu');
   if(id==='pLex') showLex('pause');
   if(id==='pResume'||id==='wGo') resume();
