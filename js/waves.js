@@ -132,11 +132,15 @@ function update(dt){
   }
 
   for(let i=shots.length-1;i>=0;i--){
-    const sh=shots[i]; let done=false, at;
+    const sh=shots[i]; let done=false, at; const px=sh.m.position.x, py=sh.m.position.y, pz=sh.m.position.z;
     if(sh.arc){ sh.t+=dt; const u=Math.min(1,sh.t/sh.T); sh.m.position.lerpVectors(sh.from,sh.to,u); sh.m.position.y+=4*(sh.h||1.6)*u*(1-u); if(u>=1){done=true;at=sh.to;} }
     else { if(!sh.target.dead) sh.last=hitPoint(sh.target);
       const v=sh.last.clone().sub(sh.m.position), d=v.length(), st=sh.speed*dt;
       if(d<=st){ done=true; at=sh.last; } else sh.m.position.addScaledVector(v,st/d); }
+    if(sh.aim && !done){ const q=sh.m.position, dx=q.x-px, dy=q.y-py, dz=q.z-pz; if(dx*dx+dy*dy+dz*dz>1e-7) sh.m.lookAt(q.x+dx,q.y+dy,q.z+dz);              // Spitze in Flugrichtung
+      if(sh.wob) sh.m.rotateZ(Math.sin(state.time*18+i)*.5);
+      if(sh.grow) sh.m.scale.multiplyScalar(1+dt*sh.grow);
+      if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail; puff(new THREE.Vector3(px,py,pz),sh.tk); } }
     if(done){ impact(sh,at); scene.remove(sh.m); shots.splice(i,1); }
   }
 
@@ -150,11 +154,13 @@ function update(dt){
     if(f.kind==='col'){ f.m.material.opacity=k*.6; const w=f.k*(.6+(1-k)*1.2); f.m.scale.set(w,1,w); }
     if(f.kind==='boom'){ f.m.scale.setScalar(f.r*(.3+.7*(1-k*k))); f.m.material.opacity=k*.6; }
     if(f.kind==='flash'){ f.m.scale.setScalar(f.k*(1.6+(1-k)*2)); f.m.material.opacity=k; }
+    if(f.kind==='flame'){ f.v.multiplyScalar(1-Math.min(.9,dt*3)); f.m.position.addScaledVector(f.v,dt); f.m.scale.setScalar(f.k*(.7+(1-k)*2.6)); f.m.material.color.setRGB(1,.1+.75*k,.28*k*k); f.m.material.opacity=k*.85; }
+    if(f.kind==='aim'){ f.m.material.opacity=(1-k)*.5; f.m.scale.setScalar(f.k*(1.7-.7*(1-k))); }
     if(f.kind==='smoke'){ f.m.position.y+=dt*.7; f.m.scale.setScalar(f.k*(1.4-k*.8)); f.m.material.opacity=k*.5; }
     if(f.kind==='txt'){ f.m.position.y+=dt*.9; f.m.material.opacity=Math.min(1,k*2.5); }
     if(f.kind==='fly'){ const u=1-k; f.m.position.lerpVectors(f.a,f.b,u*u); f.m.position.y+=Math.sin(u*Math.PI)*1.2; f.m.rotation.x+=dt*14; }
-    if(f.life<=0){ scene.remove(f.m);
-      if(f.kind==='txt'||f.kind==='flash'||f.kind==='smoke'||f.kind==='boom') f.m.material.dispose(); else if(f.kind!=='p'&&f.kind!=='fly'){ f.m.geometry.dispose(); f.m.material.dispose(); }
+    if(f.life<=0){ scene.remove(f.m); if(f.end) f.end();
+      if(f.kind==='txt'||f.kind==='flash'||f.kind==='smoke'||f.kind==='boom'||f.kind==='flame') f.m.material.dispose(); else if(f.kind!=='p'&&f.kind!=='fly'){ f.m.geometry.dispose(); f.m.material.dispose(); }
       fx.splice(i,1); }
   }
 

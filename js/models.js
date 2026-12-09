@@ -103,13 +103,14 @@ const BUILD = {
     if(fused){                                                                // Fusion: die Waffen der Hauptpfade stehen als Zwilling oder Drilling auf einem gemeinsamen Drehkranz
       const mains=[0,1,2,3].filter(i=>lv[i]>=3), k=mains.length>2?.6:.74, fh=new THREE.Group(), ud=fh.userData; fh.position.y=bh; g.add(fh); ud.spins=[]; ud.spinZs=[]; ud.recoils=[];
       fh.add(mesh(cyl(br-.01,br+.03,.07,12),S,0,.035,0)); fh.add(mesh(box(br*1.7,.05,.3),A,0,.09,-.02));               // Drehkranz und Lafettenbrücke
-      let mY=bh+.3, mL=.4;
+      let mY=bh+.3, mL=.4; const offs=[];
       mains.forEach((pi,n)=>{ const l=[0,0,0,0]; l[pi]=lv[pi]; if(n===0) lv.forEach((v,q)=>{ if(v&&v<3) l[q]=v; }); l.sub=1;
         const sub=BUILD.tower(type,l), sh=sub.head, rel=sub.muzzleY-sh.position.y; sub.group.remove(sh); disposeGroup(sub.group);
         const mid=mains.length===3&&n===1; sh.position.set(mains.length===2?(n?.3:-.3):(n-1)*.4,.1+(mid?.12:0),mid?-.1:0); sh.scale.multiplyScalar(k); fh.add(sh);
         ud.spins.push(...(sh.userData.spins||[])); if(sh.userData.spinZ) ud.spinZs.push(sh.userData.spinZ); if(sh.userData.recoil) ud.recoils.push(sh.userData.recoil);
-        if(!n||mid){ mY=bh+.1+(mid?.12:0)+rel*k/ (sh.scale.x/k||1) * (sh.scale.x/k||1); mL=sub.mlen*k; } });
-      return {group:g, head:fh, muzzleY:mY, mlen:mL, mx, nP};
+        offs.push({x:sh.position.x,y:bh+sh.position.y+rel*k,l:sub.mlen*k+sh.position.z});
+        if(!n||mid){ mY=bh+sh.position.y+rel*k; mL=sub.mlen*k; } });
+      return {group:g, head:fh, muzzleY:mY, mlen:mL, mx, nP, offs};
     }
     const head = new THREE.Group(); head.position.y = bh; g.add(head);
     const spins = [];
