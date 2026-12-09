@@ -1,0 +1,404 @@
+/* =====================================================================
+   UI
+   ===================================================================== */
+const barKeys = () => TOWER_KEYS.filter(k=>TOWERS[k].cat===state.tab && (MAP.mode==='maze'||k!=='wall'));
+function buildBar(){
+  const keys=barKeys(), raze=state.tab==='b'&&MAP.mode==='maze';
+  $('towers').innerHTML=`<div class="tabsw"><button class="a tabb ${state.tab==='w'?'hot':''}" data-tab="w">Waffen</button><button class="a tabb ${state.tab==='b'?'hot':''}" data-tab="b">Bauten</button></div>`
+    +keys.map((k,i)=>`<button class="tb" data-k="${k}"><span class="k">${i+1}</span>${thumbTag(k)}${TOWERS[k].name}<span class="c">${price(TOWERS[k].cost)}</span></button>`).join('')
+    +(raze?`<button class="tb" data-k="raze"><span class="k">X</span><span class="x">✕</span>Abriss<span class="c">Mauern</span></button>`:'');
+}
+$('towers').addEventListener('click',e=>{ const tb=e.target.closest('.tabb'); if(tb){ state.tab=tb.dataset.tab; buildBar(); updateUI(); return; } const b=e.target.closest('.tb'); if(b) setBuild(b.dataset.k); });
+$('wave').addEventListener('click',()=>startWave());
+$('bAuto').addEventListener('click',()=>{ if(NET.client){ toast('Auto-Wellen steuert der Ersteller des Raums'); return; } state.auto=!state.auto; if(state.auto&&!waveRunning()&&state.wave>0) state.autoTimer=1; updateUI(); });
+function setSpeed(d){ if(NET.client){ toast('Tempo und Pause steuert der Ersteller des Raums'); return; } const i=SPEEDS.indexOf(state.speed); state.speed=SPEEDS[d===0?(i+1)%SPEEDS.length:Math.max(0,Math.min(SPEEDS.length-1,i+d))]; updateUI(); }
+$('bSpeed').addEventListener('click',()=>setSpeed(0));
+$('bMenu').addEventListener('click',()=>showPause());
+$('bCenter').addEventListener('click',()=>viewTo(1,0,0));
+/* Mehr-Menü am Handy: alles, was oben keinen Platz hat */
+function showMore(){
+  const el=$('more'); if(!el.hidden){ el.hidden=true; return; }
+  el.innerHTML=`<button class="a ${state.auto?'hot':''}" data-m="auto">Auto-Wellen: ${state.auto?'an':'aus'}</button>
+    <button class="a" data-m="center">Ganze Karte zeigen</button>
+    ${innerWidth>innerHeight*1.3?`<button class="a" data-m="rail">Bauleiste: ${prefs.rail?'rechts':'unten'}</button>`:''}
+    ${NET.on?'<button class="a" data-m="ping">Ping: Feld markieren</button>':''}
+    ${fsOk&&!standalone?'<button class="a" data-m="full">Vollbild</button>':''}
+    <button class="a" data-m="home">${NET.on?'Raum verlassen':'Startmenü'}</button>`;
+  el.hidden=false;
+}
+$('bMore').addEventListener('click',showMore);
+$('more').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const m=b.dataset.m; $('more').hidden=true;
+  if(m==='auto') $('bAuto').click(); if(m==='center') viewTo(1,0,0); if(m==='full') toggleFull(); if(m==='home') $('bHome').click();
+  if(m==='ping'){ state.pingMode=true; toast('Tippe das Feld an, das du markieren willst'); }
+  if(m==='rail'){ prefs.rail=!prefs.rail; save(); fitCamera(); } });
+addEventListener('pointerdown',e=>{ if(!$('more').hidden && !e.target.closest('#more,#bMore')) $('more').hidden=true; },true);
+let plT=0, swY=null;
+selEl.addEventListener('touchstart',e=>{ swY=PHONE&&selEl.scrollTop<=0?e.touches[0].clientY:null; },{passive:true});
+selEl.addEventListener('touchmove',e=>{ if(swY!==null && e.touches[0].clientY-swY>48){ swY=null; deselect(); } },{passive:true});
+$('plist').addEventListener('click',e=>{ const b=e.target.closest('.plb'); if(!b) return;
+  if(PHONE){ const el=$('plist'), was=el.classList.contains('open'); el.classList.add('open'); clearTimeout(plT); plT=setTimeout(()=>el.classList.remove('open'),5000); if(!was) return; }
+  if(b.dataset.ping){ state.pingMode=!state.pingMode; toast(state.pingMode?'Tippe das Feld an, das du markieren willst':'Ping abgebrochen'); } else giveGold(+b.dataset.pl); });
+const fsOk = !!document.documentElement.requestFullscreen, standalone = navigator.standalone===true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+function toggleFull(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>toast('Vollbild ist hier gesperrt')); }catch(e){ toast('Vollbild ist hier gesperrt'); } }
+if(!fsOk || standalone) $('bFull').style.display='none';
+$('bFull').addEventListener('click',toggleFull);
+addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='f' && fsOk && !e.ctrlKey && !e.metaKey) toggleFull(); });
+const fullHint = () => standalone ? '' : fsOk ? '<button class="go sec" id="pFull">Vollbild umschalten (F)</button>' : '<p class="sub" style="margin:10px 2px 0">Vollbild am iPhone: im Browser «Teilen» und dann «Zum Home-Bildschirm» wählen. Von dort startet das Spiel ohne Browserleiste.</p>';
+/* Haus-Knopf: zurück ins Startmenü, bei laufendem Match mit Rückfrage */
+$('bHome').addEventListener('click',()=>{
+  if(!state.started || state.over || (state.wave===0 && !towers.length)){ showMenu(); return; }
+  if(!NET.client) state.paused=true;
+  openCard(`<h1>${NET.on?'Raum verlassen?':'Match beenden?'}</h1><div class="sub">${MAP.name} · Welle ${state.wave}. Der Spielstand geht verloren.</div>
+  <button class="go" id="pResume">Weiterspielen</button><button class="go sec" id="pMenu">Zurück ins Startmenü</button>`);
+});
+function setDetail(hi,auto){       // Detailstufe umschalten: Vorschaubilder und alle Modelle neu aufbauen
+  HI=hi; autoDetail=false; if(!auto){ prefs.detail=hi?'high':'low'; save(); } for(const k in thumbs) delete thumbs[k];
+  for(const t of towers) buildTowerMesh(t); if(hero&&hero.placed) buildTowerMesh(hero.t); recalcAll(); if(MAP&&state.started) buildBar(); lastSel=''; lastInfo='';
+}
+function abilClick(){
+  if(!hero) return; if(hero.cd>0){ toast(`${hero.def.abil} lädt noch ${Math.ceil(hero.cd)} s`); return; }
+  if(hero.id==='cmd'){ if(state.build) setBuild(null); state.aim=!state.aim; state.sel=null; state.fuse=null; showSel(); if(state.aim) toast('Ziel für den Luftschlag antippen'); updateUI(); }
+  else if(!useAbility() && hero.id==='hunt') toast('Kein Gegner in Sicht');
+}
+$('abil').addEventListener('click',abilClick);
+
+infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='build'&&state.hover){ const hv=state.hover; tryPlace(hv.c,hv.r); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
+let pipInfo = null; const selTab={t:null,p:0};
+selEl.addEventListener('click',e=>{
+  const t=state.sel; if(!t) return;
+  const pt=e.target.closest('.pt'); if(pt){ selTab.p=+pt.dataset.pt; pipInfo=null; updateUI(); return; }
+  const pip=e.target.closest('.pip'); if(pip){ const v=pip.dataset.pip.split(',').map(Number); pipInfo=pipInfo&&pipInfo[0]===v[0]&&pipInfo[1]===v[1]?null:v; updateUI(); return; }
+  const u=e.target.closest('.ub'); if(u&&u.dataset.p!==undefined){ pipInfo=null; upgrade(t,+u.dataset.p); return; }
+  const b=e.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act;
+  if(a==='sell') sell(t);
+  if(a==='close') deselect();
+  if(a==='mode'){ const i=MODES.findIndex(m=>m[0]===t.mode); t.mode=MODES[(i+1)%MODES.length][0]; if(NET.client) netSend({t:'cmd',a:'mode',id:t.id,m:t.mode}); updateUI(); }
+  if(a==='split') split(t);
+  if(a==='fuse'){
+    if(state.fuse){ state.fuse=null; }
+    else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad');
+    else if(!fusionUnlocked(t.type)) toast(`Fusion: Du brauchst alle vier Pfade der ${TOWERS[t.type].name} auf dem Feld`);
+    else if(!towers.some(o=>canFuse(t,o))) toast('Kein passender Turm mit anderem Pfad frei');
+    else state.fuse=t;
+    showSel(); updateUI();
+  }
+  if(a==='hauto'){ hero.auto=!hero.auto; prefs.auto=hero.auto; save(); if(NET.client) netSend({t:'cmd',a:'hauto',v:hero.auto}); updateUI(); }
+  if(a==='hmove'){ if(waveRunning()) toast('Versetzen geht nur zwischen den Wellen'); else setBuild('hero'); }
+});
+selEl.addEventListener('mouseover',e=>{ const u=e.target.closest('.ub'); if(u&&u.dataset.lv&&state.sel) setBig(state.sel.type,u.dataset.lv.split(',').map(Number),u.dataset.n); });
+selEl.addEventListener('mouseleave',()=>setSel(true));
+function setBig(type,lv,name){ const im=selEl.querySelector('.ph img'), nm=selEl.querySelector('.ph b'), u=thumb(type,lv); if(im&&u) im.src=u; if(nm) nm.textContent=name; }
+
+let lastInfo='', lastSel='';
+function setInfo(){
+  let h='';
+  const b=state.build;
+  if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
+  else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Helden. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
+  else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
+  else if(b){ const d=TOWERS[b], hv=state.hover, bn=hv?bonus[idx(hv.c,hv.r)]:null;
+    h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?' Feld antippen, nochmals tippen zum Bauen.':''}</div>${state.touch&&hv&&!d.wall?'<button class="a hot" data-act="build">Bauen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
+  else {
+    const n=state.wave+1, bw=nextBreakerWave(); let w='';
+    if(bw && (bw-state.wave<=2 || enemies.some(e=>e.type==='breaker')))
+      w=` <span class="w">⚠ Räumpanzer ${bw===n&&!enemies.some(e=>e.type==='breaker')?'in dieser Welle':enemies.some(e=>e.type==='breaker')?'unterwegs':'in Welle '+bw}: ${breakWalls.length?`reisst ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} ein (rot markiert)`:'findet keinen Grund, Mauern einzureissen'}.</span>`;
+    else if(breakWalls.length) w=` <span class="w">⚠ Räumpanzer (Welle ${bw}) würde ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} einreissen.</span>`;
+    h=`<div class="t"><b>Welle ${n}:</b> ${describeWave(n)}${state.wave===0&&MAP.mode==='maze'?' · Baue zuerst ein Labyrinth!':''}${w}</div>${hero&&!hero.placed?'<button class="a hot" data-act="hero">Held platzieren</button>':''}`;
+  }
+  if(h!==lastInfo){ infoEl.innerHTML=h; lastInfo=h; }
+}
+/* Auswahl-Fenster im Bloons-Stil: Kopf mit Modell, darunter eine Zeile pro Pfad mit Stufen-Punkten und nächstem Upgrade */
+function setSel(restore){
+  const t=state.sel;
+  if(!t){ selEl.hidden=true; lastSel=''; pipInfo=null; return; }
+  const X='<button class="a" data-act="close" aria-label="Schliessen">✕</button>';
+  let h='', R='';
+  if(t.type==='hero'){
+    const hh=t.h, d=hh.def, L=heroLvl();
+    h=`<div class="ph">${imgTag(heroThumb(hh.id),THEME.heroes[hh.id])}<div><b>${d.name}</b><small>${NET.on&&players[hh.pid]?'Held von '+esc(players[hh.pid].name)+' · ':''}Stufe ${L} · greift selbst an · wird alle 5 Wellen stärker</small></div>${X}</div>
+      ${hh===me?`<div class="pa"><button class="a ${hh.auto?'hot':''}" data-act="hauto">Auto-Fähigkeit: ${hh.auto?'an':'aus'}</button><button class="a" data-act="hmove">Versetzen</button></div>`:''}
+      <div class="msg"><b style="color:var(--txt)">Passiv:</b> ${d.passive}<br><b style="color:var(--txt)">${d.abil}</b> (Taste Q, alle ${d.cd} s): ${d.active}</div>`;
+  } else {
+    const d=TOWERS[t.type], lv=lvOf(t), name=towerName(t), P=PATHS[t.type], sellB=`<button class="a sell" data-act="sell">Verkaufen +${refund(t)}</button>`;
+    if(NET.on && (t.owner||0)!==NET.pid) h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>Gehört ${esc((players[t.owner||0]||{}).name||'einem Mitspieler')}. Nur der Besitzer kann ausbauen oder verkaufen.</small></div>${X}</div>`;
+    else if(d.wall) h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>Blockiert den Weg. Keine Upgrades.</small></div>${X}</div><div class="pa">${sellB}</div>`;
+    else {
+      const s=t.stats, fused=t.members.length>1, bn=bonus[idx(t.c,t.r)], PC=THEME.pathColors;
+      const sub = !s.dmg ? `${d.support?`Umkreis ${f1(s.range)} · Türme darin sehen Getarnte${s.buff?` · +${pct(s.buff)} % Schaden`:''}${s.supRange?` · +${pct(s.supRange)} % Reichweite`:''}`:''}${d.support&&s.income?' · ':''}${s.income?`${s.income} Gold pro Welle`:''}${s.interest?` · ${pct(s.interest)} % Zinsen (max. ${s.icap})`:''}`
+        : d.mine ? `Minen: Schaden ${f1(s.dmg)} · Fläche ${f1(s.splash)} · alle ${f1(s.rate)} s · höchstens ${s.cap} · Umkreis ${f1(s.range)}`
+        : `Schaden ${f1(s.dmg)} · ${f1(1/s.rate)}/s · Reichweite ${s.range>15?'ganze Karte':f1(s.range)}<br>${s.air?'Boden + Luft':'nur Boden'}${s.see?' · sieht Getarnte':''}${s.ap||s.splash?' · knackt Panzer':''}${t.buffed?' · verstärkt':''}${bn?' · Bonusfeld':''}`;
+      let btn='';
+      btn=(s.dmg&&!d.mine?`<button class="a" data-act="mode">Ziel: ${MODES.find(m=>m[0]===t.mode)[1]}</button>`:'')
+        +(!FUSION[t.type]?'':maskOf(t)!==15?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&fusionUnlocked(t.type)?'':'off'}" data-act="fuse">Fusion</button>`:'')
+        +(fused?`<button class="a" data-act="split">Trennen</button>`:'');
+      h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?'Fusion · ':''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
+      if(state.fuse===t) h+='<div class="msg"><b style="color:var(--txt)">Fusion:</b> Tippe einen grün markierten Turm an. Er verschmilzt mit diesem, sein Feld bleibt als Fundament stehen.</div>';
+      else { if(PHONE){ if(selTab.t!==t){ selTab.t=t; selTab.p=Math.max(0,lv.indexOf(Math.max(...lv))); }
+          R+=`<div class="ptabs">${P.map((x,p)=>`<button class="a pt ${p===selTab.p?'on':''}" data-pt="${p}" style="--pc:${hex(PC[p])}">${x.name}<small>${lv[p]?'Stufe '+ROMAN[lv[p]]:'–'}</small></button>`).join('')}</div>`; }
+       for(let p=0;p<P.length;p++){ if(PHONE && p!==selTab.p) continue;
+        const m = fused ? t.members.find(x=>x.lv[p]>0) : t.members[0], cur = m?m.lv[p]:0;
+        let pips=''; for(let k=1;k<=MAX_TIER;k++) pips+=`<i class="pip ${k<=cur?'on':''} ${pipInfo&&pipInfo[0]===p&&pipInfo[1]===k?'pick':''}" data-pip="${p},${k}" title="${P[p].names[k-1]}"></i>`;
+        let right;
+        if(m && canUp(t,m,p)){ const tier=cur+1, cost=tierCost(t.type,tier), l2=lv.slice(), nm=P[p].names[tier-1]; l2[p]=tier;
+          right=`<button class="ub ${state.gold<cost?'poor':''}" data-p="${p}" data-lv="${l2.join(',')}" data-n="${nm}">${thumbTag(t.type,l2)}<span><b>${nm}</b><small>${upgradeText(t.type,m.lv,p,tier)}</small></span><em>${cost}</em></button>`; }
+        else right=`<div class="ub lock">${cur>=MAX_TIER?'Maximal ausgebaut':fused&&!m?'Nicht Teil dieser Fusion':cur===0?'Gesperrt: nur zwei Pfade pro Turm':'Gesperrt: Nebenpfad geht nur bis Stufe II'}</div>`;
+        R+=`<div class="prow" style="--pc:${hex(PC[p])}"><div class="pl"><b>${P[p].name}</b><span class="pips">${pips}</span></div>${right}</div>`;
+        if(pipInfo&&pipInfo[0]===p){ const k=pipInfo[1]; R+=`<div class="pinfo"><b>${ROMAN[k]} · ${P[p].names[k-1]}:</b> ${upgradeText(t.type,[0,0,0,0],p,k)}</div>`; }
+      } }
+    }
+  }
+  h=`<div class="grab"></div><div class="pL">${h}</div>${R?`<div class="pR">${R}</div>`:''}`;
+  if(h!==lastSel){ const was=selEl.hidden, sc=selEl.scrollTop; selEl.innerHTML=h; lastSel=h; selEl.hidden=false; selEl.scrollTop=was?0:sc;
+    if(was){ selEl.classList.remove('in'); void selEl.offsetWidth; selEl.classList.add('in'); } liftSel(); }
+  else if(restore && t.members) setBig(t.type,lvOf(t),towerName(t));
+}
+function updateUI(){
+  if(!MAP) return;
+  { const ge=$('gold'), old=+ge.textContent; ge.textContent=state.gold; if(state.gold>old){ const ch=ge.parentElement; ch.classList.remove('bump'); void ch.offsetWidth; ch.classList.add('bump'); } } { const le=$('lives'); if(state.lives<+le.textContent && state.started && state.wave>0) buzz([45,35,45]); le.textContent=state.lives; } $('wavenum').textContent=state.wave;
+  for(const b of document.querySelectorAll('.tb')){ const k=b.dataset.k; b.classList.toggle('sel',k===state.build); b.classList.toggle('poor',!!TOWERS[k]&&state.gold<price(TOWERS[k].cost)); }
+  $('wave').innerHTML = waveRunning()?`Welle ${state.wave+1}<small>früh rufen +5</small>`:`Welle ${state.wave+1}<small>${state.autoTimer>0?'startet gleich':'starten'}</small>`;
+  $('wave').classList.toggle('rdy',!waveRunning()); $('bAuto').classList.toggle('on',state.auto); $('bSpeed').textContent=String(state.speed).replace('.',',')+'×';
+  setInfo(); setSel(); if(state.build) updateGhost(); updateAbil(true);
+}
+let abilKey='';
+function updateAbil(force){
+  const el=$('abil'); if(!hero){ el.hidden=true; return; } el.hidden=false;
+  const key=Math.ceil(hero.cd)+'|'+state.aim+'|'+hero.auto; if(!force&&key===abilKey) return; abilKey=key;
+  el.className=(hero.cd<=0?'ready':'')+(state.aim?' aim':'');
+  el.innerHTML=`${hero.def.abil}<small>${hero.cd>0?Math.ceil(hero.cd)+' s':hero.auto?'Auto':'bereit · Q'}</small><span class="cdb" style="width:${Math.round((1-hero.cd/hero.def.cd)*100)}%"></span>`;
+}
+let toastT=0;
+function toast(msg,ms){ if(state.acting) return; const t=$('toast'); t.textContent=msg; t.style.top=(topEl.getBoundingClientRect().bottom+10+(NET.on&&state.started?38:0))+'px'; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),ms||1900); }
+
+/* ---------- Menüs ---------- */
+const card=$('card'), ov=$('ov');
+function openCard(html,wide){ if(state.booted) setTimeout(layout,0); card.className='card'+(wide?' wide':''); card.innerHTML=html; card.scrollTop=0; ov.classList.remove('hide'); }
+const mapThumbs={};
+function mapThumb(m){
+  if(mapThumbs[m.id]) return mapThumbs[m.id];
+  const S=12, cv=document.createElement('canvas'); cv.width=COLS*S; cv.height=ROWS*S; const x=cv.getContext('2d');
+  const w=new Uint8Array(N); if(m.ways) for(const way of m.ways) for(let k=0;k<way.length-1;k++){ let [c,r]=way[k]; const [c2,r2]=way[k+1]; for(;;){ w[idx(c,r)]=1; if(c===c2&&r===r2) break; c+=Math.sign(c2-c); r+=Math.sign(r2-r); } }
+  const cell=(c,r,col)=>{ x.fillStyle=col; x.fillRect(c*S+1,r*S+1,S-1,S-1); };
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) cell(c,r,w[idx(c,r)]?hex(THEME.road):(c+r)%2?hex(THEME.tileA):hex(THEME.tileB));
+  for(const [c,r] of m.rocks||[]) cell(c,r,'#20262f');
+  for(const [c,r,k] of m.bonus||[]) cell(c,r,hex(k==='dmg'?THEME.bonusDmg:THEME.bonusRange));
+  const sp=m.spawns||m.ways.map(q=>q[0]), g=m.goal||m.ways[0][m.ways[0].length-1];
+  for(const [c,r] of sp) cell(c,r,hex(THEME.spawn)); cell(g[0],g[1],hex(THEME.goal));
+  return mapThumbs[m.id]=cv.toDataURL();
+}
+function showMenu(){
+  if(NET.on) netClose();
+  if(state.booted){ tutEnd0(); if(state.started && !state.over) award(false); } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
+  const maps=MAPS.filter(m=>m.mode===prefs.mode); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;
+  const m=MAPS.find(x=>x.id===prefs.map); if(MAP!==m || towers.length || enemies.length || hero) { clearField(); loadMap(m); recomputePaths(); if(state.booted) fitCamera(); }
+  const won = x => (wins[x.id]||[]).map(d=>DIFFS[d].name).join(', ');
+  if(!heroOpen(prefs.hero)) prefs.hero='cmd'; if(!mapOpen(m)) { prefs.map=maps.find(mapOpen).id; return showMenu(); }
+  const medal = x => `<span class="med">${Object.keys(DIFFS).map(d=>`<i title="${MEDAL[d][0]}: ${DIFFS[d].name}" style="${(wins[x.id]||[]).includes(d)?'background:'+MEDAL[d][1]:''}"></i>`).join('')}</span>`;
+  const stars = k => { const l=mastery(k); return `<small><span class="stars">${'★'.repeat(l)}<span style="opacity:.25">${'★'.repeat(5-l)}</span></span> Meisterstufe ${l}${l>1?` · Fähigkeit lädt ${(l-1)*4} % schneller`:''}</small>`; };
+  openCard(`<div class="mtitle"><h1>Tower Defense</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
+  ${rankBar()}
+  <h2>Modus</h2>
+  <div class="seg">
+    <button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze"><b>Labyrinth</b><small>Offenes Feld: Du baust den Weg der Gegner selbst.</small></button>
+    <button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track"><b>Strecke</b><small>Fester Weg: Türme stehen daneben.</small></button>
+  </div>
+  <h2>Karte</h2>
+  <div class="grid">${maps.map(x=>mapOpen(x)?`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}${medal(x)}</b><small>Stufe: ${x.level} · ${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}</small></button>`
+    :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level} · gesperrt<br>Braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}</div>
+  <p class="sub" style="margin:6px 0 0;font-size:12px">Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>
+  <h2>Schwierigkeit</h2>
+  <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
+  <h2>Held</h2>
+  <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
+    :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
+  <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Held setzt seine Fähigkeit automatisch ein</label>
+  <button class="go" id="mPlay">Spielen</button>
+  <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
+  <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
+  <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
+  ${fsOk||standalone?'':fullHint()}
+  <p class="sub" style="text-align:center;margin:12px 0 0;font-size:12px"><button class="a" id="mUnlock" style="height:28px;font-size:12px">${prefs.unlockAll?'Freischaltungen wieder verdienen':'Alles sofort freischalten'}</button></p>
+  <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
+  if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
+    fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
+}
+let verAsked=false;
+/* ---------- Lexikon: alle Waffen mit Stufen und Fusionen, Gegner, Helden ---------- */
+const lex = {tab:'w', w:'gun', back:'menu'};
+const enemyThumb = k => thumbOf('en|'+k,()=>BUILD.enemy(k).group);
+function showLex(back){
+  if(back) lex.back=back; const sc=back?0:card.scrollTop, PC=THEME.pathColors;
+  let h=`<h1>Lexikon</h1><div class="tabs main">${[['w','Waffen'],['e','Gegner'],['h','Helden']].map(([k,n])=>`<button class="a ${lex.tab===k?'hot':''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
+  if(lex.tab==='w'){
+    const type=lex.w, d=TOWERS[type], P=PATHS[type], b=d.wall?null:lvStats(type,[0,0,0,0]);
+    h+=`<div class="tabs">${TOWER_KEYS.map(k=>`<button class="a ${k===type?'hot':''}" data-lw="${k}">${TOWERS[k].name}</button>`).join('')}</div>
+    <div class="lhead">${thumbTag(type)}<div><b>${d.name}</b> · ${d.cost} Gold<br>${d.desc}${b&&b.dmg&&!d.mine?`<br><small>Schaden ${f1(b.dmg)} · ${f1(1/b.rate)}/s · Reichweite ${b.range>15?'ganze Karte':f1(b.range)} · ${b.air?'Boden und Luft':'nur Boden'}${b.see?' · sieht Getarnte':''}${b.ap||b.splash?' · knackt Panzerung':''}</small>`:''}</div></div>`;
+    if(P){ h+=`<p class="sub" style="margin:10px 0 0">Ein Turm darf einen Hauptpfad bis Stufe V und einen Nebenpfad bis Stufe II haben.</p>`;
+      P.forEach((path,p)=>{ h+=`<h2 style="color:${hex(PC[p])}">Pfad ${p+1}: ${path.name}</h2><div class="lrow">`;
+        for(let t=1;t<=MAX_TIER;t++){ const lv=[0,0,0,0]; lv[p]=t; h+=`<div class="lt">${thumbTag(type,lv)}<b>${ROMAN[t]} · ${path.names[t-1]}</b>${upgradeText(type,[0,0,0,0],p,t)}<span class="c">${Math.round(d.cost*TIER_COST[t-1]/5)*5} Gold</span></div>`; }
+        h+='</div>'; }); }
+    if(FUSION[type]){ h+=`<h2>Fusionen</h2><p class="sub" style="margin:0 0 8px">Stehen alle vier Pfade auf dem Feld, lassen sich Türme mit verschiedenen Pfaden verschmelzen: alle Effekte zusammen, +15 % Schaden pro zusätzlichem Turm.</p><div class="lgrid">`;
+      for(const mk of Object.keys(FUSION[type]).map(Number).sort((x,y)=>x.toString(2).replace(/0/g,'').length-y.toString(2).replace(/0/g,'').length||x-y)){
+        const lv=[0,1,2,3].map(i=>mk>>i&1?3:0); h+=`<div class="lt">${thumbTag(type,lv)}<b>${FUSION[type][mk]}</b>${lv.map((v,i)=>v?P[i].name:'').filter(Boolean).join(' + ')}</div>`; }
+      h+='</div>'; }
+  }
+  if(lex.tab==='e'){
+    h+=`<p class="sub">Gegner, die du noch nie gesehen hast, bleiben verdeckt. Die Leben steigen mit jeder Welle.</p><div class="lgrid">`;
+    for(const k in ENEMIES){ const d=ENEMIES[k], ok=seen[k];
+      h+=`<div class="lt ${ok?'':'unk'}">${imgTag(enemyThumb(k),THEME.enemies[k].color)}<b>${ok?d.name:'???'}</b>${ok?`Leben ${d.hp} · Tempo ${f1(d.speed)} · ${d.bounty} Gold · kostet ${d.lives} Leben<br>${d.info}`:'Noch nicht entdeckt.'}<span class="c">ab Welle ${d.from}</span></div>`; }
+    h+='</div>';
+  }
+  if(lex.tab==='h'){
+    h+=`<p class="sub">Ein Held pro Match. Er greift selbst an (sieht Getarnte, durchschlägt Panzerung) und steigt alle 5 Wellen eine Stufe: Angriff und Fähigkeit werden je +35 % stärker.</p><div class="lgrid wide">`;
+    for(const k of HERO_KEYS){ const d=HEROES[k];
+      h+=`<div class="lt">${imgTag(heroThumb(k),THEME.heroes[k])}<b>${d.name}</b><b style="font-size:12px">Passiv</b>${d.passive}<b style="font-size:12px;margin-top:4px">${d.abil} · alle ${d.cd} s</b>${d.active}</div>`; }
+    h+='</div>';
+  }
+  openCard(h+`<button class="go stick" id="lBack">Zurück</button>`,true); card.scrollTop=sc;
+}
+card.addEventListener('click',e=>{
+  const o=e.target.closest('.opt');
+  if(o && o.classList.contains('lock')) return;
+  if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; save(); showMenu(); card.scrollTop=sc; return; }
+  const lt=e.target.closest('[data-lt],[data-lw]');
+  if(lt){ if(lt.dataset.lt) lex.tab=lt.dataset.lt; if(lt.dataset.lw) lex.w=lt.dataset.lw; showLex(); return; }
+  const id=e.target.id;
+  if(id==='mAuto'){ prefs.auto=e.target.checked; save(); }
+  if(id==='mUpd'){ location.replace(location.pathname+'?v='+Date.now()); return; }
+  if(id==='mPlay') startMatch();
+  if(id==='mTut') startTut();
+  if(id==='mUnlock'){ const sc=card.scrollTop; prefs.unlockAll=!prefs.unlockAll; save(); showMenu(); card.scrollTop=sc; }
+  if(id==='pRestart'||id==='gAgain'){ if(NET.host) backToLobby(); else if(!NET.on) startMatch(); }
+  if(id==='mMP') showMP();
+  if(id==='mpHost') mpHost();
+  if(id==='mpJoin') mpJoin();
+  if(id==='lbStart') lobbyStart();
+  if(id==='lbLeave'||id==='mpBack') showMenu();
+  { const lh=e.target.closest('[data-lh]'); if(lh) lobbyHero(lh.dataset.lh); }
+  if(id==='mHelp') showHelp('menu');
+  if(id==='pHelp') showHelp('pause');
+  if(id==='mLex') showLex('menu');
+  if(id==='pLex') showLex('pause');
+  if(id==='pResume'||id==='wGo') resume();
+  if(id==='hBack'||id==='lBack'){ if((id==='hBack'?card.dataset.back:lex.back)==='pause') showPause(); else showMenu(); }
+  if(id==='pSound'){ muted=!muted; save(); showPause(); if(!muted) sfx('build'); }
+  if(id==='pFull'||id==='mFull') toggleFull();
+  if(id==='pDetail'){ setDetail(!HI); showPause(); }
+  if(id==='pNum'){ prefs.dmgNum=prefs.dmgNum===false; save(); showPause(); }
+  if(id==='pShake'){ prefs.shake=prefs.shake===false; save(); showPause(); }
+  if(id==='pAuto'){ state.auto=!state.auto; if(state.auto&&!waveRunning()&&state.wave>0) state.autoTimer=1; showPause(); }
+  if(id==='pMenu'||id==='gMenu') showMenu();
+});
+function clearField(){
+  for(const t of towers.slice()) { scene.remove(t.group); disposeGroup(t.group); for(const m of t.members.slice(1)) if(m.base){ scene.remove(m.base); disposeGroup(m.base); } }
+  towers.length=0; grid.fill(null);
+  for(const e of enemies) if(!e.dead) removeEnemy(e); enemies.length=0;
+  for(const s of shots) scene.remove(s.m); shots.length=0;
+  for(const f of fx) scene.remove(f.m); fx.length=0;
+  while(mines.length) dropMine(0); spawnQueue.length=0; undo.length=0;
+  if(ghost){ scene.remove(ghost); disposeGroup(ghost,true); ghost=null; }
+  for(const h of heroes) if(h.t.group){ scene.remove(h.t.group); disposeGroup(h.t.group); } heroes=[]; hero=me=null; uid=0;
+  Object.assign(state,{gold:DIFFS[state.diff].gold,lives:DIFFS[state.diff].lives,wave:0,time:0,pendingBonus:0,hadWave:false,autoTimer:0,sel:null,hover:null,build:null,fuse:null,aim:false,won:false});
+  showSel(); warnPool.show([],()=>{}); ringGhost.visible=cellMark.visible=false;
+}
+/* cfg: {map, diff, heroes:[{id,auto}], me} – im Einzelspieler aus den eigenen Einstellungen */
+/* ---------- Geführte erste Runde: ein Schritt nach dem anderen, jeder wartet auf die passende Handlung ---------- */
+const TUT = [
+  {t:'Gegner kommen links bei <b>FEIND</b> und wollen rechts zu deiner <b>Basis</b>. Setze zuerst deinen Helden: Tippe ein Feld direkt neben dem Weg an.', ok:()=>hero&&hero.placed},
+  {t:'Wähle unten das <b>MG-Nest</b> und baue es neben den Weg. Die Pfeile zeigen, wo die Gegner laufen.', hl:'.tb[data-k="mg"]', ok:()=>towers.some(t=>t.type==='mg')},
+  {t:'Starte die erste Welle mit dem gelben Knopf.', hl:'#wave', pre:()=>setBuild(null), ok:()=>state.wave>=1},
+  {t:'Türme und Held schiessen von selbst. Jeder Abschuss bringt Gold, jeder Gegner, der durchkommt, kostet Leben.', ok:()=>state.wave>=1&&!waveRunning()},
+  {t:'Jetzt das Labyrinth: Öffne <b>Bauten</b>, wähle die <b>Mauer</b> und ziehe eine Reihe quer über den Weg. Die Gegner müssen aussen herum, ihr Weg wird länger. Ganz zumauern geht nicht.',
+    hl:()=>state.tab==='b'?'.tb[data-k="wall"]':'.tabb[data-tab="b"]', pre:()=>gain(40), ok:()=>towers.filter(t=>t.type==='wall').length>=4},
+  {t:'Tippe dein MG-Nest an und kaufe einen <b>Ausbau</b>. Jeder Turm hat vier Pfade: einer geht bis Stufe V, ein zweiter bis Stufe II.', pre:()=>{ gain(40); setBuild(null); }, ok:()=>towers.some(t=>t.members&&t.members.some(m=>m.lv&&m.lv.some(v=>v>0)))},
+  {t:'Baue mit deinem Gold noch ein oder zwei Türme und starte dann Welle 2. Die Fähigkeit deines Helden lädt sich auf, ihr Knopf sitzt neben «Welle starten».', hl:'#wave', pre:()=>deselect(), ok:()=>state.wave>=2&&!waveRunning()},
+  {t:'Geschafft! Zwei gleiche Türme nebeneinander lassen sich später <b>fusionieren</b>, eine <b>Bank</b> bringt laufend Gold, und im <b>Lexikon</b> (Pausenmenü) stehen alle Waffen und Gegner.', end:true},
+];
+function tutShow(){
+  const T=state.tut, s=TUT[T.i]; $('coach').innerHTML=`<div><small>Erste Schritte · ${T.i+1} von ${TUT.length}</small>${s.t}</div><button class="a ${s.end?'hot':''}" data-tut="${s.end?'end':'skip'}">${s.end?'Weiterspielen':'Überspringen'}</button>`;
+  $('coach').hidden=false;
+}
+function tutEnd0(){ if(state.tut){ state.tut=null; $('coach').hidden=true; document.body.classList.remove('tut'); for(const e of document.querySelectorAll('.hl')) e.classList.remove('hl'); } }
+function tutEnd(){ if(!state.tut) return; state.tut=null; $('coach').hidden=true; document.body.classList.remove('tut'); for(const e of document.querySelectorAll('.hl')) e.classList.remove('hl'); prefs.tut=1; save(); }
+function tutTick(){
+  const T=state.tut; if(!T) return; let s=TUT[T.i];
+  if(s.ok && s.ok()){ T.i++; s=TUT[T.i]; sfx('up'); if(s.pre) s.pre(); tutShow(); updateUI(); }
+  const sel=typeof s.hl==='function'?s.hl():s.hl||'', el=sel?document.querySelector(sel):null;
+  if(sel!==T.hl || (el&&!el.classList.contains('hl'))){ for(const e of document.querySelectorAll('.hl')) e.classList.remove('hl'); T.hl=sel; if(el) el.classList.add('hl'); }
+}
+function startTut(){
+  startMatch({map:'feld',diff:'easy',heroes:[{id:prefs.hero,auto:true}],me:0}); state.auto=false; state.tut={i:0,hl:''}; document.body.classList.add('tut'); tutShow(); updateUI();
+}
+$('coach').addEventListener('click',e=>{ const b=e.target.closest('[data-tut]'); if(b) tutEnd(); });
+function startMatch(cfg){
+  tutEnd0();
+  cfg = cfg || {map:prefs.map, diff:prefs.diff, heroes:[{id:prefs.hero,auto:prefs.auto}], me:0}; state.xpW=0;
+  state.diff=cfg.diff; clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
+  heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto)); hero = me = heroes[cfg.me];
+  if(NET.host) for(const p of players){ p.gold=DIFFS[cfg.diff].gold; p.hero=heroes[p.pid]; }
+  Object.assign(state,{menu:false,started:true,paused:false,over:false,tab:'w',netRun:0,acting:0});
+  ov.classList.add('hide'); recomputePaths(); buildBar(); lastInfo=lastSel=''; resetView(); wake(true); fpsAcc=fpsN=0; updateUI(); fitCamera(); sfx('wave'); drawPlayers();
+  setBuild('hero'); toast(`Platziere deinen Helden: ${hero.def.name}`);
+  if(PHONE && innerWidth>innerHeight*1.3 && !prefs.rail && !prefs.railTip){ prefs.railTip=1; save(); setTimeout(()=>{ if(state.started&&!state.menu) toast('Tipp: Unter ☰ lässt sich die Bauleiste nach rechts legen, dann ist das Feld grösser',5200); },7000); }
+}
+function showPause(){
+  if(!state.started||state.over) return; if(!NET.client) state.paused=true;
+  openCard(`<h1>Pause</h1><div class="sub">${MAP.name} · ${DIFFS[state.diff].name} · Welle ${state.wave} von ${DIFFS[state.diff].goal} · ${hero.def.name}</div>
+  <button class="go" id="pResume">Weiter</button><div class="pgrid">
+  <button class="go sec" id="pHelp">Anleitung</button>
+  <button class="go sec" id="pLex">Lexikon</button>
+  <button class="go sec" id="pSound">Ton: ${muted?'aus':'an'}</button>
+  <button class="go sec" id="pAuto">Wellen automatisch starten: ${state.auto?'an':'aus'}</button>
+  <button class="go sec" id="pDetail">Grafik-Details: ${HI?'hoch':'niedrig'}</button>
+  <button class="go sec" id="pNum">Schadenszahlen: ${prefs.dmgNum===false?'aus':'an'}</button>
+  <button class="go sec" id="pShake">Kamerawackeln: ${prefs.shake===false?'aus':'an'}</button>
+  ${fullHint()}
+  ${NET.client?'':`<button class="go sec" id="pRestart">${NET.host?'Zurück in die Lobby':'Neustart'}</button>`}
+  <button class="go sec" id="pMenu">${NET.on?'Raum verlassen':'Zurück zum Hauptmenü'}</button></div>`);
+}
+function resume(){ if(!NET.client) state.paused=false; ov.classList.add('hide'); updateUI(); }
+function showHelp(back){
+  openCard(`<h1>Anleitung</h1><div class="sub">Kurz und knapp</div>
+  <h2>Ziel</h2>
+  <ul><li>Gegner kommen beim <b style="color:${hex(THEME.spawn)}">roten Pfeil (${THEME.spawnLabel})</b> und laufen zum <b style="color:${hex(THEME.goal)}">blauen Tor (${THEME.goalLabel})</b>. Jeder, der durchkommt, kostet Leben.</li>
+  <li>Die gelben Pfeile am Boden zeigen live, wo die Gegner entlanglaufen.</li>
+  <li><b>Labyrinth:</b> Du baust mit Türmen und Mauern den Weg selbst. Ganz zumauern geht nicht. <b>Strecke:</b> Der Weg ist fest, du baust daneben.</li>
+  <li>Farbige Bonusfelder geben dem Turm darauf +25 % Schaden (rot) oder +20 % Reichweite (grün).</li></ul>
+  <h2>Upgrades und Fusion</h2>
+  <ul><li>Jede Waffe hat <b>vier Pfade mit fünf Stufen</b>, jede Stufe bringt eine neue Fähigkeit. Ein Turm darf <b>einen Hauptpfad bis Stufe V und einen Nebenpfad bis Stufe II</b> haben.</li>
+  <li>Die <b>Bank</b> greift nicht an, zahlt aber während jeder Welle laufend Gold aus.</li>
+  <li>Alle Stufen, Gegner und Helden findest du im <b>Lexikon</b>.</li>
+  <li><b>Mehrspieler:</b> Einer erstellt einen Raum und gibt den sechsstelligen Code weiter. Jeder hat eigenes Gold, einen eigenen Helden und eigene Türme. Abschuss- und Wellengold bekommen alle. In der Spielerliste oben links schickst du per Antippen 25 Gold, «Ping» (Taste G) markiert ein Feld für alle.</li>
+  <li><b>Fusion:</b> Stehen alle vier Pfade einer Waffe auf dem Feld, kannst du zwei, drei oder alle vier Türme verschmelzen. Der neue Turm hat alle Effekte und +15 % Schaden pro zusätzlichem Turm. Die alten Felder bleiben als Fundament stehen. <b>Trennen</b> stellt alle Türme wieder hin. Beides ist gratis.</li>
+  <li>Verkaufen: zwischen den Wellen 100 % zurück, während einer Welle 70 %.</li></ul>
+  <h2>Held</h2>
+  <ul><li>Du wählst einen Helden pro Match und stellst ihn aufs Feld. Zwischen den Wellen kannst du ihn gratis versetzen.</li>
+  <li>Er hat eine passive Wirkung und eine Fähigkeit mit Abklingzeit. Mit «Auto» setzt er sie selbst ein.</li></ul>
+  <h2>Besondere Gegner</h2>
+  <ul><li><b>Drohnen</b> fliegen direkt zur Basis. Der Mörser trifft sie nur mit dem Flak-Pfad.</li>
+  <li><b>Räumpanzer</b> reissen Mauern ein, wenn ihnen das mehr als ${BREAK_COST} Felder Umweg spart. Betroffene Mauern tragen ein <b style="color:${hex(THEME.warn)}">rotes Warnzeichen</b>. Türme und Fundamente brechen sie nicht.</li>
+  <li><b>Sanitäter</b> reparieren Gegner in ihrer Nähe, <b>Transporter</b> setzen beim Zerstören drei Trupps ab.</li>
+  <li><b>Tarnwagen</b> sind getarnt: Nur Türme mit «sieht getarnte Gegner» (z. B. der Sniper) zielen auf sie. Flächenschaden trifft sie trotzdem.</li>
+  <li><b>Schützenpanzer</b> sind gepanzert: Es wirken nur Flächenschaden, Feuer, Gift und Türme mit «durchschlägt Panzerung».</li>
+  <li><b>EKF-Wagen</b> sind abgeschirmt: Störsender wirken nicht auf sie.</li></ul>
+  <h2>Steuerung</h2>
+  <ul><li><b>PC:</b> Die Zifferntasten wählen Türme, Tab wechselt zwischen Waffen und Bauten, Klick baut. Mauern: gedrückt halten und ziehen. Rechtsklick-Ziehen oder X reisst Mauern ab. Leertaste = Welle, Q = Fähigkeit, M , . - = Upgrade auf Pfad 1 bis 4, Entf = verkaufen, Strg+Z = letzten Bau zurück, + / − = Tempo, P = Pause, F = Vollbild.</li>
+  <li><b>Touch:</b> Turm wählen, Feld antippen = Vorschau, nochmals tippen oder «Bauen» = bauen. Mit dem Finger ziehen schiebt die Vorschau über dem Daumen mit. Mauern und Abriss: über die Felder wischen. Lange auf einen Turm drücken zeigt Reichweite und Kurzinfo.</li>
+  <li><b>Zoom:</b> Zwei Finger auseinanderziehen zoomt, zwei Finger schieben verschiebt die Karte. Ist gezoomt und nichts zum Bauen gewählt, verschiebt auch ein Finger (am PC die linke Maustaste). Beim Bauen an den Bildschirmrand ziehen lässt die Karte mitwandern. Doppeltipp auf ein freies Feld zoomt dorthin und wieder zurück. Am PC: Mausrad zoomt, mittlere Maustaste (oder Rechtsklick-Ziehen, wenn gerade kein Mauer-Abriss aktiv ist) verschiebt.</li></ul>
+  <button class="go" id="hBack">Zurück</button>`);
+  card.dataset.back=back;
+}
+function showWin(){
+  state.paused=true; netAll({t:'end',kind:'win',wave:state.wave}); const id=MAP.id, d=state.diff;
+  const newMed=!(wins[id]||[]).includes(d), aw0=newMed?null:0, aw=(()=>{ const m0=MAPS.filter(mapOpen); if(newMed) wins[id]=(wins[id]||[]).concat(d); const a=award(true)||{gainX:0,news:[]}; for(const m of MAPS) if(mapOpen(m)&&!m0.includes(m)&&!a.news.includes('Neue Karte: '+m.name)) a.news.push('Neue Karte: '+m.name); if(newMed) a.news.unshift(`Medaille: ${MEDAL[d][0]} auf ${MAP.name}`); return a; })();
+  if(state.wave>(bests[id]||0)) bests[id]=state.wave; save(); sfx('abil');
+  openCard(`<h1>Gewonnen!</h1><div class="sub">${MAP.name} · ${DIFFS[d].name} · Welle ${state.wave} geschafft</div><div class="big">${state.lives} Leben übrig</div>${awardHtml(aw)}
+  <button class="go" id="wGo">Endlos weiterspielen</button><button class="go sec" id="gMenu">Zurück zum Hauptmenü</button>`);
+}
+function gameOver(){
+  state.over=true; netAll({t:'end',kind:'over',wave:state.wave}); const w=state.wave, old=bests[MAP.id]||0;
+  if(w>old){ bests[MAP.id]=w; save(); } const aw=award(false);
+  openCard(`<h1>Basis gefallen</h1><div class="sub">${MAP.name} · du hast durchgehalten bis Welle</div><div class="big">${w}</div>
+  <p class="sub" style="margin-top:10px">${w>old?'Neue Bestleistung!':'Bestleistung: Welle '+old}</p>${awardHtml(aw)}
+  <button class="go" id="gAgain">${NET.host?'Zurück in die Lobby':'Nochmal spielen'}</button><button class="go sec" id="gMenu">Zurück zum Hauptmenü</button>`);
+}

@@ -1,0 +1,178 @@
+/* =====================================================================
+   WELLEN
+   ===================================================================== */
+const CURVE = {a:.12,b:.008,g:1.06,air:.8,air0:.45,len:.6};      // Lebenskurve der Gegner pro Welle; air0 = Anteil Drohnen in frühen Luftwellen
+/* Strecken sind unterschiedlich lang: auf langen Strecken sind Gegner zäher, auf kurzen schwächer (nur Strecken-Modus) */
+function lenMul(){ if(!MAP || MAP.mode!=='track' || !dist) return 1; let L=0; for(const s of SPAWNS){ const v=dist[idx(s.c,s.r)]; if(v!==Infinity) L+=v; } L/=SPAWNS.length||1; return L?Math.max(.7,Math.min(1.5,Math.pow(L/40,CURVE.len))):1; }
+function makeWave(n){
+  const maze = MAP.mode==='maze', list = [], count = Math.round(8+n*1.4);
+  const hpMul = (1+(n-1)*CURVE.a+Math.pow(n-1,2)*CURVE.b)*Math.pow(CURVE.g,n)*DIFFS[state.diff].hp*lenMul()*(NET.on?1+.5*(players.length-1):1);
+  const add = (type,k,gap) => { for(let i=0;i<k;i++) list.push({type,gap}); };
+  if(n%10===0){ add('runner',Math.round(count*.6),.5); add('boss',n/10,2.5); }
+  else if(n%6===0){ add('runner',Math.round(count*.5),.6); add(maze?'breaker':'tank',1+Math.floor(n/12),1.8); }
+  else if(n%5===0){ add('flyer',Math.round(count*(n<10?CURVE.air0:CURVE.air)),.7); }
+  else if(n%4===0){ add('fast',Math.round(count*1.2),.4); }
+  else if(n%3===0){ add('runner',Math.round(count*.5),.6); add('tank',Math.max(2,Math.round(count*.35)),1.3); }
+  else { add('runner',count,.65); if(n>5) add('fast',Math.round(n/2),.45); if(n>7) add('flyer',Math.round(n/3),.7); }
+  if(n%10!==0){
+    if(n>=7 && n%2===1) add('splitter',1+Math.floor(n/7),1.2);
+    if(n>=8 && n%4===0) add('healer',1+Math.floor(n/8),1.4);
+    if(n>=9 && n%3===0) add('ghost',2+Math.floor(n/6),.9);
+    if(n>=11 && n%4===3) add('shell',2+Math.floor(n/8),1.3);
+    if(n>=13 && n%5===3) add('yeti',3+Math.floor(n/6),.8);
+  }
+  return {list,hpMul};
+}
+function describeWave(n){
+  const cnt = {}; for(const it of makeWave(n).list) cnt[it.type]=(cnt[it.type]||0)+1;
+  return Object.entries(cnt).map(([k,v])=>`${v}× ${ENEMIES[k].name}`).join(', ');
+}
+function nextBreakerWave(){ if(MAP.mode!=='maze') return 0; for(let n=state.wave+1;;n++) if(n%6===0&&n%10!==0) return n; }
+function startWave(){
+  if(state.over || !state.started) return;
+  if(NET.client){ netSend({t:'cmd',a:'wave'}); return; }
+  const early=waveRunning(); state.wave++; state.autoTimer=0; undo.length=0;
+  const w=makeWave(state.wave); let t=state.time+.4, i=0;
+  for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul,sp:i++}); t+=it.gap; }
+  spawnQueue.sort((a,b)=>a.at-b.at);
+  state.pendingBonus+=10+state.wave*2; state.hadWave=true; sfx('wave');
+  for(const h of heroes) if(heroLvl()>h.lvl){ h.lvl=heroLvl(); if(h===me) toast(`${h.def.name} ist jetzt Stufe ${h.lvl}`);
+    if(h.placed){ const p=new THREE.Vector3(h.t.x,0,h.t.z); column(p,THEME.heroes[h.id],1.8); pulse(p,THEME.heroes[h.id],2); floatText(new THREE.Vector3(h.t.x,1.6,h.t.z),'Stufe '+h.lvl,0xffffff,1.5); h.gest=1; sfx('up'); emit({k:'col',x:h.t.x,z:h.t.z,c:THEME.heroes[h.id]}); } }
+  if(early){ gain(5); toast('Früh gerufen: +5 Gold'); }
+  updateUI();
+}
+
+/* =====================================================================
+   UPDATE-SCHLEIFE
+   ===================================================================== */
+const lerpAngle=(a,b,t)=>{ const d=((b-a+Math.PI)%TAU+TAU)%TAU-Math.PI; return a+d*t; };
+const cand = [];
+function update(dt){
+  state.time+=dt; const C=NET.client;
+  while(!C && spawnQueue.length && spawnQueue[0].at<=state.time) spawnEnemy(spawnQueue.shift());
+  for(const h of heroes){ hero=h; if(!C){ if(h.cd>0) h.cd=Math.max(0,h.cd-dt); if(h.auto && h.cd<=0) autoAbility(); heroAttack(dt); }
+    if(h.gest>0) h.gest=Math.max(0,h.gest-dt*1.5); if(h.rec>0) h.rec=Math.max(0,h.rec-dt); }
+  hero=me;
+  const iceAura = HG('ice')&&HG('ice').placed ? 1-(.25+.02*heroLvl()) : 0;
+
+  for(const e of enemies){
+    if(e.dead) continue;
+    if(C){ netEnemy(e,dt); continue; }
+    if(e.burnT>state.time){ damage(e,e.burn*dt,e.burnB,true); if(e.dead) continue; if(Math.random()<dt*6) burst(hitPoint(e),0xff7a2e,1); }
+    if(e.poisT>state.time){ damage(e,e.pois*dt,0,true); if(e.dead) continue; if(Math.random()<dt*4) burst(hitPoint(e),0x7ddc5a,1); }
+    if(state.time>=e.slowT) e.slowF=1;
+    if(iceAura && !e.frostImm && HN('ice',e.pos.x,e.pos.z,HERO_AURA)){ e.slowF=Math.min(e.slowF,iceAura); e.slowT=Math.max(e.slowT,state.time+.15); }
+    if(e.type==='healer') for(const o of enemies){ if(o===e||o.dead||o.hp>=o.maxHp||o.type==='healer'||o.healT===state.time) continue;      // Sanitäter reparieren sich nicht gegenseitig, und Reparaturen stapeln sich nicht
+      const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<2.6){ o.healT=state.time; o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(o.type==='boss'?.02:.05)*dt); } }
+    const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF, brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
+    let step=spd*dt, mx=0, mz=0, shake=0;
+    if(kb){ const v=e.kb/.2*dt; e.pos.x-=e.dx*v; e.pos.z-=e.dz*v; mx=e.dx; mz=e.dz; }      // Rückstoss
+    else if(e.air){
+      const g=cellPos(GOAL.c,GOAL.r), dx=g.x-e.pos.x, dz=g.z-e.pos.z, d=Math.hypot(dx,dz);
+      if(d<=step){ leak(e); continue; }
+      e.pos.x+=dx/d*step; e.pos.z+=dz/d*step; mx=dx; mz=dz; e.remaining=d;
+    } else {
+      const D = brk?bdist:dist; let guard=0;
+      do {
+        const occ=grid[idx(e.target.c,e.target.r)];
+        if(brk && occ && occ.type==='wall'){               // Räumpanzer reisst die Mauer vor sich ein
+          if(!stunned){ e.smash+=dt; shake=Math.sin(e.smash*40)*.05; }
+          const tp=cellPos(e.target.c,e.target.r); mx=tp.x-e.pos.x; mz=tp.z-e.pos.z;
+          if(e.smash>=BREAK_TIME){ e.smash=0; crushWall(occ); }
+          break;
+        }
+        const tp=cellPos(e.target.c,e.target.r), dx=tp.x-e.pos.x, dz=tp.z-e.pos.z, d=Math.hypot(dx,dz);
+        if(d>1e-4){ mx=dx; mz=dz; }
+        if(d<=step){
+          e.pos.x=tp.x; e.pos.z=tp.z; step-=d; e.cell=e.target;
+          if(same(e.cell,GOAL)){ leak(e); break; }
+          const nx=bestNeighbor(e.cell.c,e.cell.r,D); if(!nx) break; e.target=nx;
+        } else { e.pos.x+=dx/d*step; e.pos.z+=dz/d*step; step=0; }
+      } while(step>0 && guard++<4);
+      if(e.dead) continue;
+    }
+    if(!e.air){ const D=brk?bdist:dist, tp=cellPos(e.target.c,e.target.r), dv=D[idx(e.target.c,e.target.r)];
+      e.remaining=(dv===Infinity?50:dv)+Math.hypot(tp.x-e.pos.x,tp.z-e.pos.z); }
+    const ml=Math.hypot(mx,mz);
+    if(ml>1e-4){ e.dx=mx/ml; e.dz=mz/ml; const v=shake||kb?0:spd; e.vx=e.dx*v; e.vz=e.dz*v; e.yaw=lerpAngle(e.yaw,Math.atan2(mx,mz),Math.min(1,dt*12)); } else { e.vx=e.vz=0; }
+    if(!stunned) e.bob+=dt*(e.def.speed*6);
+    if(e.group.userData.rotors) for(const rb of e.group.userData.rotors) rb.rotation.y+=dt*38;
+    const y=e.air?1.1+Math.sin(e.bob*.5)*.08:Math.abs(Math.sin(e.bob))*.05;
+    e.group.position.set(e.pos.x+shake,y,e.pos.z); e.group.rotation.y=e.yaw;
+    e.group.scale.setScalar(stunned?.85:e.slowF<1?.92:1); if(e.wh && performance.now()>e.wh) unflash(e);
+    const bar=e.bar; bar.visible=e.hp<e.maxHp; bar.position.set(e.pos.x,y+e.height+.22,e.pos.z); bar.quaternion.copy(camera.quaternion);
+    const r=Math.max(0,e.hp/e.maxHp); bar.userData.fg.scale.x=bar.userData.w*r;
+    bar.userData.fg.material.color.setHex(e.markT>state.time?0xff5ad1:e.burnT>state.time?0xff7a2e:e.poisT>state.time?0x7ddc5a:(stunned||e.slowF<1)?0x7fe3ff:r>.5?THEME.ok:r>.25?0xffc94d:THEME.bad);
+  }
+
+  const cmdAura = HG('cmd') ? 1/(1.2+.04*heroLvl()) : 1, oc = heroes.some(h=>h.id==='eng'&&h.buffT>state.time);
+  for(const t of towers){
+    const s=t.stats;
+    if(s && s.income && !C && waveRunning()){                 // Einkommen fliesst in Raten während der Welle
+      t.incT=(t.incT||0)+dt; t.paid=t.paid||0;
+      if(t.incT>=3 && t.paid<s.income){ t.incT=0; const g=Math.min(s.income-t.paid,Math.max(1,Math.round(s.income/6)));
+        t.paid+=g; gainTo(t.owner,g); const p=new THREE.Vector3(t.x,t.topY+.2,t.z); floatText(p,'+'+g,THEME.gold,1.1); burst(p,THEME.gold,3); updateUI(); } }
+    if(s && !C && TOWERS[t.type].support && (s.mark||s.aura||s.shred)) for(const e of enemies){ if(e.dead) continue; const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz>s.range*s.range) continue;   // Radarturm
+      if(s.mark){ e.mark=Math.max(e.markT>state.time?e.mark:0,s.mark); e.markT=state.time+.4; } if(s.shred) reveal(e);
+      if(s.aura && !e.frostImm){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); } }
+    if(s && TOWERS[t.type].mine){ if(!C) mineLayer(t,dt); continue; }
+    if(!s || !s.dmg) continue;
+    t.cd-=dt; cand.length=0; const scoutNear=HN('scout',t.x,t.z,HERO_AURA);
+    for(const e of enemies){ if(e.dead) continue;
+      const dx=e.pos.x-t.x, dz=e.pos.z-t.z, d2=dx*dx+dz*dz;
+      if(s.aura && !e.frostImm && d2<=s.range*s.range*.5){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); }
+      if((e.air&&!s.air) || (e.camo&&!s.see&&!scoutNear)) continue;
+      if(d2<=s.range*s.range) cand.push(e); }
+    if(!cand.length) continue;
+    if(t.mode==='strong') cand.sort((p,q)=>q.hp-p.hp); else if(t.mode==='weak') cand.sort((p,q)=>p.hp-q.hp); else cand.sort((p,q)=>p.remaining-q.remaining);
+    const tgt=cand[0];
+    t.yaw=lerpAngle(t.yaw,Math.atan2(tgt.pos.x-t.x,tgt.pos.z-t.z),Math.min(1,dt*14)); t.head.rotation.y=t.yaw; t.firing=.3;
+    if(t.cd<=0){ for(let i=0;i<s.multi&&i<cand.length;i++) if(!cand[i].dead) fire(t,cand[i]);
+      let rate=s.rate; if(cmdAura<1&&HN('cmd',t.x,t.z,HERO_AURA)) rate*=cmdAura; if(oc&&heroes.some(h=>h.id==='eng'&&h.placed&&h.buffT>state.time&&near(h,t.x,t.z,3.2))) rate*=.5; t.cd=rate; }
+  }
+
+  for(let i=shots.length-1;i>=0;i--){
+    const sh=shots[i]; let done=false, at;
+    if(sh.arc){ sh.t+=dt; const u=Math.min(1,sh.t/sh.T); sh.m.position.lerpVectors(sh.from,sh.to,u); sh.m.position.y+=4*(sh.h||1.6)*u*(1-u); if(u>=1){done=true;at=sh.to;} }
+    else { if(!sh.target.dead) sh.last=hitPoint(sh.target);
+      const v=sh.last.clone().sub(sh.m.position), d=v.length(), st=sh.speed*dt;
+      if(d<=st){ done=true; at=sh.last; } else sh.m.position.addScaledVector(v,st/d); }
+    if(done){ impact(sh,at); scene.remove(sh.m); shots.splice(i,1); }
+  }
+
+  if(mines.length && !C) updateMines();
+
+  for(let i=fx.length-1;i>=0;i--){
+    const f=fx[i]; f.life-=dt; const k=Math.max(0,f.life/f.max);
+    if(f.kind==='p'){ f.v.y-=9*dt; f.m.position.addScaledVector(f.v,dt); f.m.scale.setScalar(k); }
+    if(f.kind==='ring'){ f.m.scale.setScalar(f.r*(1.1-k*.6)); f.m.material.opacity=k*.8; }
+    if(f.kind==='line') f.m.material.opacity=k;
+    if(f.kind==='col'){ f.m.material.opacity=k*.6; const w=f.k*(.6+(1-k)*1.2); f.m.scale.set(w,1,w); }
+    if(f.kind==='boom'){ f.m.scale.setScalar(f.r*(.3+.7*(1-k*k))); f.m.material.opacity=k*.6; }
+    if(f.kind==='flash'){ f.m.scale.setScalar(f.k*(1.6+(1-k)*2)); f.m.material.opacity=k; }
+    if(f.kind==='smoke'){ f.m.position.y+=dt*.7; f.m.scale.setScalar(f.k*(1.4-k*.8)); f.m.material.opacity=k*.5; }
+    if(f.kind==='txt'){ f.m.position.y+=dt*.9; f.m.material.opacity=Math.min(1,k*2.5); }
+    if(f.kind==='fly'){ const u=1-k; f.m.position.lerpVectors(f.a,f.b,u*u); f.m.position.y+=Math.sin(u*Math.PI)*1.2; f.m.rotation.x+=dt*14; }
+    if(f.life<=0){ scene.remove(f.m);
+      if(f.kind==='txt'||f.kind==='flash'||f.kind==='smoke'||f.kind==='boom') f.m.material.dispose(); else if(f.kind!=='p'&&f.kind!=='fly'){ f.m.geometry.dispose(); f.m.material.dispose(); }
+      fx.splice(i,1); }
+  }
+
+  if(enemies.some(e=>e.dead)){ for(let i=enemies.length-1;i>=0;i--) if(enemies[i].dead) enemies.splice(i,1); updateUI(); }
+
+  if(!C && state.hadWave && !waveRunning() && !state.over){
+    state.hadWave=false; let inc=0, heal=0; for(const t of towers) if(t.stats&&t.stats.heal) heal+=t.stats.heal;
+    if(heal && state.lives<DIFFS[state.diff].lives){ state.lives=Math.min(DIFFS[state.diff].lives,state.lives+heal); const hp=cellPos(GOAL.c,GOAL.r); hp.y=2.4; floatText(hp,'+'+heal+' Leben',THEME.ok,1.4); }
+    for(const t of towers){ const s=t.stats; if(!s) continue; let g=Math.max(0,(s.income||0)-(t.paid||0)); t.paid=0; t.incT=0; if(s.interest) g+=Math.min(s.icap,Math.floor(goldOf(t.owner)*s.interest));
+      if(g){ if(!t.owner) inc+=g; gainTo(t.owner,g); floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'+'+g,THEME.gold,1.3); } }
+    const gp=cellPos(GOAL.c,GOAL.r); gp.y=1.9; floatText(gp,'+'+state.pendingBonus,THEME.gold,1.6);
+    gain(state.pendingBonus); emit({k:'toast',m:`Welle ${state.wave} geschafft! +${state.pendingBonus} Gold`}); toast(`Welle geschafft! +${state.pendingBonus} Gold${inc?` · Einkommen +${inc}`:''}`); state.pendingBonus=0;
+    if(state.auto) state.autoTimer=2.5; updateUI();
+    if(!state.won && state.wave>=DIFFS[state.diff].goal){ state.won=true; showWin(); }
+  }
+  if(state.autoTimer>0){ state.autoTimer-=dt; if(state.autoTimer<=0 && state.auto && !waveRunning()) startWave(); }
+}
+function crushWall(t){
+  const p=new THREE.Vector3(t.x,.3,t.z); burst(p,THEME.towers.wall.color,16); pulse(p,THEME.warn,1); shake(6); sfx('crash'); emit({k:'toast',m:'Ein Räumpanzer hat eine Mauer eingerissen!'});
+  removeTower(t); showSel(); recomputePaths(); updateGhost(); updateUI(); toast('Ein Räumpanzer hat eine Mauer eingerissen!');
+}
