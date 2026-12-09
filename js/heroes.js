@@ -44,7 +44,7 @@ const heroSimple = BUILD.hero;
 const HEAD_MAT = {};
 function headMat(rough){ return HEAD_MAT[rough] || (HEAD_MAT[rough]=new THREE.MeshStandardMaterial({vertexColors:true,roughness:rough,metalness:0})); }
 function heroHead(par,o){
-  const W=HI?80:36, Hh=HI?56:26, rx=.089, ry=.125, rz=.1, y0=.01-(o.drop||0);
+  const W0=HI?64:32, H0=HI?44:22, rx=.089, ry=.125, rz=.1, y0=.01-(o.drop||0);
   const G=(a,b,s)=>Math.exp(-((a-b)/s)*((a-b)/s)), ss=(a,b,x)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
   const C=c=>new THREE.Color(c), skin=C(o.skin), lipC=skin.clone().lerp(C(o.lip?0xa8323a:0x8e3d34),.5+(o.lip||0)*.2), stubC=skin.clone().lerp(C(o.hair),.4).multiplyScalar(.86), darkC=skin.clone().multiplyScalar(.58), warmC=skin.clone().lerp(C(0xd2664e),.3),
     hairC=C(o.hair), greyC=C(0xb9b6ad), tmp=new THREE.Color();
@@ -66,7 +66,7 @@ function heroHead(par,o){
     z+=F*(.016+chin*.01)*G(u,0,.3)*G(v,-.76,.14);                                         // Kinn
     z+=F*.01*ss(-.35,-.8,v)*(1-ss(.5,.9,au));                                             // Unterkiefer nach vorn
     out.set(x,y0+y,z); return F; };
-  const build=(hair)=>{ const geo=new THREE.SphereGeometry(1,W,Hh), p=geo.attributes.position, col=new Float32Array(p.count*3), q=new THREE.Vector3();
+  const build=(hair)=>{ const W=hair?Math.round(W0*.6):W0, Hh=hair?Math.round(H0*.6):H0, geo=new THREE.SphereGeometry(1,W,Hh), p=geo.attributes.position, col=new Float32Array(p.count*3), q=new THREE.Vector3();
     for(let i=0;i<p.count;i++){ const dx=p.getX(i), dy=p.getY(i), dz=p.getZ(i), u=dx, v=dy, au=Math.abs(u), F=shape(dx,dy,dz,q);
       if(hair){ const line=-.38+.95*ss(-.35,.5,dz)+.07*G(au,.5,.16)*F*(.4+age)-.16*G(dz,.12,.12)*G(v,.0,.2), on=ss(line-.03,line+.05,v);   // Haaransatz, Koteletten
         q.multiplyScalar(1+(on*(o.vol||.03)-(1-on)*.2)); q.y-=(1-on)*.0; tmp.copy(hairC).lerp(greyC,.75*(o.grey||0)*ss(.75,.3,v)*ss(.35,.8,au)); tmp.multiplyScalar(.85+.3*G(v,.6,.5)); }

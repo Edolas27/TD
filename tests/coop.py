@@ -19,7 +19,8 @@ async def main():
         await A.evaluate("TD.place(2,3);TD.setBuild('gun');TD.place(4,2);TD.setBuild(null)")
         await B.evaluate("TD.place(5,3);TD.setBuild('mg');TD.place(8,2);TD.place(9,2);TD.setBuild(null)")
         await C.evaluate("TD.place(7,3);TD.setBuild('gun');TD.place(11,2);TD.setBuild(null)")
-        await A.wait_for_timeout(1600)
+        try: await B.wait_for_function("TD.towers.length===4", timeout=15000)
+        except Exception: pass
         b = await B.evaluate(INFO); check(b['towers'] == 'gun@0,mg@1,mg@1,gun@2', 'alle sehen dieselben Türme mit Besitzer')
         await B.evaluate("TD.sell(TD.towers.find(t=>t.owner===0))"); await A.wait_for_timeout(500)
         check(await A.evaluate('TD.towers.length') == 4, 'fremden Turm verkaufen wird abgelehnt')
@@ -34,7 +35,9 @@ async def main():
         check(b['wave'] == 0 and b['en'] == 0, 'die laufende Welle wird wiederholt')
         await C.wait_for_function('!TD.NET.lost && TD.NET.client && TD.towers.length===4 && TD.NET.rtt>=0', timeout=40000)
         check(True, 'Cara ist wieder verbunden')
-        await B.evaluate('TD.startWave()'); await B.wait_for_timeout(2500)
+        await B.evaluate('TD.startWave()')
+        try: await C.wait_for_function('TD.enemies.length>0', timeout=15000)
+        except Exception: pass
         check((await C.evaluate(INFO))['en'] > 0, 'neue Welle kommt bei Cara an')
         await C.evaluate("TD.setBuild('mg');TD.place(12,2);TD.setBuild(null)"); await C.wait_for_timeout(700)
         check(await B.evaluate('TD.towers.length') == 5, 'Cara baut beim neuen Ersteller')
