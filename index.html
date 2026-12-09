@@ -377,8 +377,8 @@ const THEME = {
 const TOWERS = {            // cat: 'w' = Reiter Waffen, 'b' = Reiter Bauten
   mg:     { name:'MG-Nest',       cost:15,  dmg:3,  range:2.2, rate:.24, speed:18, air:1, cat:'w', desc:'Billig und schnell. Die Einstiegswaffe.' },
   gun:    { name:'Kanone',        cost:25,  dmg:12, range:2.6, rate:.8,  speed:14, air:1, cat:'w', desc:'Feldgeschütz: solider Allrounder für Boden und Luft.' },
-  rapid:  { name:'Gatling',       cost:45,  dmg:4,  range:2.3, rate:.16, speed:18, air:1, cat:'w', desc:'Mehrläufige Drehkanone: sehr schnell, wenig Schaden pro Schuss.' },
-  flame:  { name:'Flammenwerfer', cost:60,  dmg:3,  range:1.8, rate:.14, cone:.55, burn:5, cat:'w', desc:'Kurze Reichweite. Trifft alles im Flammenkegel und setzt es in Brand.' },
+  rapid:  { name:'Gatling',       cost:45,  dmg:5,  range:2.3, rate:.16, speed:18, air:1, cat:'w', desc:'Mehrläufige Drehkanone: sehr schnell, wenig Schaden pro Schuss.' },
+  flame:  { name:'Flammenwerfer', cost:60,  dmg:5,  range:1.9, rate:.14, cone:.55, burn:10, cat:'w', desc:'Kurze Reichweite. Trifft alles im Flammenkegel und setzt es in Brand.' },
   mortar: { name:'Mörser',        cost:70,  dmg:26, range:3.6, rate:1.7, splash:1.1, arc:true, cat:'w', desc:'Flächenschaden, knackt Panzerung – trifft keine Flieger!' },
   frost:  { name:'Störsender',    cost:55,  dmg:3,  range:2.4, rate:1.0, speed:10, splash:.9, slow:.5, slowDur:1.6, air:1, cat:'w', desc:'Legt Fahrzeuge und Drohnen lahm: bremst alle Gegner im Wirkbereich.' },
   rocket: { name:'Raketenwerfer', cost:95,  dmg:42, range:4.4, rate:2.4, speed:7, splash:1, air:1, cat:'w', desc:'Lenkraketen mit grosser Reichweite und Flächenschaden. Lädt langsam.' },
@@ -401,13 +401,13 @@ const TOWER_KEYS = Object.keys(TOWERS);
 const PD = (name,names,mods) => ({name,names,tiers:[0,1,2,3,4].map(i=>{ const o={}; for(const k in mods){ const v=Array.isArray(mods[k])?mods[k][i]:mods[k]; if(v) o[k]=+v; } return o; })});
 const PATHS = {
   gun: [
-    PD('Schwer',      ['Schwere Kanone','Haubitze','Belagerungsgeschütz','Titan','Weltenbrecher'], {dmg:[1.8,2.6,3.6,5.5,9], ap:1, knock:[0,.3,.3,.4,.5], big:[0,0,2,2,3], stun:[0,0,0,.2,.25], splash:[0,0,0,0,.9]}),
+    PD('Schwer',      ['Schwere Kanone','Haubitze','Belagerungsgeschütz','Titan','Weltenbrecher'], {dmg:[1.7,2.4,3.2,4.6,7], ap:1, knock:[0,.3,.3,.4,.5], big:[0,0,2,2,3], stun:[0,0,0,.2,.25], splash:[0,0,0,0,.6]}),
     PD('Schnellfeuer',['Doppellauf','Drilling','Vierling','Sturmkanone','Bleigewitter'],           {rate:[.7,.55,.42,.32,.22], crit:[0,.12,.15,.2,.25], ramp:[0,0,.5,.75,1], multi:[0,0,0,2,2], chain:[0,0,0,0,2]}),
     PD('Fernrohr',    ['Späher','Scharfblick','Adlerauge','Horizont','Allsicht'],                  {range:[.8,1.4,2,2.6,3.5], dmg:[1.2,1.5,1.9,2.5,3.4], see:[0,1,1,1,1], mark:[0,0,.2,.25,.35], exec:[0,0,0,.12,.15], buff:[0,0,0,0,.2]}),
-    PD('Sprengkopf',  ['Sprengladung','Granatwerfer','Bombarde','Verwüster','Kataklysmus'],        {splash:[.7,.9,1.1,1.35,1.7], dmg:[1.1,1.4,1.9,2.7,4], burn:[0,5,8,12,18], shred:[0,0,1,1,1], cluster:[0,0,0,3,5], stun:[0,0,0,0,.15]}),
+    PD('Sprengkopf',  ['Sprengladung','Granatwerfer','Bombarde','Verwüster','Kataklysmus'],        {splash:[.7,.9,1.1,1.35,1.7], dmg:[1.1,1.3,1.7,2.3,3.2], burn:[0,5,8,12,18], shred:[0,0,1,1,1], cluster:[0,0,0,3,5], stun:[0,0,0,0,.15]}),
   ],
   rapid: [
-    PD('Minigun',      ['Minigun','Kettensäge','Bleisturm','Orkan','Apokalypse'],              {rate:[.72,.56,.42,.32,.23], ramp:[0,.5,.75,1,1.5], crit:[0,0,.15,.15,.2], knock:[0,0,0,.2,.2], multi:[0,0,0,0,2]}),
+    PD('Minigun',      ['Minigun','Kettensäge','Bleisturm','Orkan','Apokalypse'],              {rate:[.72,.56,.42,.32,.23], dmg:[1.15,1.3,1.5,1.8,2.2], ramp:[0,.5,.75,1,1.5], crit:[0,0,.15,.15,.2], knock:[0,0,0,.2,.2], multi:[0,0,0,0,2]}),
     PD('Panzerbrecher',['Hartkern','Panzerbrecher','Durchstosser','Wolframkern','Titanenbiss'],{dmg:[1.8,2.8,4.2,6.2,9.5], ap:1, big:[0,1.8,2,2.5,3], shred:[0,0,1,1,1], mark:[0,0,0,.2,.25], exec:[0,0,0,0,.12]}),
     PD('Brandsatz',    ['Zündfunke','Brandsatz','Flammenwerfer','Inferno','Sonnenfeuer'],      {burn:[5,11,20,36,65], splash:[0,.45,.5,.6,.8], pois:[0,0,8,14,25], chain:[0,0,0,2,3], cluster:[0,0,0,0,4]}),
     PD('Mehrfachziel', ['Zwilling','Dreizack','Vierfachziel','Hydra','Schwarm'],                   {multi:[2,3,4,5,7], dmg:[1,1.1,1.25,1.4,1.7], see:[0,1,1,1,1], mark:[0,0,.15,.2,.25], crit:[0,0,0,.15,.2], chain:[0,0,0,0,1]}),
@@ -420,7 +420,7 @@ const PATHS = {
   ],
   frost: [
     PD('Dauerstörung',['Rauschen','Dauerstörung','Funkloch','Totzone','Blackout'],            {slow:[.1,.16,.22,.28,.34], dur:[.5,1,1.5,2,3], mark:[0,.15,.2,.25,.3], aura:[0,0,1,1,1], shred:[0,0,0,1,1], stun:[0,0,0,0,.3]}),
-    PD('Überspannung',['Funke','Überspannung','Lichtbogen','Blitzschlag','Gewittersturm'],   {dmg:[5,10,18,32,60], ap:1, crit:[0,.15,.18,.22,.25], chain:[0,0,2,2,3], big:[0,0,0,2,2.5], exec:[0,0,0,0,.15]}),
+    PD('Überspannung',['Funke','Überspannung','Lichtbogen','Blitzschlag','Gewittersturm'],   {dmg:[4,7,12,20,36], ap:1, crit:[0,.15,.18,.22,.25], chain:[0,0,2,2,3], big:[0,0,0,2,2.5], exec:[0,0,0,0,.15]}),
     PD('Breitband',   ['Rundstrahler','Breitband','Sendemast','Grossantenne','Äther'],        {splash:[.45,.85,1.2,1.6,2.1], range:[.4,.7,1,1.4,2], see:[0,1,1,1,1], rate:[1,1,.7,.55,.4], pois:[0,0,6,9,14], stun:[0,0,0,.2,.25], aura:[0,0,0,0,1]}),
     PD('EMP',         ['Impuls','EMP','Schockwelle','Kurzschluss','Systemausfall'],           {stun:[.15,.22,.3,.38,.5], knock:[0,.3,.3,.3,.4], mark:[0,0,.2,.25,.3], multi:[0,0,0,2,2], cluster:[0,0,0,0,4]}),
   ],
@@ -488,9 +488,9 @@ const FUSION = {
 const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_BONUS = .15;
 const MODES = [['first','Vorderster'],['strong','Stärkster'],['weak','Schwächster']];
 const DIFFS = {
-  easy: { name:'Leicht', lives:30, gold:180, hp:.8,   goal:25 },
+  easy: { name:'Leicht', lives:30, gold:180, hp:.75,  goal:25 },
   mid:  { name:'Mittel', lives:20, gold:140, hp:1,    goal:35 },
-  hard: { name:'Schwer', lives:12, gold:120, hp:1.25, goal:50 },
+  hard: { name:'Schwer', lives:12, gold:130, hp:1.2,  goal:50 },
 };
 const HEROES = {
   cmd:   { name:'Kommandant',     cd:26, abil:'Luftschlag',  passive:'Türme in seiner Nähe schiessen schneller.', active:'Luftschlag auf ein Feld deiner Wahl.' },
@@ -511,11 +511,11 @@ const ENEMIES = {
   breaker: { name:'Räumpanzer',     hp:240,  speed:.95,  bounty:14, lives:3,  from:6,  info:'Reisst im Labyrinth Mauern ein, wenn ihm das Umweg spart.' },
   splitter:{ name:'Transporter',    hp:95,   speed:1.1,  bounty:6,  lives:2,  from:7,  info:'Setzt beim Zerstören drei Trupps ab.' },
   mini:    { name:'Trupp',          hp:20,   speed:2.1,  bounty:1,  lives:1,  from:7,  info:'Kommt aus einem Transporter.' },
-  healer:  { name:'Sanitäter',      hp:70,   speed:1.25, bounty:7,  lives:1,  from:8,  info:'Repariert Gegner in seiner Nähe.' },
+  healer:  { name:'Sanitäter',      hp:70,   speed:1.25, bounty:7,  lives:1,  from:8,  info:'Repariert andere Gegner in seiner Nähe, aber keine Sanitäter.' },
   ghost:   { name:'Tarnwagen',      hp:55,   speed:1.5,  bounty:7,  lives:1,  from:9,  camo:true, info:'Getarnt: Nur Türme mit Sicht zielen auf ihn. Flächenschaden trifft ihn trotzdem.' },
   shell:   { name:'Schützenpanzer', hp:150,  speed:1,    bounty:10, lives:2,  from:11, armor:true, info:'Gepanzert: Nur Flächenschaden, Feuer, Gift und panzerbrechende Türme wirken.' },
   yeti:    { name:'EKF-Wagen',      hp:110,  speed:1.35, bounty:8,  lives:2,  from:13, frostImm:true, info:'Abgeschirmt: Störsender können ihn weder bremsen noch lahmlegen.' },
-  boss:    { name:'Kommandopanzer', hp:1000, speed:.62,  bounty:60, lives:10, from:10, info:'Kommt alle zehn Wellen. Kostet zehn Leben.' },
+  boss:    { name:'Kommandopanzer', hp:800,  speed:.62,  bounty:60, lives:10, from:10, info:'Kommt alle zehn Wellen. Kostet zehn Leben.' },
 };
 const BIGS = {tank:1,breaker:1,boss:1,shell:1};
 const START_GOLD = 140, START_LIVES = 20, BREAK_COST = 7, BREAK_TIME = 1.2;
@@ -594,7 +594,7 @@ function upgradeText(type,lv,p,tier){
    Jeder Pfad baut eigene Teile an, jede Stufe fügt weitere hinzu. Bei einer
    Fusion sind mehrere Pfade > 0 – das Modell trägt dann die Teile aller Pfade.
    ===================================================================== */
-const VERSION='9.12. – 5'; let newVer=''; let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
+const VERSION='9.12. – 6'; let newVer=''; let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
 const seg = n => HI ? n : Math.max(6,Math.round(n/2));
 const shade = (c,f) => new THREE.Color(c).multiplyScalar(f).getHex();
 const matCache = {};
@@ -1325,7 +1325,7 @@ function placeCheck(c,r){
 const waveRunning = () => NET.client ? !!state.netRun : spawnQueue.length>0 || enemies.length>0;
 const price = x => hero&&hero.id==='eng' ? Math.max(1,Math.round(x*.88)) : x;
 const heroLvl = () => 1+Math.floor(state.wave/5);
-const tierCost = (type,tier) => price(Math.round(TOWERS[type].cost*TIER_COST[tier-1]/5)*5);
+const tierCost = (type,tier) => price(Math.round((TOWERS[type].cost*.85+12)*TIER_COST[tier-1]/5)*5);      // fester Sockel: Ausbauten billiger Waffen sind nicht mehr fast gratis
 
 /* ---------- Türme ----------
    Ein Turm hat members: [{lv:[a,b,c,d], spent, c, r}]. Normal ist es einer; bei einer Fusion sind es mehrere,
@@ -1752,13 +1752,16 @@ function updateMines(){
 /* =====================================================================
    WELLEN
    ===================================================================== */
+const CURVE = {a:.12,b:.008,g:1.06,air:.8,air0:.45,len:.6};      // Lebenskurve der Gegner pro Welle; air0 = Anteil Drohnen in frühen Luftwellen
+/* Strecken sind unterschiedlich lang: auf langen Strecken sind Gegner zäher, auf kurzen schwächer (nur Strecken-Modus) */
+function lenMul(){ if(!MAP || MAP.mode!=='track' || !dist) return 1; let L=0; for(const s of SPAWNS){ const v=dist[idx(s.c,s.r)]; if(v!==Infinity) L+=v; } L/=SPAWNS.length||1; return L?Math.max(.7,Math.min(1.5,Math.pow(L/40,CURVE.len))):1; }
 function makeWave(n){
   const maze = MAP.mode==='maze', list = [], count = Math.round(8+n*1.4);
-  const hpMul = (1+(n-1)*.25+Math.pow(n-1,2)*.03)*Math.pow(1.04,n)*DIFFS[state.diff].hp*(NET.on?1+.5*(players.length-1):1);
+  const hpMul = (1+(n-1)*CURVE.a+Math.pow(n-1,2)*CURVE.b)*Math.pow(CURVE.g,n)*DIFFS[state.diff].hp*lenMul()*(NET.on?1+.5*(players.length-1):1);
   const add = (type,k,gap) => { for(let i=0;i<k;i++) list.push({type,gap}); };
   if(n%10===0){ add('runner',Math.round(count*.6),.5); add('boss',n/10,2.5); }
   else if(n%6===0){ add('runner',Math.round(count*.5),.6); add(maze?'breaker':'tank',1+Math.floor(n/12),1.8); }
-  else if(n%5===0){ add('flyer',Math.round(count*.8),.7); }
+  else if(n%5===0){ add('flyer',Math.round(count*(n<10?CURVE.air0:CURVE.air)),.7); }
   else if(n%4===0){ add('fast',Math.round(count*1.2),.4); }
   else if(n%3===0){ add('runner',Math.round(count*.5),.6); add('tank',Math.max(2,Math.round(count*.35)),1.3); }
   else { add('runner',count,.65); if(n>5) add('fast',Math.round(n/2),.45); if(n>7) add('flyer',Math.round(n/3),.7); }
@@ -1810,7 +1813,8 @@ function update(dt){
     if(e.poisT>state.time){ damage(e,e.pois*dt,0,true); if(e.dead) continue; if(Math.random()<dt*4) burst(hitPoint(e),0x7ddc5a,1); }
     if(state.time>=e.slowT) e.slowF=1;
     if(iceAura && !e.frostImm && HN('ice',e.pos.x,e.pos.z,HERO_AURA)){ e.slowF=Math.min(e.slowF,iceAura); e.slowT=Math.max(e.slowT,state.time+.15); }
-    if(e.type==='healer') for(const o of enemies){ if(o===e||o.dead||o.hp>=o.maxHp) continue; const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<2.6) o.hp=Math.min(o.maxHp,o.hp+o.maxHp*.05*dt); }
+    if(e.type==='healer') for(const o of enemies){ if(o===e||o.dead||o.hp>=o.maxHp||o.type==='healer'||o.healT===state.time) continue;      // Sanitäter reparieren sich nicht gegenseitig, und Reparaturen stapeln sich nicht
+      const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<2.6){ o.healT=state.time; o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(o.type==='boss'?.02:.05)*dt); } }
     const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF, brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
     let step=spd*dt, mx=0, mz=0, shake=0;
     if(kb){ const v=e.kb/.2*dt; e.pos.x-=e.dx*v; e.pos.z-=e.dz*v; mx=e.dx; mz=e.dz; }      // Rückstoss
@@ -2745,7 +2749,7 @@ function giveGold(to){ if(to===NET.pid) return; const g=Math.min(25,state.gold);
 /* =====================================================================
    START
    ===================================================================== */
-window.TD = {thumb,sndTest,SND,cam:camera,view,viewTo,applyView,layout,get PHONE(){return PHONE;},get HI(){return HI;},THEME,TOWERS,PATHS,FUSION,HEROES,ENEMIES,MAPS,DIFFS,BUILD,NET,state,towers,enemies,mines,grid,prefs,thumb,lvStats,upgradeText,upgrade,sell,select,fuse,split,canFuse,startMatch,startWave,showMenu,showLex,showMP,useAbility,
+window.TD = {dev:{CURVE,lenMul,update,waveRunning,tierCost,canUp,placeCheck,makeWave,spawnQueue,idx,COLS,ROWS,fx,shots,get walk(){return walk;},get dist(){return dist;},get SPAWNS(){return SPAWNS;},get GOAL(){return GOAL;},get heroes(){return heroes;},get MAP(){return MAP;}},thumb,sndTest,SND,cam:camera,view,viewTo,applyView,layout,get PHONE(){return PHONE;},get HI(){return HI;},THEME,TOWERS,PATHS,FUSION,HEROES,ENEMIES,MAPS,DIFFS,BUILD,NET,state,towers,enemies,mines,grid,prefs,thumb,lvStats,upgradeText,upgrade,sell,select,fuse,split,canFuse,startMatch,startWave,showMenu,showLex,showMP,useAbility,
   setBuild,place,get hero(){return hero;},get heroes(){return heroes;},get players(){return players;},get dist(){return dist;},get breakWalls(){return breakWalls;},get map(){return MAP;},loadMap,recomputePaths,spawnEnemy,idx};   // zum Basteln in der Konsole
 showMenu(); fitCamera(); state.booted=true;
 if(document.fonts) document.fonts.ready.then(fitCamera);
