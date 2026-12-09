@@ -37,7 +37,7 @@ function loop(now){
   for(const o of fusePool.items) if(o.visible){ o.position.y=o.userData.t.topY+.45+.12*k; o.rotation.y+=dt*3; }
   if(state.sel){ const t=state.sel; selFrame.material.opacity=.55+.45*k; selFrame.scale.setScalar(1+.06*k); selArrow.position.y=t.topY+.42+.1*k; selArrow.rotation.y+=dt*3; }
   for(const t of towers){ if(t.pop<1){ t.pop=Math.min(1,t.pop+dt*5); const p=t.pop; t.group.scale.setScalar(.4+.6*(1-Math.pow(1-p,3))+Math.sin(p*Math.PI)*.12); }
-    if(t.head){ for(const s of t.head.userData.spins||[]) s.rotation.y+=dt*2; if(t.firing>0) t.firing-=dt;
+    if(t.head){ for(const s of t.head.userData.spins||[]) s.rotation.y+=dt*(s.userData.spd||2); if(t.firing>0) t.firing-=dt;
       const ud=t.head.userData;
       if(t.kick>0){ t.kick=Math.max(0,t.kick-dt*7); for(const r of ud.recoils||[ud.recoil]) if(r) r.position.z=-t.kick*.09; }
       for(const z of ud.spinZs||[ud.spinZ]) if(z) z.rotation.z+=dt*(t.firing>0?18:1.5); } }

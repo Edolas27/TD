@@ -337,21 +337,42 @@ const BUILD = {
       if(d){ el.add(mesh(cyl(.085,.085,.09,12),Gd,0,0,-.19,H)); for(let i=0;i<d;i++){ const an=i/d*TAU; el.add(mesh(ball(.022),S,Math.cos(an)*.05,Math.sin(an)*.05,-.245)); } }      // Streumunition: Trommel mit Bomblets
       mz=.3+Math.sin(.5)*len; mlen=Math.cos(.5)*len; top=.78;
     }
-    if(type==='radar'){
-      add(mesh(box(.32,.18,.26),C,0,.09,-.06)); add(mesh(box(.1,.06,.02),M(0x1c1f1a),-.06,.11,.075)); if(HI) for(let i=0;i<3;i++) add(mesh(box(.02,.02,.012),M(i?THEME.ok:THEME.bad,{emissive:i?THEME.ok:THEME.bad,emissiveIntensity:.9}),.05+i*.04,.12,.075));
-      const mh=.52+c*.04; for(const sx of [-1,1]) for(const sz of [-1,1]) add(mesh(box(.028,mh,.028),S,sx*.07,.18+mh/2,-.06+sz*.07));                               // Gittermast
-      if(HI) for(let k=0;k<3;k++) for(const sz of [-1,1]){ const cb=add(mesh(box(.16,.02,.02),S,0,.28+k*mh*.28,-.06+sz*.07)); cb.rotation.z=(k%2?1:-1)*.6; }
-      const dg=new THREE.Group(); dg.position.set(0,.2+mh,-.06); head.add(dg); spins.push(dg);
-      { const ds=mesh(new THREE.ConeGeometry(.2+a*.02,.1,seg(18),1,true),M(T.color,{side:THREE.DoubleSide,tex:'metal',metalness:.4}),0,.06,.03); ds.rotation.x=-1.2; dg.add(ds); }
-      dg.add(mesh(cyl(.012,.012,.2,6),S,0,.08,.1,1.2)); dg.add(mesh(ball(.03),M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:.9}),0,.15,.19)); dg.add(mesh(cyl(.04,.05,.06,8),A,0,0,0));
-      if(a){ const rr=mesh(new THREE.TorusGeometry(.2+a*.02,.012,6,20),Ga,0,.042,.077); rr.rotation.x=H-1.2; dg.add(rr); }             // Aufklärung: Schüsselrand, ab III zweite Antenne
-      if(a>=3){ const d2=mesh(new THREE.ConeGeometry(.09,.05,12,1,true),M(PP(0),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),0,.2,-.04); d2.rotation.x=1.2; dg.add(d2); dg.add(mesh(cyl(.01,.01,.16,5),S,0,.12,-.02)); }
-      for(let i=0;i<b;i++){ const hh=.3+i*.04; add(mesh(cyl(.007,.007,hh,5),S,.12-i*.05,.18+hh/2,-.17)); add(mesh(ball(.018),Gb,.12-i*.05,.18+hh,-.17)); }      // Feuerleitung: Funkantennen, ab III Lagebildschirm
-      if(b>=3) add(mesh(box(.012,.1,.18),Gb,.166,.1,-.06));
-      if(c){ dg.add(mesh(cyl(.03,.04,.12,10),S,0,-.06,.06,H)); dg.add(mesh(cyl(.022,.022,.012,10),Gc,0,-.06,.125,H));                 // Zielmarkierung: Laserkopf mit Strahlstäben
-        for(let i=1;i<c;i++) dg.add(mesh(cyl(.006,.006,.12+i*.03,4),Gc,(i%2?1:-1)*.025*Math.ceil(i/2),-.06,.18+i*.015,H)); }
-      for(let i=0;i<d;i++){ const an=1.2+i*.75, cx=Math.sin(an)*.36, cz=Math.cos(an)*.36; g.add(mesh(box(.15,.12,.15),WOOD,cx,bh+.06,cz)); g.add(mesh(box(.16,.025,.16),Gd,cx,bh+.09,cz)); }      // Frühwarnung: Nachschubkisten
-      mz=.5; mlen=0; top=.42+mh;
+    if(type==='radar'){                                                           // Radarturm: wächst mit jeder Stufe vom Dreibein zur Radarstation; jeder Pfad hat sein eigenes Hauptmerkmal
+      const Y = new THREE.Vector3(0,1,0), V = (x,y,z) => new THREE.Vector3(x,y,z), Dk = M(0x1c1f1a,{roughness:.9}), Rd = M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:.9}), Wh = M(0xdcdcd2,{roughness:.6});
+      const strut = (par,p,q,rad,mat) => { const dv=q.clone().sub(p), m=mesh(cyl(rad,rad,dv.length(),5),mat); m.position.copy(p).addScaledVector(dv,.5); m.quaternion.setFromUnitVectors(Y,dv.normalize()); par.add(m); return m; };
+      const mxv = lv.sub?Math.min(mx,3):mx, mh = [.18,.28,.38,.47,.56,.64][mxv], y0 = .02, wB = mxv>=4?.14:.06, wT = mxv>=4?.07:.06, top5 = mx>=5 ? [a,b,c,d].indexOf(5) : -1;      // in einer Fusion bleiben die Masten schlank; auf Stufe V bestimmt der Pfad den Aufbau
+      add(mesh(box(.28,.15,.22),C,.0,.075,-.2)); add(mesh(box(.1,.06,.02),Dk,-.05,.09,-.085)); if(HI) for(let i=0;i<3;i++) add(mesh(box(.02,.02,.012),M(i?THEME.ok:THEME.bad,{emissive:i?THEME.ok:THEME.bad,emissiveIntensity:.9}),.03+i*.035,.09,-.085));   // Gerätekasten
+      if(mxv===0){ for(let i=0;i<3;i++){ const an=i/3*TAU; strut(head,V(0,y0+mh,0),V(Math.sin(an)*.15,0,Math.cos(an)*.15),.012,S); } }                                                         // Stufe 0: Dreibein
+      else { for(const sx of [-1,1]) for(const sz of [-1,1]) strut(head,V(sx*wB,0,sz*wB),V(sx*wT,y0+mh,sz*wT),mxv>=4?.016:.013,S);                                                              // Gittermast, ab IV breiter Turm
+        const nb=1+mxv; for(let q=0;q<nb;q++){ const t0=q/nb, t1=(q+1)/nb, w0=wB+(wT-wB)*t0, w1=wB+(wT-wB)*t1, ya=(y0+mh)*t0, yb=(y0+mh)*t1, f=q%2?1:-1;
+          for(const sz of [-1,1]){ strut(head,V(-f*w0,ya,sz*w0),V(f*w1,yb,sz*w1),.007,S); if(HI) strut(head,V(sz*w0,ya,-f*w0),V(sz*w1,yb,f*w1),.007,S); } } }
+      if(mxv>=3){ const py=(y0+mh)*.62, pw=wB+(wT-wB)*.62+.07; add(mesh(box(pw*2,.018,pw*2),A,0,py,0));                                                                                          // Plattform, Abspannseile
+        if(mxv>=4) for(const sx of [-1,1]){ add(mesh(box(.012,.07,pw*2),S,sx*pw,py+.04,0)); add(mesh(box(pw*2,.012,.012),S,0,py+.075,sx*pw)); }
+        for(let i=0;i<3;i++){ const an=i/3*TAU+.5; strut(head,V(0,y0+mh*.95,0),V(Math.sin(an)*.4,0,Math.cos(an)*.4),.004,Dk); } }
+      const dg=new THREE.Group(); dg.position.set(0,y0+mh+.03,0); dg.userData.spd=1.4+mx*.7; head.add(dg); spins.push(dg); dg.add(mesh(cyl(.04,.05,.06,8),A,0,0,0));
+      const dome = top5===3 && !lv.sub;
+      if(top5===0){ const W=.62, Hh=.26, fr=new THREE.Group(); fr.position.set(0,.2,.02); fr.rotation.x=-.18; dg.add(fr);                                                                            // Allsicht: breiter Gitterreflektor
+        for(let i=0;i<7;i++){ const x=-W/2+i*W/6; fr.add(mesh(box(.012,Hh,.012),Ga,x,0,-Math.abs(x)*.25)); } for(let k=0;k<4;k++){ const y=-Hh/2+k*Hh/3; for(const sx of [-1,1]){ const b=mesh(box(W/2+.01,.012,.012),S,sx*W/4,y,-.04); b.rotation.y=sx*.24; fr.add(b); } }
+        dg.add(mesh(cyl(.014,.014,.18,5),S,0,.1,0)); dg.add(mesh(box(.3,.03,.03),A,0,.37,0)); dg.add(mesh(cyl(.008,.008,.22,4),S,0,.2,.14,1.2)); }
+      else if(top5===1){ const pn=new THREE.Group(); pn.position.set(0,.2,.02); pn.rotation.x=-.2; dg.add(pn); pn.add(mesh(box(.36,.26,.03),A,0,0,0)); for(let i=0;i<4;i++) for(let k=0;k<3;k++) pn.add(mesh(box(.06,.06,.012),Gb,-.135+i*.09,-.085+k*.085,.02));       // Feuerleitung V: Flächenantenne
+        dg.add(mesh(cyl(.016,.016,.14,5),S,0,.08,0)); dg.add(mesh(box(.4,.02,.02),S,0,.35,0)); }
+      else if(top5===2){ const sl=new THREE.Group(); sl.position.set(0,.16,0); sl.rotation.x=-.15; dg.add(sl); sl.add(mesh(cyl(.15,.11,.2,12),S,0,0,.02,H)); sl.add(mesh(cyl(.135,.135,.014,12),M(0xeef4dc,{emissive:0xd8e8b0,emissiveIntensity:.55}),0,0,.125,H));               // Zielmarkierung V: grosser Suchscheinwerfer
+        for(const sx of [-1,1]) dg.add(mesh(box(.02,.2,.04),A,sx*.16,.1,0)); sl.add(mesh(box(.08,.05,.1),A,0,.13,-.02)); }
+      else if(dome){ dg.add(mesh(new THREE.SphereGeometry(.2,seg(14),seg(10)),Wh,0,.2,0)); dg.add(mesh(cyl(.13,.16,.06,10),A,0,.04,0)); for(let i=0;i<6;i++){ const rb=mesh(box(.008,.3,.008),S,Math.sin(i*1.05)*.19,.2,Math.cos(i*1.05)*.19); dg.add(rb); } }   // Stufe V: Radarkuppel
+      else { const R=.13+mx*.02+a*.03; const ds=mesh(new THREE.ConeGeometry(R,R*.5,seg(18),1,true),M(T.color,{side:THREE.DoubleSide,tex:'metal',metalness:.4}),0,.07+R*.2,.03); ds.rotation.x=-1.2; dg.add(ds);
+        dg.add(mesh(cyl(.01,.01,R+.04,5),S,0,.09+R*.2,.03+R*.45,1.2)); dg.add(mesh(ball(.026),Rd,0,.13+R*.35,.07+R*.8));
+        if(a){ const rr=mesh(new THREE.TorusGeometry(R,.012,6,20),Ga,0,.07+R*.2-.02,.03+.05); rr.rotation.x=H-1.2; dg.add(rr); }
+        if(a>=3){ const d2=mesh(new THREE.ConeGeometry(R*.45,R*.25,12,1,true),M(PP(0),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),0,.2,-.06); d2.rotation.x=1.2; dg.add(d2); } }
+      if(mxv>=4) add(mesh(ball(.03),Rd,wT,y0+mh+.03,wT));                                                                                                                                         // Warnlicht
+      if(b){ const ph=.34+b*.1, px=.26, pz=.04; add(mesh(cyl(.012,.016,ph,6),S,px,ph/2,pz)); for(let i=0;i<b;i++){ const yy=ph-.03-i*.075; add(mesh(box(.2-i*.02,.01,.01),Gb,px,yy,pz)); for(const sx of [-1,1]) add(mesh(box(.01,.01,.07),Gb,px+sx*(.09-i*.01),yy,pz)); }   // Feuerleitung: Funkmast mit Querantennen
+        if(b>=3){ add(mesh(box(.26,.17,.2),C2,-.27,.085,.06)); add(mesh(box(.28,.02,.22),Gb,-.27,.18,.06)); add(mesh(box(.012,.08,.12),M(0x9fd8ff,{emissive:0x4da3ff,emissiveIntensity:.6}),-.137,.1,.06)); if(b>=5){ add(mesh(cyl(.008,.008,.3,5),S,-.36,.33,.12)); add(mesh(ball(.02),Rd,-.36,.49,.12)); } } }   // Kommandostand mit Bildschirm
+      if(c){ const ly=(y0+mh)*.45, lg=new THREE.Group(); lg.position.set(0,ly,wB+(wT-wB)*.45+.03); add(lg); lg.add(mesh(box(.05,.03,.1),A,0,0,.03)); lg.add(mesh(cyl(.05+c*.006,.04,.12,10),S,0,.01,.13,H));                                            // Zielmarkierung: Scheinwerfer- und Laserkopf
+        const nl=Math.min(5,c); for(let i=0;i<nl;i++){ const an=i/nl*TAU, rr=nl>1?.03+c*.004:0; lg.add(mesh(cyl(.016,.016,.012,8),M(PP(2),{emissive:PP(2),emissiveIntensity:.7}),Math.sin(an)*rr,.01+Math.cos(an)*rr,.195,H)); }
+        if(c>=3) for(const sx of [-1,1]) lg.add(mesh(box(.01,.09,.1),Gc,sx*(.065+c*.005),.01,.15)); }
+      if(d){ const sy=(y0+mh)*.82; for(let i=0;i<Math.min(4,d);i++){ const an=i*H+H/2, hn=add(mesh(new THREE.ConeGeometry(.05,.1,8,1,true),M(PP(3),{side:THREE.DoubleSide,metalness:.3,roughness:.6}),Math.sin(an)*(wT+.07),sy,Math.cos(an)*(wT+.07))); hn.rotation.set(Math.cos(an)*-H,0,Math.sin(an)*H); }   // Frühwarnung: Sirenen am Mast
+        for(let i=0;i<Math.min(3,d);i++){ const an=2.6+i*.55, cx=Math.sin(an)*.36, cz=Math.cos(an)*.36; g.add(mesh(box(.14,.11,.14),WOOD,cx,bh+.055,cz)); }
+        if(d>=4){ const tn=mesh(cyl(.16,.16,.3,3),SAND,-.28,bh+.08,-.14); tn.rotation.z=H; tn.rotation.y=.4; g.add(tn); } }                                                                       // Zelt
+      mz=.5; mlen=0; top=y0+mh+(top5>=0?.45:.3);
     }
     if(type==='miner'){
       add(mesh(box(.44,.2,.38),C,0,.12,-.04)); add(mesh(box(.3,.1,.22),C2,0,.27,-.08)); for(const sx of [-1,1]) add(mesh(box(.06,.1,.4),M(0x1c1f1a,{roughness:.9}),sx*.23,.05,-.04));
