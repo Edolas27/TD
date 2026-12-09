@@ -36,9 +36,10 @@ let wakeL=null;
 async function wake(on){ try{ if(on){ if(!wakeL && navigator.wakeLock && !document.hidden){ wakeL=await navigator.wakeLock.request('screen'); wakeL.addEventListener('release',()=>{ wakeL=null; }); } } else if(wakeL){ const w=wakeL; wakeL=null; w.release(); } }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && state.started && !state.over) wake(true); });
 /* ---------- Fortschritt über Matches hinweg: Erfahrung und Rang, Medaillen, Freischaltungen, Helden-Meisterschaft ---------- */
-const RANKS = ['Rekrut','Soldat','Gefreiter','Korporal','Wachtmeister','Feldweibel','Leutnant','Oberleutnant','Hauptmann','Major','Oberst','Brigadier'];
-const RANK_XP = [0,40,100,180,280,400,560,760,1000,1300,1700,2200];
-const HERO_RANK = {smith:1, scout:2, demo:3, trade:4};                // Held ab diesem Rang (Index in RANKS)
+const RANKS = ['Rekrut','Soldat','Gefreiter','Korporal','Wachtmeister','Feldweibel','Leutnant','Oberleutnant','Hauptmann','Major','Oberst','Brigadier','General'];
+const RANK_XP = [0,40,100,180,280,400,560,760,1000,1300,1700,2200,3000];
+const HERO_RANK = {smith:3, scout:6, eng:9, trade:12};                // Held ab diesem Rang (Index in RANKS): immer zwei Ränge ohne Held dazwischen
+const RANK_GOLD = 5;                                                   // jeder erreichte Rang ohne Held gibt so viel Startgold (nur Einzelspiel)
 const MAP_MEDALS = {mittel:1, schwer:3};                               // Karten dieser Stufe brauchen so viele Medaillen
 const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f']};
 let prog = null;
@@ -48,20 +49,55 @@ if(!prog){ prog = {xp:0, hero:{}}; for(const k in bests) prog.xp+=Math.round(bes
 prog.hero = prog.hero||{};
 const rankOf = xp => { let r=0; while(r<RANK_XP.length-1 && xp>=RANK_XP[r+1]) r++; return r; };
 const mastery = id => { const x=prog.hero[id]||0; let l=1; while(l<MASTER_XP.length && x>=MASTER_XP[l]) l++; return l; };
-const heroOpen = id => !!prefs.unlockAll || rankOf(prog.xp)>=(HERO_RANK[id]||0);
-const mapOpen = m => !!prefs.unlockAll || medals()>=(MAP_MEDALS[m.level]||0) || !!bests[m.id];
+const heroOpen = id => rankOf(prog.xp)>=(HERO_RANK[id]||0);
+const mapOpen = m => medals()>=(MAP_MEDALS[m.level]||0) || !!bests[m.id];
+const rankHero = r => HERO_KEYS.find(k=>HERO_RANK[k]===r);
+const rankGold = () => { let n=0; for(let r=1;r<=rankOf(prog.xp);r++) if(!rankHero(r)) n++; return n*RANK_GOLD; };
+const rankGives = r => rankHero(r) ? 'Held '+HEROES[rankHero(r)].name : `+${RANK_GOLD} Startgold`;
+/* Rangabzeichen, je höher desto prunkvoller:
+   Mannschaft = schlichte Winkel · Unteroffiziere = Winkel mit Bogen und Raute · Offiziere = Schulterstück mit Balken ·
+   Stabsoffiziere = doppelt gefasstes Schulterstück mit Eichenlaub · Generäle = Sterne im Lorbeerkranz, der General mit Strahlen und Krone */
+let rbN = 0;
+function rankBadge(r,h){
+  h=h||18; const id='rb'+(++rbN), w=h*(r>=11?2.5:r>=9?2:r>=6?1.7:1.5), cx=w/2, cy=h/2, f=v=>(+v).toFixed(1); let s='', defs='';
+  defs=`<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#b9831c"/></linearGradient>`
+      +`<linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${r>=11?'#7a1f2b':r>=9?'#2b3f6b':'#3f4a2c'}"/><stop offset="1" stop-color="${r>=11?'#3d0f16':r>=9?'#16223d':'#20281a'}"/></linearGradient>`;
+  const G=`url(#${id}g)`, star=(x,y,R)=>{ let d=''; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, q=i%2?R*.42:R; d+=(i?'L':'M')+f(x+Math.cos(a)*q)+' '+f(y+Math.sin(a)*q); } return `<path d="${d}Z" fill="${G}" stroke="#7a5510" stroke-width="${f(h*.03)}"/>`; };
+  const leaves=(x0,dir,n,R)=>{ let o=''; for(let i=0;i<n;i++){ const a=Math.PI*.5+dir*(.35+i*(1.9/n)), x=x0+Math.cos(a)*R, y=cy+Math.sin(a)*R*.92, rot=a*180/Math.PI+dir*62;
+      o+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(h*.13)}" ry="${f(h*.055)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="${G}"/>`; } return o; };
+  if(r===0) s=`<rect x="${f(cx-h*.28)}" y="${f(cy-h*.09)}" width="${f(h*.56)}" height="${f(h*.18)}" rx="${f(h*.09)}" fill="#ffffff40"/>`;
+  else if(r<=5){                                    // Winkel; ab Korporal Bogen darunter, ab Wachtmeister Raute, Feldweibel mit Stern
+    const n=Math.min(r,3), top=r>=5?h*.34:r>=4?h*.26:h*.08, st=(h*.6)/(n+.6), sw=Math.max(1.5,st*.4);
+    for(let i=0;i<n;i++){ const y=top+st*(i+1); s+=`<path d="M${f(cx-h*.5)} ${f(y-st*.75)} L${f(cx)} ${f(y)} L${f(cx+h*.5)} ${f(y-st*.75)}" fill="none" stroke="${G}" stroke-width="${f(sw)}" stroke-linecap="round" stroke-linejoin="round"/>`; }
+    if(r>=3) s+=`<path d="M${f(cx-h*.5)} ${f(h*.8)} Q${f(cx)} ${f(h*1.06)} ${f(cx+h*.5)} ${f(h*.8)}" fill="none" stroke="${G}" stroke-width="${f(sw*.8)}" stroke-linecap="round"/>`;
+    if(r===4) s+=`<path d="M${f(cx)} ${f(h*.02)} L${f(cx+h*.12)} ${f(h*.14)} L${f(cx)} ${f(h*.26)} L${f(cx-h*.12)} ${f(h*.14)}Z" fill="${G}"/>`;
+    if(r===5) s+=star(cx,h*.17,h*.17);
+  } else {                                          // Schulterstück
+    const pw=w*(r>=11?.62:.8), px=cx-pw/2, py=h*.08, ph=h*.84, rx=h*.2;
+    if(r>=12){ for(let i=0;i<16;i++){ const a=i*Math.PI/8; s+=`<path d="M${f(cx)} ${f(cy)} L${f(cx+Math.cos(a-.07)*w*.52)} ${f(cy+Math.sin(a-.07)*h*.62)} L${f(cx+Math.cos(a+.07)*w*.52)} ${f(cy+Math.sin(a+.07)*h*.62)}Z" fill="#ffd23f" opacity=".3"/>`; } }
+    if(r>=11) s+=leaves(cx-pw*.5-h*.05,1,r>=12?6:5,h*.44)+leaves(cx+pw*.5+h*.05,-1,r>=12?6:5,h*.44);
+    s+=`<rect x="${f(px)}" y="${f(py)}" width="${f(pw)}" height="${f(ph)}" rx="${f(rx)}" fill="url(#${id}p)" stroke="${G}" stroke-width="${f(h*.07)}"/>`;
+    if(r>=9) s+=`<rect x="${f(px+h*.11)}" y="${f(py+h*.11)}" width="${f(pw-h*.22)}" height="${f(ph-h*.22)}" rx="${f(rx*.6)}" fill="none" stroke="${G}" stroke-width="${f(h*.035)}" opacity=".85"/>`;
+    if(r<=8){ const n=r-5, bw=h*.11, gap=h*.2; for(let i=0;i<n;i++) s+=`<rect x="${f(cx-((n-1)*gap)/2+i*gap-bw/2)}" y="${f(h*.24)}" width="${f(bw)}" height="${f(h*.52)}" rx="${f(bw*.4)}" fill="${G}"/>`; }
+    else if(r<=10){ const n=r-8, bw=h*.2, gap=h*.34; for(let i=0;i<n;i++) s+=`<rect x="${f(cx-((n-1)*gap)/2+i*gap-bw/2)}" y="${f(h*.26)}" width="${f(bw)}" height="${f(h*.48)}" rx="${f(bw*.3)}" fill="${G}" stroke="#7a5510" stroke-width="${f(h*.025)}"/>`;
+      for(const sx of [-1,1]) s+=`<circle cx="${f(cx+sx*(pw/2-h*.24))}" cy="${f(cy)}" r="${f(h*.055)}" fill="${G}"/>`; }
+    else { const n=r-10, gap=h*.42; for(let i=0;i<n;i++) s+=star(cx-((n-1)*gap)/2+i*gap,cy+(r>=12?h*.06:0),h*(r>=12?.2:.26));
+      if(r>=12){ const y=h*.2, c=h*.09; s+=`<path d="M${f(cx-c*2)} ${f(y+c)} L${f(cx-c*2)} ${f(y-c*.6)} L${f(cx-c)} ${f(y+c*.2)} L${f(cx)} ${f(y-c)} L${f(cx+c)} ${f(y+c*.2)} L${f(cx+c*2)} ${f(y-c*.6)} L${f(cx+c*2)} ${f(y+c)}Z" fill="${G}" stroke="#7a5510" stroke-width="${f(h*.02)}"/><circle cx="${f(cx)}" cy="${f(y+c*.45)}" r="${f(c*.32)}" fill="#e23b4e"/>`; } }
+  }
+  return `<svg class="rb ${r>=11?'rb3':r>=6?'rb2':''}" width="${f(w)}" height="${f(h)}" viewBox="0 0 ${f(w)} ${f(h)}" aria-hidden="true"><defs>${defs}</defs>${s}</svg>`;
+}
 function award(win){                                 // Erfahrung für neu geschaffte Wellen dieses Matches; gibt zurück, was dazukam
   const dw=Math.max(0,state.wave-(state.xpW||0)), mul=XP_MUL[state.diff]||1, r0=rankOf(prog.xp), open0=HERO_KEYS.filter(heroOpen), maps0=MAPS.filter(mapOpen), gainX=Math.round(dw*mul+(win?25*mul:0));
   state.xpW=state.wave; if(!gainX) return null;
   const hid=me?me.id:prefs.hero, m0=mastery(hid); prog.xp+=gainX; prog.hero[hid]=(prog.hero[hid]||0)+Math.round(dw*mul);
   try{ localStorage.setItem('td_prog',JSON.stringify(prog)); }catch(e){}
-  const news=[]; if(rankOf(prog.xp)>r0) news.push('Neuer Rang: '+RANKS[rankOf(prog.xp)]);
+  const news=[]; for(let r=r0+1;r<=rankOf(prog.xp);r++) news.push(`Neuer Rang: ${RANKS[r]}${rankHero(r)?'':` · +${RANK_GOLD} Startgold`}`);
   for(const k of HERO_KEYS) if(heroOpen(k)&&!open0.includes(k)) news.push('Neuer Held: '+HEROES[k].name);
   for(const m of MAPS) if(mapOpen(m)&&!maps0.includes(m)) news.push('Neue Karte: '+m.name);
   if(mastery(hid)>m0) news.push(`${HEROES[hid].name} ist jetzt Meisterstufe ${mastery(hid)}`);
   return {gainX,news};
 }
-function rankBar(){ const r=rankOf(prog.xp), a=RANK_XP[r], b=RANK_XP[r+1]; return `<div class="rank"><b>${RANKS[r]}</b><span class="xpb"><i style="width:${b?Math.round((prog.xp-a)/(b-a)*100):100}%"></i></span><small>${b?`${prog.xp} / ${b} Erfahrung · nächster Rang: ${RANKS[r+1]}`:`${prog.xp} Erfahrung · höchster Rang`} · ${medals()} ${medals()===1?'Medaille':'Medaillen'}</small></div>`; }
+function rankBar(){ const r=rankOf(prog.xp), a=RANK_XP[r], b=RANK_XP[r+1]; return `<div class="rank"><b>${rankBadge(r,26)}${RANKS[r]}</b><span class="xpb"><i style="width:${b?Math.round((prog.xp-a)/(b-a)*100):100}%"></i></span><small>${b?`${prog.xp} / ${b} Erfahrung · nächster Rang: ${RANKS[r+1]} (${rankGives(r+1)})`:`${prog.xp} Erfahrung · höchster Rang`} · ${medals()} ${medals()===1?'Medaille':'Medaillen'}${rankGold()?` · Startgold +${rankGold()}`:''}</small></div>`; }
 function awardHtml(a){ return a?`<p class="sub" style="margin-top:10px">+${a.gainX} Erfahrung</p>${a.news.map(n=>`<p class="news">${n}</p>`).join('')}${rankBar()}`:rankBar(); }
 const save = () => { try{ localStorage.setItem('td_prefs',JSON.stringify(prefs)); localStorage.setItem('td_bests',JSON.stringify(bests)); localStorage.setItem('td_wins',JSON.stringify(wins));
   localStorage.setItem('td_seen',JSON.stringify(seen)); localStorage.setItem('td_mute',muted?'1':'0'); }catch(e){} };

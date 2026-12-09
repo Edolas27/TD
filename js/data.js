@@ -119,14 +119,14 @@ const DIFFS = {
   mid:  { name:'Mittel', lives:20, gold:140, hp:1,    goal:35 },
   hard: { name:'Schwer', lives:12, gold:130, hp:1.2,  goal:50 },
 };
-const HEROES = {
-  cmd:   { name:'Kommandant',     cd:26, abil:'Luftschlag',  passive:'Türme in seiner Nähe schiessen schneller.', active:'Luftschlag auf ein Feld deiner Wahl.' },
-  eng:   { name:'Ingenieur',      cd:32, abil:'Übertakten',  passive:'Alles kostet 12 % weniger.',                active:'Türme in seiner Nähe feuern kurz doppelt so schnell.' },
-  ice:   { name:'Funker',         cd:36, abil:'Funkstörung', passive:'Gegner in seiner Nähe sind langsamer.',     active:'Legt alle Gegner auf dem Feld kurz lahm.' },
+const HEROES = {            // Reihenfolge = Freischalt-Reihenfolge: zuerst die einfachen, dann die mit mehr taktischem Spielraum
   hunt:  { name:'Kopfgeldjäger',  cd:18, abil:'Kopfschuss',  passive:'Mehr Gold für jeden Abschuss.',             active:'Schwerer Schuss auf den stärksten Gegner.' },
+  demo:  { name:'Sprengmeister',  cd:28, abil:'Minenfeld',   passive:'Greift selbst mit Flächenschaden an.',      active:'Legt Minen auf den Weg vor den vordersten Gegner.' },
+  cmd:   { name:'Kommandant',     cd:26, abil:'Luftschlag',  passive:'Türme in seiner Nähe schiessen schneller.', active:'Luftschlag auf ein Feld deiner Wahl.' },
+  ice:   { name:'Funker',         cd:36, abil:'Funkstörung', passive:'Gegner in seiner Nähe sind langsamer.',     active:'Legt alle Gegner auf dem Feld kurz lahm.' },
   smith: { name:'Waffenmeisterin',cd:34, abil:'Aufrüsten',   passive:'Türme in ihrer Nähe machen mehr Schaden.',  active:'Türme in ihrer Nähe machen kurz doppelten Schaden.' },
   scout: { name:'Späherin',       cd:30, abil:'Markieren',   passive:'Türme in ihrer Nähe sehen getarnte Gegner.',active:'Enttarnt und markiert alle Gegner: Sie nehmen 40 % mehr Schaden.' },
-  demo:  { name:'Sprengmeister',  cd:28, abil:'Minenfeld',   passive:'Greift selbst mit Flächenschaden an.',      active:'Legt Minen auf den Weg vor den vordersten Gegner.' },
+  eng:   { name:'Ingenieur',      cd:32, abil:'Übertakten',  passive:'Alles kostet 12 % weniger.',                active:'Türme in seiner Nähe feuern kurz doppelt so schnell.' },
   trade: { name:'Quartiermeister',cd:40, abil:'Nachschub',   passive:'Verkaufen gibt immer 100 % zurück.',        active:'Bringt sofort Gold. Je höher die Welle, desto mehr.' },
 };
 const HERO_KEYS = Object.keys(HEROES), HERO_AURA = 2.7, HERO_RANGE = 3;

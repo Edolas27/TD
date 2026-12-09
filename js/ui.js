@@ -192,7 +192,7 @@ function showMenu(){
   const maps=MAPS.filter(m=>m.mode===prefs.mode); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;
   const m=MAPS.find(x=>x.id===prefs.map); if(MAP!==m || towers.length || enemies.length || hero) { clearField(); loadMap(m); recomputePaths(); if(state.booted) fitCamera(); }
   const won = x => (wins[x.id]||[]).map(d=>DIFFS[d].name).join(', ');
-  if(!heroOpen(prefs.hero)) prefs.hero='cmd'; if(!mapOpen(m)) { prefs.map=maps.find(mapOpen).id; return showMenu(); }
+  if(prefs.unlockAll){ delete prefs.unlockAll; save(); } if(!heroOpen(prefs.hero)) prefs.hero='hunt'; if(!mapOpen(m)) { prefs.map=maps.find(mapOpen).id; return showMenu(); }
   const medal = x => `<span class="med">${Object.keys(DIFFS).map(d=>`<i title="${MEDAL[d][0]}: ${DIFFS[d].name}" style="${(wins[x.id]||[]).includes(d)?'background:'+MEDAL[d][1]:''}"></i>`).join('')}</span>`;
   const stars = k => { const l=mastery(k); return `<small><span class="stars">${'★'.repeat(l)}<span style="opacity:.25">${'★'.repeat(5-l)}</span></span> Meisterstufe ${l}${l>1?` · Fähigkeit lädt ${(l-1)*4} % schneller`:''}</small>`; };
   openCard(`<div class="mtitle"><h1>Tower Defense</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
@@ -210,14 +210,13 @@ function showMenu(){
   <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
   <h2>Held</h2>
   <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
-    :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
+    :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
   <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Held setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>
   <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
   <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
   ${fsOk||standalone?'':fullHint()}
-  <p class="sub" style="text-align:center;margin:12px 0 0;font-size:12px"><button class="a" id="mUnlock" style="height:28px;font-size:12px">${prefs.unlockAll?'Freischaltungen wieder verdienen':'Alles sofort freischalten'}</button></p>
   <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
   if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
@@ -267,7 +266,6 @@ card.addEventListener('click',e=>{
   if(id==='mUpd'){ location.replace(location.pathname+'?v='+Date.now()); return; }
   if(id==='mPlay') startMatch();
   if(id==='mTut') startTut();
-  if(id==='mUnlock'){ const sc=card.scrollTop; prefs.unlockAll=!prefs.unlockAll; save(); showMenu(); card.scrollTop=sc; }
   if(id==='pRestart'||id==='gAgain'){ if(NET.host) backToLobby(); else if(!NET.on) startMatch(); }
   if(id==='mMP') showMP();
   if(id==='mpHost') mpHost();
@@ -298,7 +296,7 @@ function clearField(){
   while(mines.length) dropMine(0); spawnQueue.length=0; undo.length=0;
   if(ghost){ scene.remove(ghost); disposeGroup(ghost,true); ghost=null; }
   for(const h of heroes) if(h.t.group){ scene.remove(h.t.group); disposeGroup(h.t.group); } heroes=[]; hero=me=null; uid=0;
-  Object.assign(state,{gold:DIFFS[state.diff].gold,lives:DIFFS[state.diff].lives,wave:0,time:0,pendingBonus:0,hadWave:false,autoTimer:0,sel:null,hover:null,build:null,fuse:null,aim:false,won:false});
+  Object.assign(state,{gold:DIFFS[state.diff].gold+(NET.on?0:rankGold()),lives:DIFFS[state.diff].lives,wave:0,time:0,pendingBonus:0,hadWave:false,autoTimer:0,sel:null,hover:null,build:null,fuse:null,aim:false,won:false});
   showSel(); warnPool.show([],()=>{}); ringGhost.visible=cellMark.visible=false;
 }
 /* cfg: {map, diff, heroes:[{id,auto}], me} – im Einzelspieler aus den eigenen Einstellungen */

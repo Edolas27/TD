@@ -13,7 +13,7 @@ MIX = [dict(type='gun', path=0, side=2, share=.25, **P(6, 5)), dict(type='mg', p
 async def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'matches'
     async with Game() as g:
-        pg = await g.page(width=640, height=360, prefs={'detail': 'low', 'dmgNum': False, 'shake': False, 'tut': 1, 'unlockAll': True})
+        pg = await g.page(width=640, height=360, prefs={'detail': 'low', 'dmgNum': False, 'shake': False, 'tut': 1})
         await pg.add_script_tag(path=str(ROOT/'tests/bot.js'))
         if mode == 'matches':
             maps = (sys.argv[2] if len(sys.argv) > 2 else 'schlange,hufeisen,zickzack,spirale,gabel,feld').split(',')

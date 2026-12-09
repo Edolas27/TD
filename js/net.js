@@ -65,18 +65,18 @@ const mpName = () => { const v=($('mpName')&&$('mpName').value.trim())||prefs.na
 function mpHost(tries){
   const name=mpName(), code=String(100000+Math.floor(Math.random()*900000));
   openCard(`<h1>Mehrspieler</h1><div class="sub">Raum wird erstellt …</div>`);
-  openHost(code,()=>{ Object.assign(NET,{on:true,host:true,client:false,pid:0,code}); players=[{pid:0,name,heroId:prefs.hero,auto:prefs.auto,gold:0,link:null}]; showLobby(); },
+  openHost(code,()=>{ Object.assign(NET,{on:true,host:true,client:false,pid:0,code}); players=[{pid:0,name,heroId:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,gold:0,link:null,rk:rankOf(prog.xp)}]; if(!mapOpen(MAPS.find(m=>m.id===prefs.map))){ const m0=MAPS.find(mapOpen); prefs.map=m0.id; prefs.mode=m0.mode; } showLobby(); },
     err=>{ if(err==='retry'&&(tries||0)<4) mpHost((tries||0)+1); else { netClose(); showMP(err==='retry'?'Kein freier Code gefunden, bitte nochmal versuchen.':err); } });
 }
 function mpJoin(){
   const name=mpName(), code=($('mpCode').value||'').replace(/\D/g,'');
   if(code.length!==6){ showMP('Der Code hat sechs Ziffern.'); return; }
   openCard(`<h1>Mehrspieler</h1><div class="sub">Verbinde mit Raum ${code.slice(0,3)} ${code.slice(3)} …</div>`);
-  openClient(code,l=>{ Object.assign(NET,{on:true,host:false,client:true,code,link:l}); netSend({t:'hello',name,hero:prefs.hero,auto:prefs.auto}); },
+  openClient(code,l=>{ Object.assign(NET,{on:true,host:false,client:true,code,link:l}); netSend({t:'hello',name,hero:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,rk:rankOf(prog.xp)}); },
     err=>{ netClose(); showMP(err); });
 }
 /* --- Lobby --- */
-const lobbyData = () => ({t:'lobby',code:NET.code,map:prefs.map,diff:prefs.diff,ps:players.map(p=>({name:p.name,hero:p.heroId}))});
+const lobbyData = () => ({t:'lobby',code:NET.code,map:prefs.map,diff:prefs.diff,ps:players.map(p=>({name:p.name,hero:p.heroId,rk:p.rk|0}))});
 function lobbySync(){ if(!NET.host) return; const d=lobbyData(); for(const p of players) if(p.link) p.link.send(Object.assign({you:p.pid},d)); NET.lobby=Object.assign({you:0},d); }
 function showLobby(){
   if(NET.host) lobbySync(); const L=NET.lobby; if(!L) return;
@@ -85,18 +85,18 @@ function showLobby(){
   const myHero=L.ps[L.you]?L.ps[L.you].hero:'cmd';
   openCard(`<h1>Lobby</h1><div class="sub">Gib diesen Code deinen Mitspielern:</div><div class="big" style="letter-spacing:4px">${L.code.slice(0,3)} ${L.code.slice(3)}</div>
   <h2>Spieler (${L.ps.length} von 4)</h2>
-  <div class="grid heroes">${L.ps.map((p,i)=>`<div class="opt ${i===L.you?'on':''}" style="cursor:default">${imgTag(heroThumb(p.hero),THEME.heroes[p.hero])}<span><b><i class="dot" style="display:inline-block;background:${hex(PCOL[i])};margin-right:6px"></i>${esc(p.name)}${i===0?' · Ersteller':''}</b><small>${HEROES[p.hero].name}</small></span></div>`).join('')}</div>
-  <h2>Dein Held</h2><div class="tabs">${HERO_KEYS.map(k=>`<button class="a ${k===myHero?'hot':''}" data-lh="${k}">${HEROES[k].name}</button>`).join('')}</div>
+  <div class="grid heroes">${L.ps.map((p,i)=>`<div class="opt ${i===L.you?'on':''}" style="cursor:default">${imgTag(heroThumb(p.hero),THEME.heroes[p.hero])}<span><b><i class="dot" style="display:inline-block;background:${hex(PCOL[i])};margin-right:6px"></i>${esc(p.name)}${i===0?' · Ersteller':''}</b><small>${rankBadge(p.rk|0,13)}${RANKS[p.rk|0]||RANKS[0]}</small><small>${HEROES[p.hero].name}</small></span></div>`).join('')}</div>
+  <h2>Dein Held</h2><div class="tabs">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="a ${k===myHero?'hot':''}" data-lh="${k}">${HEROES[k].name}</button>`:`<button class="a lockb" disabled title="Ab Rang ${RANKS[HERO_RANK[k]]}">${HEROES[k].name} · ab ${RANKS[HERO_RANK[k]]}</button>`).join('')}</div>
   <p class="sub" style="margin:0"><b style="color:var(--txt)">${HEROES[myHero].abil}:</b> ${HEROES[myHero].active} ${HEROES[myHero].passive}</p>
   <h2>Karte und Schwierigkeit</h2>
-  ${NET.host?`<div class="seg"><select class="inp" id="lbMap">${MAPS.map(x=>`<option value="${x.id}" ${x.id===L.map?'selected':''}>${x.mode==='maze'?'Labyrinth':'Strecke'}: ${x.name} (${x.level})</option>`).join('')}</select>
+  ${NET.host?`<div class="seg"><select class="inp" id="lbMap">${MAPS.map(x=>mapOpen(x)?`<option value="${x.id}" ${x.id===L.map?'selected':''}>${x.mode==='maze'?'Labyrinth':'Strecke'}: ${x.name} (${x.level})</option>`:`<option disabled>${x.name}: gesperrt, braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'}</option>`).join('')}</select>
     <select class="inp" id="lbDiff">${Object.keys(DIFFS).map(k=>`<option value="${k}" ${k===L.diff?'selected':''}>${DIFFS[k].name} · Ziel: Welle ${DIFFS[k].goal}</option>`).join('')}</select></div>`
    :`<p class="sub" style="margin:0">${m.mode==='maze'?'Labyrinth':'Strecke'}: ${m.name} · ${DIFFS[L.diff].name}. Der Ersteller wählt Karte und Schwierigkeit und startet das Match.</p>`}
   ${NET.host?`<button class="go" id="lbStart">Match starten</button>`:`<p class="sub" style="margin:14px 0 0">Warte auf den Start …</p>`}
   <button class="go sec" id="lbLeave">Raum verlassen</button>`,true);
 }
 card.addEventListener('change',e=>{ if(!NET.host) return; if(e.target.id==='lbMap'){ prefs.map=e.target.value; prefs.mode=MAPS.find(m=>m.id===prefs.map).mode; } if(e.target.id==='lbDiff') prefs.diff=e.target.value; save(); showLobby(); });
-function lobbyHero(k){ prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; showLobby(); } else { netSend({t:'hero',hero:k}); } }
+function lobbyHero(k){ if(!heroOpen(k)) return; prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; showLobby(); } else { netSend({t:'hero',hero:k}); } }
 function lobbyStart(){
   const cfg={map:prefs.map,diff:prefs.diff,heroes:players.map(p=>({id:p.heroId,auto:p.auto}))};
   for(const p of players) if(p.link) p.link.send({t:'start',cfg:Object.assign({me:p.pid},cfg),names:players.map(q=>q.name)});
@@ -112,7 +112,7 @@ function hostMsg(l,m){
       if(!p){ l.send({t:'kick',msg:'Das Match läuft bereits.'}); return; }
       if(p.link&&p.link!==l){ const old=p.link; p.link=null; try{ old.close(); }catch(e){} } p.link=l; l.pid=p.pid; l.send({t:'start',cfg:{map:MAP.id,diff:state.diff,heroes:players.map(q=>({id:q.heroId,auto:q.auto})),me:p.pid},names:players.map(q=>q.name)}); toast(`${name} ist wieder da`); return; }
     if(players.length>=4){ l.send({t:'kick',msg:'Der Raum ist voll.'}); return; }
-    const p={pid:players.length,name,heroId:hid,auto:!!m.auto,gold:0,link:l}; players.push(p); l.pid=p.pid; showLobby(); return;
+    const p={pid:players.length,name,heroId:hid,auto:!!m.auto,gold:0,link:l,rk:Math.max(0,Math.min(RANKS.length-1,m.rk|0))}; players.push(p); l.pid=p.pid; showLobby(); return;
   }
   const P=players.find(p=>p.link===l); if(!P) return;
   if(m.t==='hero' && state.menu && HEROES[m.hero]){ P.heroId=m.hero; showLobby(); }

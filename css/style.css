@@ -190,7 +190,7 @@ select.inp{appearance:auto}
 .plb.off{opacity:.45} .plb.net{cursor:default;font-size:11.5px;font-weight:700} .plb.net i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 /* ---------- Fortschritt ---------- */
 .rank{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#ffffff0d}
-.rank b{font-size:15px;color:#ffd23f} .rank small{grid-column:1/-1;color:var(--mut);font-size:12px}
+.rank b{font-size:15px;color:#ffd23f;display:flex;align-items:center;gap:6px} .rb{vertical-align:-3px;margin-right:4px;flex:none;overflow:visible} .rb2{filter:drop-shadow(0 1px 0 #0008)} .rb3{filter:drop-shadow(0 0 3px #ffd23faa) drop-shadow(0 1px 0 #0008)} .lockb{opacity:.45} .rank small{grid-column:1/-1;color:var(--mut);font-size:12px}
 .xpb{height:10px;border-radius:5px;background:#0006;overflow:hidden;box-shadow:inset 0 1px 2px #000a} .xpb i{display:block;height:100%;background:linear-gradient(#ffe07a,#ffb72e);border-radius:5px}
 .med{display:inline-flex;gap:4px;vertical-align:middle;margin-left:4px} .med i{width:11px;height:11px;border-radius:50%;background:#ffffff1c;box-shadow:inset 0 -2px 0 #0005}
 .opt.lock{opacity:.55} .opt.lock img,.opt.lock .ic{filter:grayscale(1)}
