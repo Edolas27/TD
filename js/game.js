@@ -148,7 +148,31 @@ function drawFlow(clock){
       v4.lerpVectors(a,b,s-k); v4.y=.025; q4.setFromAxisAngle(UP,Math.atan2(b.x-a.x,b.z-a.z)); m4.compose(v4,q4,one); flow.setMatrixAt(n++,m4); } }
   flow.count=n; flow.instanceMatrix.needsUpdate=true;
 }
+/* ---------- Freies Platzieren (Modus «Strecke») ----------
+   Im Labyrinth rasten Türme auf Feldern ein, weil die Gegner ihren Weg über Felder suchen. Auf festen Strecken stehen Türme
+   frei: c und r sind dann Kommazahlen, das Feld-Raster grid[] bleibt leer und «besetzt» heisst «zu nah an etwas». */
+const FREE = () => !!MAP && MAP.mode==='track';
+const isCell = (c,r) => Number.isInteger(c) && Number.isInteger(r);
+const gset = (c,r,v) => { if(!FREE() && isCell(c,r)) grid[idx(c,r)]=v; };
+const gget = (c,r) => (!FREE() && isCell(c,r) && inside(c,r)) ? grid[idx(c,r)] : null;
+const bonusAt = (c,r) => { const a=Math.round(c), b=Math.round(r); return inside(a,b) ? bonus[idx(a,b)] : undefined; };
+const TOWER_GAP = .9, ROAD_GAP = .84, ROCK_GAP = .8;
+function unitNear(x,z,rad,skip){                    // nächster Turm, Fusions-Sockel oder Spezialist im Umkreis
+  let best=null, bd=rad; const chk=(o,c,r)=>{ if(o===skip) return; const p=cellPos(c,r), d=Math.hypot(p.x-x,p.z-z); if(d<bd){ bd=d; best=o; } };
+  for(const t of towers) for(const m of t.members||[t]) chk(t,m.c,m.r);
+  for(const h of heroes) if(h.placed) chk(h.t,h.t.c,h.t.r);
+  return best;
+}
 function placeCheck(c,r){
+  if(FREE()){
+    if(!(c>=0 && r>=0 && c<=COLS-1 && r<=ROWS-1)) return 'Ausserhalb';
+    const c0=Math.round(c), r0=Math.round(r);
+    for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const a=c0+dc, b=r0+dr; if(!inside(a,b)) continue; const i=idx(a,b), ex=Math.abs(a-c), ez=Math.abs(b-r);
+      if(rock[i] && ex<ROCK_GAP && ez<ROCK_GAP) return 'Hier ist kein Platz';
+      if(walk[i] && ex<ROAD_GAP && ez<ROAD_GAP) return 'Zu nah an der Strecke'; }
+    const p=cellPos(c,r); if(unitNear(p.x,p.z,TOWER_GAP,state.build==='hero'&&hero?hero.t:null)) return 'Zu nah an einem anderen Turm';
+    return null;
+  }
   if(!inside(c,r)) return 'Ausserhalb';
   const i=idx(c,r);
   if(rock[i]) return 'Hier liegt ein Felsen';
@@ -182,7 +206,7 @@ function towerName(t){
   const m=t.members[0], p=mMain(m); return p>=0 ? PATHS[t.type][p].names[m.lv[p]-1] : TOWERS[t.type].name;
 }
 function calcStats(t){
-  const s = fuseStats(t.type,t.members), b = bonus[idx(t.c,t.r)];
+  const s = fuseStats(t.type,t.members), b = bonusAt(t.c,t.r);
   if(b==='dmg') s.dmg*=1.25; if(b==='range') s.range*=1.2; s.frosty = t.type==='frost'; return s;
 }
 /* Werte aller Türme neu rechnen (nötig wegen «Nachbartürme stärker») */
@@ -209,7 +233,7 @@ function buildTowerMesh(t){
 }
 function newTower(type,c,r,member){
   const p=cellPos(c,r), t={id:++uid,owner:state.acting||0,type,c,r,x:p.x,z:p.z,members:[member],mode:'first',cd:0,yaw:0,buffed:0};
-  buildTowerMesh(t); grid[idx(c,r)]=t; towers.push(t); return t;
+  buildTowerMesh(t); gset(c,r,t); towers.push(t); return t;
 }
 /* gibt null zurück wenn gebaut, sonst den Grund */
 function place(c,r){
@@ -220,8 +244,8 @@ function place(c,r){
     netSend({t:'cmd',a:'place',k:state.build,c,r}); sfx('build'); buzz(12); if(state.build==='hero') setBuild(null); return null; }
   if(state.build==='hero'){
     const ht=hero.t, p=cellPos(c,r);
-    if(hero.placed) grid[idx(ht.c,ht.r)]=null;
-    Object.assign(ht,{c,r,x:p.x,z:p.z}); grid[idx(c,r)]=ht; hero.placed=true; buildTowerMesh(ht);
+    if(hero.placed) gset(ht.c,ht.r,null);
+    Object.assign(ht,{c,r,x:p.x,z:p.z}); gset(c,r,ht); hero.placed=true; buildTowerMesh(ht);
     sfx('build'); buzz(12); column(p,THEME.heroes[hero.id]); if(!state.acting) setBuild(null); recomputePaths(); updateUI(); return null;
   }
   const def=TOWERS[state.build], cost=price(def.cost);
@@ -254,7 +278,7 @@ function upgrade(t,path){
 }
 const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*.7):spentOf(t);
 function removeTower(t){
-  scene.remove(t.group); disposeGroup(t.group); grid[idx(t.c,t.r)]=null; const i=towers.indexOf(t); if(i>=0) towers.splice(i,1);
+  scene.remove(t.group); disposeGroup(t.group); gset(t.c,t.r,null); const i=towers.indexOf(t); if(i>=0) towers.splice(i,1);
   for(const m of t.members.slice(1)) dropBase(m);
   for(let i=mines.length-1;i>=0;i--) if(mines[i].owner===t) dropMine(i);
   if(state.sel===t) state.sel=null; if(state.fuse===t) state.fuse=null;
@@ -272,16 +296,16 @@ const hasPaths = t => !!t.members && !!FUSION[t.type] && t.members.every(m=>m.lv
 const canFuse = (a,b) => a!==b && a.type===b.type && hasPaths(a) && hasPaths(b) && !(mainMask(a)&mainMask(b)) && a.members.length+b.members.length<=FUSE_MAX;
 function addBase(owner,m){
   const g=BUILD.base(THEME.pathColors[mMain(m)]), p=cellPos(m.c,m.r); g.position.copy(p); scene.add(g);
-  m.base=g; grid[idx(m.c,m.r)]={type:'base',owner,c:m.c,r:m.r,x:p.x,z:p.z};
+  m.base=g; gset(m.c,m.r,{type:'base',owner,c:m.c,r:m.r,x:p.x,z:p.z});
 }
-function dropBase(m){ if(m.base){ scene.remove(m.base); disposeGroup(m.base); m.base=null; } grid[idx(m.c,m.r)]=null; }
+function dropBase(m){ if(m.base){ scene.remove(m.base); disposeGroup(m.base); m.base=null; } gset(m.c,m.r,null); }
 function fuse(a,b){
   if(!canFuse(a,b)) return false;
   if(state.gold<FUSE_COST){ toast(`Die Fusion kostet ${FUSE_COST} Gold`); return false; }
   if(NET.client){ netSend({t:'cmd',a:'fuse',id:a.id,id2:b.id}); return true; }
   state.gold-=FUSE_COST;
   scene.remove(b.group); disposeGroup(b.group); towers.splice(towers.indexOf(b),1);
-  for(const m of b.members){ if(m.base) grid[idx(m.c,m.r)].owner=a; else addBase(a,m); a.members.push(m); }
+  for(const m of b.members){ if(m.base){ const o=gget(m.c,m.r); if(o) o.owner=a; } else addBase(a,m); a.members.push(m); }
   buildTowerMesh(a);
   const pa=new THREE.Vector3(a.x,.6,a.z); beam(new THREE.Vector3(b.x,.6,b.z),pa,THEME.select,.08,.45);
   column(pa,THEME.select,1.6); pulse(pa,THEME.select,2.2); burst(new THREE.Vector3(a.x,a.topY,a.z),THEME.select,24); sfx('fuse');

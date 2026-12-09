@@ -97,7 +97,7 @@ function setInfo(){
   if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
   else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
-  else if(b){ const d=TOWERS[b], hv=state.hover, bn=hv?bonus[idx(hv.c,hv.r)]:null;
+  else if(b){ const d=TOWERS[b], hv=state.hover, bn=hv?bonusAt(hv.c,hv.r):null;
     h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?' Feld antippen, nochmals tippen zum Bauen.':''}</div>${state.touch&&hv&&!d.wall?'<button class="a hot" data-act="build">Bauen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
   else {
     const n=state.wave+1, bw=nextBreakerWave(); let w='';
@@ -124,7 +124,7 @@ function setSel(restore){
     if(NET.on && (t.owner||0)!==NET.pid) h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>Gehört ${esc((players[t.owner||0]||{}).name||'einem Mitspieler')}. Nur der Besitzer kann ausbauen oder verkaufen.</small></div>${X}</div>`;
     else if(d.wall) h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>Blockiert den Weg. Keine Upgrades.</small></div>${X}</div><div class="pa">${sellB}</div>`;
     else {
-      const s=t.stats, fused=t.members.length>1, bn=bonus[idx(t.c,t.r)], PC=THEME.pathColors;
+      const s=t.stats, fused=t.members.length>1, bn=bonusAt(t.c,t.r), PC=THEME.pathColors;
       const sub = !s.dmg ? `${d.support?`Umkreis ${f1(s.range)} · Türme darin sehen Getarnte${s.buff?` · +${pct(s.buff)} % Schaden`:''}${s.supRange?` · +${pct(s.supRange)} % Reichweite`:''}`:''}${d.support&&s.income?' · ':''}${s.income?`${s.income} Gold pro Welle`:''}${s.interest?` · ${pct(s.interest)} % Zinsen (max. ${s.icap})`:''}`
         : d.mine ? `Minen: Schaden ${f1(s.dmg)} · Fläche ${f1(s.splash)} · alle ${f1(s.rate)} s · höchstens ${s.cap} · Umkreis ${f1(s.range)}`
         : `Schaden ${f1(s.dmg)} · ${f1(1/s.rate)}/s · Reichweite ${s.range>15?'ganze Karte':f1(s.range)}<br>${s.air?'Boden + Luft':'nur Boden'}${s.see?' · sieht Getarnte':''}${s.ap||s.splash?' · knackt Panzer':''}${t.buffed?' · verstärkt':''}${bn?' · Bonusfeld':''}`;
@@ -178,14 +178,13 @@ function openCard(html,wide){ if(state.booted) setTimeout(layout,0); card.classN
 const mapThumbs={};
 function mapThumb(m){
   if(mapThumbs[m.id]) return mapThumbs[m.id];
-  const S=12, cv=document.createElement('canvas'); cv.width=COLS*S; cv.height=ROWS*S; const x=cv.getContext('2d');
-  const w=new Uint8Array(N); if(m.ways) for(const way of m.ways) for(let k=0;k<way.length-1;k++){ let [c,r]=way[k]; const [c2,r2]=way[k+1]; for(;;){ w[idx(c,r)]=1; if(c===c2&&r===r2) break; c+=Math.sign(c2-c); r+=Math.sign(r2-r); } }
-  const cell=(c,r,col)=>{ x.fillStyle=col; x.fillRect(c*S+1,r*S+1,S-1,S-1); };
-  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) cell(c,r,w[idx(c,r)]?hex(THEME.road):(c+r)%2?hex(THEME.tileA):hex(THEME.tileB));
-  for(const [c,r] of m.rocks||[]) cell(c,r,'#20262f');
-  for(const [c,r,k] of m.bonus||[]) cell(c,r,hex(k==='dmg'?THEME.bonusDmg:THEME.bonusRange));
+  const S=12, cv=document.createElement('canvas'); cv.width=COLS*S; cv.height=ROWS*S; const x=cv.getContext('2d'), T=themeOf(m), px=v=>(v+.5)*S, dot=(c,r,rad,col)=>{ x.fillStyle=col; x.beginPath(); x.arc(px(c),px(r),rad*S,0,7); x.fill(); };
+  x.fillStyle=T.g[0]; x.fillRect(0,0,cv.width,cv.height); x.fillStyle=T.g[1]; for(let i=0;i<40;i++) x.fillRect((i*37%COLS)*S+(i%5),(i*53%ROWS)*S+(i%7),S*.8,S*.5);      // gemalter Boden wie im Spiel, ohne Felder
+  if(m.ways){ x.lineJoin=x.lineCap='round'; for(const [w,col] of [[1,T.edge],[.8,T.road]]){ x.strokeStyle=col; x.lineWidth=w*S; for(const way of m.ways){ x.beginPath(); way.forEach((q,k)=>k?x.lineTo(px(q[0]),px(q[1])):x.moveTo(px(q[0]),px(q[1]))); x.stroke(); } } }
+  for(const [c,r] of m.rocks||[]) dot(c,r,.5,T.obs==='water'?'#3f86a6':T.obs==='tree'?'#24401f':T.obs==='ice'?'#a8cfe6':T.obs==='mesa'?'#9a6e3c':T.obs==='ruin'?'#3c3c38':'#5a5d58');
+  for(const [c,r,k] of m.bonus||[]) dot(c,r,.34,hex(k==='dmg'?THEME.bonusDmg:THEME.bonusRange));
   const sp=m.spawns||m.ways.map(q=>q[0]), g=m.goal||m.ways[0][m.ways[0].length-1];
-  for(const [c,r] of sp) cell(c,r,hex(THEME.spawn)); cell(g[0],g[1],hex(THEME.goal));
+  for(const [c,r] of sp) dot(c,r,.42,hex(THEME.spawn)); dot(g[0],g[1],.42,hex(THEME.goal));
   return mapThumbs[m.id]=cv.toDataURL();
 }
 function showMenu(){

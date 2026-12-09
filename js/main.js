@@ -29,6 +29,7 @@ function loop(now){
   if(state.menu) heroSpin(dt);
   if(state.menu){ const a=clock*.12, R=state.fitDist*.8; camera.position.set(camTarget.x+Math.sin(a)*R*.75,R*.6,Math.cos(a)*R*.75); camera.lookAt(camTarget); }
   for(const r of portalRings) r.rotation.x+=dt*1.5;
+  terrainTick(clock);
   drawFlow(clock);
   for(const a of spawnArrows){ const u=a.userData, w=Math.sin(clock*4)*.18; a.position.x=u.bx+u.ix*w; a.position.z=u.bz+u.iz*w; }
   const k=.5+.5*Math.sin(clock*6);

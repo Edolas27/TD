@@ -59,14 +59,19 @@ addEventListener('resize',fitCamera); const fitRO=new ResizeObserver(fitCamera);
    ===================================================================== */
 const ray=new THREE.Raycaster(), ground=new THREE.Plane(UP,0), hitP=new THREE.Vector3();
 function pointAt(x,y){ ray.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1),camera); return ray.ray.intersectPlane(ground,hitP)?hitP.clone():null; }
-function cellAt(x,y){ const p=pointAt(x,y); if(!p) return null; const c=Math.round(p.x+(COLS-1)/2), r=Math.round(p.z+(ROWS-1)/2); return inside(c,r)?{c,r}:null; }
+function cellAt(x,y){ const p=pointAt(x,y); if(!p) return null; let c=p.x+(COLS-1)/2, r=p.z+(ROWS-1)/2;
+  if(FREE()){ if(!(c>-.5 && r>-.5 && c<COLS-.5 && r<ROWS-.5)) return null;                       // freies Platzieren: Position auf 5 cm genau, am Rand eingefangen
+    return {c:Math.min(COLS-1,Math.max(0,Math.round(c*20)/20)), r:Math.min(ROWS-1,Math.max(0,Math.round(r*20)/20))}; }
+  c=Math.round(c); r=Math.round(r); return inside(c,r)?{c,r}:null; }
+const nearCell = (a,b) => !!a && !!b && (FREE() ? Math.hypot(a.c-b.c,a.r-b.r)<.5 : same(a,b));
 function lineCells(a,b){      // Felder zwischen zwei Zellen, ohne diagonale Lücken
+  if(!isCell(a.c,a.r) || !isCell(b.c,b.r)) return [b];
   const out=[]; let c=a.c, r=a.r;
   while(c!==b.c||r!==b.r){ const dc=b.c-c, dr=b.r-r; if(Math.abs(dc)>=Math.abs(dr)) c+=Math.sign(dc); else r+=Math.sign(dr); out.push({c,r}); }
   return out;
 }
-const occAt = cell => { const o=cell&&grid[idx(cell.c,cell.r)]; return o&&o.type==='base'?o.owner:o; };
-function razeAt(cell){ const o=cell&&grid[idx(cell.c,cell.r)]; if(o&&o.type==='wall'){ sell(o,true); return true; } return false; }
+const occAt = cell => { if(!cell) return null; if(FREE()){ const p=cellPos(cell.c,cell.r); return unitNear(p.x,p.z,.55); } const o=grid[idx(cell.c,cell.r)]; return o&&o.type==='base'?o.owner:o; };
+function razeAt(cell){ const o=cell&&gget(cell.c,cell.r); if(o&&o.type==='wall'){ sell(o,true); return true; } return false; }
 let ghost=null;
 function setBuild(key){
   state.build = (!key||state.build===key)?null:key; state.sel=null; state.fuse=null; state.aim=false; showSel(); if(state.touch) state.hover=null;
@@ -78,12 +83,13 @@ function setBuild(key){
 }
 function updateGhost(){
   const h=state.hover, b=state.build, show=!!(b && h);
+  gridDots(b && b!=='raze');
   if(ghost) ghost.visible=show; cellMark.visible=show;
-  const rng = b==='hero' ? (['cmd','ice','smith','scout'].includes(hero.id)?HERO_AURA:HERO_RANGE) : b&&TOWERS[b]&&!TOWERS[b].wall ? (TOWERS[b].range||0)*(bonus[h?idx(h.c,h.r):-1]==='range'?1.2:1) : 0;
+  const rng = b==='hero' ? (['cmd','ice','smith','scout'].includes(hero.id)?HERO_AURA:HERO_RANGE) : b&&TOWERS[b]&&!TOWERS[b].wall ? (TOWERS[b].range||0)*((h&&bonusAt(h.c,h.r))==='range'?1.2:1) : 0;
   ringGhost.visible=show && rng>0 && rng<15;
   if(!show) return;
   const p=cellPos(h.c,h.r); let ok;
-  if(b==='raze'){ const o=grid[idx(h.c,h.r)]; ok=!(o&&o.type==='wall'); }
+  if(b==='raze'){ const o=gget(h.c,h.r); ok=!(o&&o.type==='wall'); }
   else ok=!placeCheck(h.c,h.r) && (b==='hero' || state.gold>=price(TOWERS[b].cost));
   const col=ok?THEME.ok:THEME.bad;
   if(ghost) ghost.position.copy(p); cellMark.position.set(p.x,.015,p.z); cellMark.material.color.setHex(col);
@@ -193,7 +199,7 @@ canvas.addEventListener('pointerup',e=>{
   if(b==='raze'){ if(!cell) setBuild(null); else if(razeAt(cell)) sfx('sell'); return; }
   if(b){
     if(!cell){ setBuild(null); return; }
-    if(e.pointerType==='mouse' || same(state.hover,cell)) tryPlace(cell.c,cell.r);
+    if(e.pointerType==='mouse') tryPlace(cell.c,cell.r); else if(nearCell(state.hover,cell)) tryPlace(state.hover.c,state.hover.r);      // Touch: zweiter Tipp bestätigt die Vorschau
     else { state.hover=cell; updateGhost(); updateUI(); }
     return;
   }

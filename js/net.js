@@ -125,7 +125,7 @@ function hostGone(l){
 }
 function hostCmd(pid,m){
   const P=players[pid], T=id=>towers.find(t=>t.id===id), own=t=>t&&t.owner===pid;
-  if(m.a==='place'){ if(m.k==='hero'||(TOWERS[m.k]&&(MAP.mode==='maze'||m.k!=='wall'))) asPlayer(pid,()=>{ state.build=m.k; if(m.k==='hero'&&hero.placed&&waveRunning()) return; place(m.c|0,m.r|0); }); }
+  if(m.a==='place'){ if(m.k==='hero'||(TOWERS[m.k]&&(MAP.mode==='maze'||m.k!=='wall'))) asPlayer(pid,()=>{ state.build=m.k; if(m.k==='hero'&&hero.placed&&waveRunning()) return; const fin=v=>Number.isFinite(+v)?+v:0; place(FREE()?fin(m.c):m.c|0, FREE()?fin(m.r):m.r|0); }); }
   if(m.a==='up'){ const t=T(m.id); if(own(t)) asPlayer(pid,()=>upgrade(t,m.p|0)); }
   if(m.a==='sell'){ const t=T(m.id); if(own(t)) asPlayer(pid,()=>sell(t,true)); }
   if(m.a==='fuse'){ const a=T(m.id), b=T(m.id2); if(own(a)&&own(b)) asPlayer(pid,()=>fuse(a,b)); }
@@ -216,12 +216,12 @@ function applySnap(S){
     if(t && t.sig===sig) continue;
     const yaw=t?t.yaw:0; if(t){ if(t.mode!==a[5] && t.sig.replace('"'+t.mode+'"','')===sig.replace('"'+a[5]+'"','')){ t.mode=a[5]; t.sig=sig; continue; } removeTower(t); }
     const p=cellPos(a[2],a[3]); t={id,type:a[1],c:a[2],r:a[3],x:p.x,z:p.z,owner:a[4],mode:a[5],cd:0,yaw,buffed:0,sig,members:a[6].map(m=>({lv:m[0].split('').map(Number),c:m[1],r:m[2],spent:m[3]}))};
-    buildTowerMesh(t); grid[idx(t.c,t.r)]=t; towers.push(t); for(const m of t.members.slice(1)) addBase(t,m); netIdx.T[id]=t; changed=true; }
+    buildTowerMesh(t); gset(t.c,t.r,t); towers.push(t); for(const m of t.members.slice(1)) addBase(t,m); netIdx.T[id]=t; changed=true; }
   for(const id in netIdx.T) if(!seenT[id]){ removeTower(netIdx.T[id]); delete netIdx.T[id]; changed=true; }
   /* Spezialisten */
   S.H.forEach((a,i)=>{ const h=heroes[i]; if(!h) return; h.cd=a[4]; if(h!==me) h.auto=!!a[5]; h.yawT=a[6];
-    if(a[1] && (!h.placed || h.t.c!==a[2] || h.t.r!==a[3])){ if(h.placed && grid[idx(h.t.c,h.t.r)]===h.t) grid[idx(h.t.c,h.t.r)]=null;
-      const p=cellPos(a[2],a[3]); Object.assign(h.t,{c:a[2],r:a[3],x:p.x,z:p.z}); grid[idx(a[2],a[3])]=h.t; h.placed=true; buildTowerMesh(h.t); changed=true; } });
+    if(a[1] && (!h.placed || h.t.c!==a[2] || h.t.r!==a[3])){ if(h.placed && gget(h.t.c,h.t.r)===h.t) gset(h.t.c,h.t.r,null);
+      const p=cellPos(a[2],a[3]); Object.assign(h.t,{c:a[2],r:a[3],x:p.x,z:p.z}); gset(a[2],a[3],h.t); h.placed=true; buildTowerMesh(h.t); changed=true; } });
   if(changed){ recomputePaths(); if(selId) state.sel=netIdx.T[selId]||(state.sel&&state.sel.type==='hero'?state.sel:null); if(fuseId) state.fuse=netIdx.T[fuseId]||null; showSel(); updateGhost(); }
   /* Gegner */
   const seenE={};
