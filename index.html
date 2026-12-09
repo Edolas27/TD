@@ -2812,7 +2812,7 @@ setInterval(()=>{                                    // Mitspieler: Ping messen 
 },1500);
 function clientMsg(m){
   NET.last=performance.now(); if(NET.lost){ NET.lost=0; NET.first=false; netBanner(''); }
-  if(m.t==='pong'){ NET.rtt=Math.round(performance.now()-m.ts); plistKey=''; return; }
+  if(m.t==='pong'){ NET.rtt=Math.round(performance.now()-m.ts); drawPlayers(); return; }
   if(m.t==='handover'){ hostLost(m.to===NET.pid?-1:9000); return; }
   if(m.t==='kick'){ const msg=m.msg; netClose(); showMP(msg); return; }
   if(m.t==='lobby'){ NET.pid=m.you; NET.lobby=m; players=m.ps.map((p,i)=>({pid:i,name:p.name,heroId:p.hero,gold:0})); showLobby(); return; }
@@ -2879,10 +2879,11 @@ function drawPlayers(){
   const el=$('plist'); if(!NET.on || !state.started){ el.hidden=true; plistKey=''; return; }
   if(NET.host) players[0].gold=state.gold;
   const off=p=>NET.host?!!(p.pid&&!p.link):!!p.off, q=NET.client?(NET.lost?3:NET.rtt<0?0:NET.rtt<140?0:NET.rtt<350?1:2):0;
-  const k=players.map(p=>p.name+p.gold+(off(p)?0:1)).join('|')+'|'+q+'|'+(NET.client?Math.round(NET.rtt/20):''); if(k===plistKey) return; plistKey=k; el.hidden=false;
+  const chip=()=>`<i style="background:${['#7ddc5a','#ffd23f','#ff6b5a','#ff6b5a'][q]}"></i>${NET.lost?'getrennt':NET.rtt<0?'…':NET.rtt+' ms'}`;
+  const k=players.map(p=>p.name+p.gold+(off(p)?0:1)).join('|'); if(k===plistKey){ const c=$('netchip'); if(c){ const h=chip(); if(c.dataset.h!==h){ c.dataset.h=h; c.innerHTML=h; } } return; } plistKey=k; el.hidden=false;
   el.innerHTML=players.map(p=>`<button class="plb ${p.pid===NET.pid?'me':''} ${off(p)?'off':''}" data-pl="${p.pid}" title="${off(p)?'Verbindung getrennt':p.pid===NET.pid?'Das bist du':'Antippen: 25 Gold schicken'}"><i class="dot" style="background:${hex(PCOL[p.pid])}"></i><span class="nm">${esc(p.name)}</span> <b>${p.gold}</b></button>`).join('')
     +`<button class="plb" data-ping="1" title="Markierung setzen (Taste G)">Ping</button>`
-    +(NET.client?`<span class="plb net nm" title="Verbindung zum Ersteller"><i style="background:${['#7ddc5a','#ffd23f','#ff6b5a','#ff6b5a'][q]}"></i>${NET.lost?'getrennt':NET.rtt<0?'…':NET.rtt+' ms'}</span>`:'');
+    +(NET.client?`<span class="plb net nm" id="netchip" title="Verbindung zum Ersteller">${chip()}</span>`:'');
 }
 function giveGold(to){ if(to===NET.pid) return; const g=Math.min(25,state.gold); if(g<=0){ toast('Kein Gold zum Verschicken'); return; }
   if(NET.client) netSend({t:'cmd',a:'give',to,g}); else { state.gold-=g; players[to].gold+=g; emit({k:'toast',m:`${players[0].name} schickt ${players[to].name} ${g} Gold`}); toast(`${g} Gold an ${players[to].name} geschickt`); updateUI(); } }
