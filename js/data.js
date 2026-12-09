@@ -65,7 +65,7 @@ const PATHS = {
     PD('Grosskaliber',['Dickes Rohr','Grosskaliber','Erdbeben','Kraterschlag','Meteor'],        {dmg:[1.6,2.4,3.6,5.5,9], splash:[.3,.5,.7,1,1.4], stun:[0,.15,.18,.22,.3], big:[0,0,2,2,2.5], knock:[0,0,0,.5,.5], burn:[0,0,0,0,20]}),
     PD('Schnelllader',['Schnelllader','Doppelrohr','Trommelfeuer','Sperrfeuer','Stahlregen'],   {rate:[.7,.54,.42,.32,.23], knock:[0,.3,.3,.4,.4], crit:[0,0,.15,.2,.25], multi:[0,0,0,2,2], ramp:[0,0,0,0,1]}),
     PD('Streubombe',  ['Splitter','Streubombe','Clusterbombe','Bombenteppich','Flächenbrand'],  {cluster:[3,5,7,9,12], dmg:[1,1.15,1.4,1.8,2.4], shred:[0,1,1,1,1], burn:[0,0,6,9,14], pois:[0,0,0,10,16], slow:[0,0,0,0,.3], dur:[0,0,0,0,1.5]}),
-    PD('Flak',        ['Flak','Luftabwehr','Himmelswacht','Sturmflak','Sternenfeuer'],          {air:1, range:[.6,1.1,1.6,2.1,2.8], dmg:[1.2,1.6,2.3,3.3,5], see:[0,1,1,1,1], mark:[0,0,.2,.25,.3], multi:[0,0,0,2,2], exec:[0,0,0,0,.12]}),
+    PD('Luftabwehr',  ['Fliegerabwehr','Luftabwehr','Himmelswacht','Luftsperre','Sternenfeuer'],          {air:1, range:[.6,1.1,1.6,2.1,2.8], dmg:[1.2,1.6,2.3,3.3,5], see:[0,1,1,1,1], mark:[0,0,.2,.25,.3], multi:[0,0,0,2,2], exec:[0,0,0,0,.12]}),
   ],
   frost: [
     PD('Dauerstörung',['Rauschen','Dauerstörung','Funkloch','Totzone','Blackout'],            {slow:[.1,.16,.22,.28,.34], dur:[.5,1,1.5,2,3], mark:[0,.15,.2,.25,.3], aura:[0,0,1,1,1], shred:[0,0,0,1,1], stun:[0,0,0,0,.3]}),

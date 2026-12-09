@@ -549,7 +549,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 29', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 30', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -690,7 +690,7 @@ const PATHS = {
     PD('Grosskaliber',['Dickes Rohr','Grosskaliber','Erdbeben','Kraterschlag','Meteor'],        {dmg:[1.6,2.4,3.6,5.5,9], splash:[.3,.5,.7,1,1.4], stun:[0,.15,.18,.22,.3], big:[0,0,2,2,2.5], knock:[0,0,0,.5,.5], burn:[0,0,0,0,20]}),
     PD('Schnelllader',['Schnelllader','Doppelrohr','Trommelfeuer','Sperrfeuer','Stahlregen'],   {rate:[.7,.54,.42,.32,.23], knock:[0,.3,.3,.4,.4], crit:[0,0,.15,.2,.25], multi:[0,0,0,2,2], ramp:[0,0,0,0,1]}),
     PD('Streubombe',  ['Splitter','Streubombe','Clusterbombe','Bombenteppich','Flächenbrand'],  {cluster:[3,5,7,9,12], dmg:[1,1.15,1.4,1.8,2.4], shred:[0,1,1,1,1], burn:[0,0,6,9,14], pois:[0,0,0,10,16], slow:[0,0,0,0,.3], dur:[0,0,0,0,1.5]}),
-    PD('Flak',        ['Flak','Luftabwehr','Himmelswacht','Sturmflak','Sternenfeuer'],          {air:1, range:[.6,1.1,1.6,2.1,2.8], dmg:[1.2,1.6,2.3,3.3,5], see:[0,1,1,1,1], mark:[0,0,.2,.25,.3], multi:[0,0,0,2,2], exec:[0,0,0,0,.12]}),
+    PD('Luftabwehr',  ['Fliegerabwehr','Luftabwehr','Himmelswacht','Luftsperre','Sternenfeuer'],          {air:1, range:[.6,1.1,1.6,2.1,2.8], dmg:[1.2,1.6,2.3,3.3,5], see:[0,1,1,1,1], mark:[0,0,.2,.25,.3], multi:[0,0,0,2,2], exec:[0,0,0,0,.12]}),
   ],
   frost: [
     PD('Dauerstörung',['Rauschen','Dauerstörung','Funkloch','Totzone','Blackout'],            {slow:[.1,.16,.22,.28,.34], dur:[.5,1,1.5,2,3], mark:[0,.15,.2,.25,.3], aura:[0,0,1,1,1], shred:[0,0,0,1,1], stun:[0,0,0,0,.3]}),
@@ -971,7 +971,7 @@ const BUILD = {
     g.add(mesh(cyl(br+.1,br+.13,.03,8),FR,0,.015,0));                         // Betonplatte
     if(HI && type!=='sniper'){ for(let i=0;i<8;i++){ const an=i/8*TAU; g.add(mesh(cyl(.018,.018,.03,6),S,Math.sin(an)*(br-.035),bh+.008,Math.cos(an)*(br-.035))); }
       g.add(mesh(box(.15,bh*.55,.03),S,0,bh*.38,-(br+.035))); g.add(mesh(box(.05,.05,.02),M(THEME.gold),.04,bh*.38,-(br+.05))); }
-    if(!mx) for(let i=0;i<7;i++){ const an=i/7*TAU+.2, sb=mesh(box(.2,.1,.13),M(THEME.sand,{roughness:1,tex:'fabric'}),Math.sin(an)*.41,.05+(i%2)*.0,Math.cos(an)*.41); sb.rotation.y=an; g.add(sb); }   // Sandsäcke
+    if(!mx && type!=='mortar') for(let i=0;i<7;i++){ const an=i/7*TAU+.2, sb=mesh(box(.2,.1,.13),M(THEME.sand,{roughness:1,tex:'fabric'}),Math.sin(an)*.41,.05+(i%2)*.0,Math.cos(an)*.41); sb.rotation.y=an; g.add(sb); }   // Sandsäcke
     lv.forEach((t,i)=>{ if(!t) return;                                  // Stufe je Pfad: aufgemalte Streifen am Sockel, wie Rangabzeichen
       for(let k=0;k<t;k++){ const an=i*H+(k-(t-1)/2)*.2+H/2, rr=type==='sniper'?br+.02:br+(bh*.5-bh*.62*.5)*.0+.032, p=mesh(box(.05,.1,.012),GM(i),Math.sin(an)*rr,bh*.6,Math.cos(an)*rr); p.rotation.y=an; p.castShadow=false; g.add(p); } });
     if(type!=='sniper'){
@@ -985,6 +985,7 @@ const BUILD = {
       const mains=[0,1,2,3].filter(i=>lv[i]>=3), k=mains.length>2?.6:.74, fh=new THREE.Group(), ud=fh.userData; fh.position.y=bh; g.add(fh); ud.spins=[]; ud.spinZs=[]; ud.recoils=[];
       fh.add(mesh(cyl(br-.01,br+.03,.07,12),S,0,.035,0)); fh.add(mesh(box(br*1.7,.05,.3),A,0,.09,-.02));               // Drehkranz und Lafettenbrücke
       let mY=bh+.3, mL=.4; const offs=[];
+      if(type==='mortar') for(let i=0;i<11;i++){ const an=i/11*TAU; if(i===8) continue; const sb=mesh(box(.2,.09,.115),SAND,Math.sin(an)*(br-.04),bh+.115,Math.cos(an)*(br-.04)); sb.rotation.y=an; g.add(sb); }      // Fusion: ein gemeinsamer Sandsackring um alle Rohre
       mains.forEach((pi,n)=>{ const l=[0,0,0,0]; l[pi]=lv[pi]; if(n===0) lv.forEach((v,q)=>{ if(v&&v<3) l[q]=v; }); l.sub=1;
         const sub=BUILD.tower(type,l), sh=sub.head, rel=sub.muzzleY-sh.position.y; sub.group.remove(sh); disposeGroup(sub.group);
         const mid=mains.length===3&&n===1; sh.position.set(mains.length===2?(n?.3:-.3):(n-1)*.4,.1+(mid?.12:0),mid?-.1:0); sh.scale.multiplyScalar(k); fh.add(sh);
@@ -1086,29 +1087,24 @@ const BUILD = {
       for(let i=0;i<d;i++){ add(mesh(box(.12,.12,.3),Gd,pods[i][0],pods[i][1],.02)); add(mesh(cyl(.03,.03,.22),A,pods[i][0],pods[i][1],.26,H)); }
       mz = .19; mlen = len+.08; top = .55+(d>=3?.1:0);
     }
-    if(type==='mortar'){
-      const bs = .25+a*.03, n = Math.min(6,1+b), r = (.13+a*.035)*(n>3?.72:n>1?.85:1), bl = .36+a*.05;
-      add(mesh(cyl(bs+.06,bs+.1,.06),S,0,.03,0));                               // Bodenplatte
-      add(mesh(cyl(bs*.8,bs,.2),C,0,.16,0)); add(mesh(new THREE.SphereGeometry(bs*.8,seg(14),seg(8),0,TAU,0,H),C2,0,.26,0));
-      if(!d) for(const sx of [-1,1]){ const lg=add(mesh(cyl(.02,.02,.52,6),S,sx*.2,.25,.37)); lg.rotation.z=sx*.4; lg.rotation.x=.5; }      // Zweibein
-      if(HI){ add(mesh(box(.2,.12,.14),M(THEME.crate,{roughness:.9,tex:'wood'}),.3,.06,-.24)); for(let i=0;i<2;i++){ add(mesh(cyl(.03,.03,.1,8),A,.25+i*.09,.17,-.24)); add(mesh(cone(.03,.05,8),S,.25+i*.09,.245,-.24)); } }
-      for(let i=0;i<n;i++){ const per=Math.min(n,3), row=Math.floor(i/per), k=i%per, cnt=row?n-per:per;
-        add(mesh(cyl(r,r+.02,bl),A,(k-(cnt-1)/2)*(r*2+.03),.33+row*.14,.12-row*.2,Math.PI/4)); }
-      for(let i=0;i<a;i++){ const k=-.08+i*.065; add(mesh(cyl(r+.035,r+.035,.04,12),Ga,0,.33+k,.12+k,Math.PI/4)); }
-      if(a>=4) for(let i=0;i<3;i++){ const an=i/3*TAU+.5, lg=add(mesh(box(.07,.4,.07),S,Math.cos(an)*(bs+.08),.08,Math.sin(an)*(bs+.08))); lg.rotation.z=Math.cos(an)*.5; lg.rotation.x=-Math.sin(an)*.5; }
-      if(a>=5){ const rg=add(mesh(new THREE.TorusGeometry(r+.08,.035,6,18),Ga,0,.33+bl*.36,.12+bl*.36)); rg.rotation.x=-Math.PI/4; }
-      if(b) add(mesh(box(.2+.06*b,.14,.16),Gb,0,.16,-bs-.04));
-      if(b>=4) add(mesh(cyl(.12,.12,.3,10),Gb,0,.34,-bs-.02,0)).rotation.z=H;
-      const nb = c?2*c+1:0;
-      for(let i=0;i<nb;i++){ const an=i/nb*TAU; add(mesh(ball(.06),Gc,Math.cos(an)*(bs+.08),.1+(c>=4&&i%2?.14:0),Math.sin(an)*(bs+.08))); }
-      if(c>=5){ add(mesh(ball(.15),Gc,0,.5,-.22)); add(mesh(cone(.1,.16,4),S,0,.68,-.22)); }
-      if(d){ const fn = d<3?2:d<5?4:6, fl = .42+.08*d;
-        for(let i=0;i<fn;i++){ const row=Math.floor(i/2); add(mesh(cyl(.035,.035,fl),S,(i%2?1:-1)*(bs+.02+row*.07),.3+fl*.25+row*.03,-.05+fl*.25,Math.PI/4)); }
-        add(mesh(box(bs*2+.1,.07,.16),Gd,0,.26,-.06));
-        if(d>=2){ const dish=add(mesh(new THREE.ConeGeometry(.12,.07,10,1,true),M(PP(3),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),0,.52,-.26)); dish.rotation.x=-2.3; }
-        if(d>=4) add(mesh(cyl(.02,.02,.3),S,.16,.5,-.26));
-        if(d>=5){ const rg=add(mesh(new THREE.TorusGeometry(.16,.02,6,20),Gd,.16,.66,-.26)); rg.rotation.x=H; spins.push(rg); } }
-      mz = .55; mlen = .25; top = .75+(d?.1*d:0)*.6;
+    if(type==='mortar'){                                                          // Mörser: schlankes Steilrohr auf Bodenplatte mit Zweibein, in einer Sandsackstellung
+      const n = b>=4?3:b>=2?2:1, r = (.042+a*.011)*(n>1?.86:1), len = .5+a*.05+d*.02, el = d?1.16:1.02, wheel = a>=4, Dk = M(0x1c1f1a,{roughness:.9}), Y = new THREE.Vector3(0,1,0);
+      const strut = (p,q,rad,mat) => { const dv=q.clone().sub(p), m=mesh(cyl(rad,rad,dv.length(),6),mat); m.position.copy(p).addScaledVector(dv,.5); m.quaternion.setFromUnitVectors(Y,dv.normalize()); return add(m); };
+      const ringR = Math.min(.34,(br-.075)/(1+mx*.055));                                                              // Ring bleibt auch bei grossem Kaliber auf dem Sockel
+      if(!lv.sub) for(let i=0;i<6;i++){ const an=i/6*TAU+.5; if(i===4) continue; const sb=add(mesh(box(.2,.09,.115),SAND,Math.sin(an)*ringR,.045,Math.cos(an)*ringR)); sb.rotation.y=an; }   // lockerer Sandsackring, hinten offen; in einer Fusion keiner
+      add(mesh(cyl(.15+a*.018,.17+a*.018,.035,10),S,0,.018,-.06)); add(mesh(cyl(.05,.07,.05,8),A,0,.05,-.06));                                         // Bodenplatte mit Kugelpfanne
+      bg.position.set(0,.05,-.06); bg.rotation.x=-el;
+      for(let i=0;i<n;i++){ const x=(i-(n-1)/2)*(r*2+.035); bar(r,len,x,0,A); if(a>=2) bg.add(mesh(cyl(r+.012,r+.012,.07),S,x,0,.15,H)); }
+      { const L=.08+len*.62, P=new THREE.Vector3(0,.05+Math.sin(el)*L,-.06+Math.cos(el)*L), w=.19+n*.03;                                                // Zweibein mit Richtspindel
+        for(const sx of [-1,1]){ strut(P.clone().add(new THREE.Vector3(sx*.03,0,0)),new THREE.Vector3(sx*w,.01,P.z+.14),.014,S); add(mesh(cyl(.03,.035,.02,6),S,sx*w,.01,P.z+.14)); }
+        strut(new THREE.Vector3(-w*.55,P.y*.45,P.z+.08),new THREE.Vector3(w*.55,P.y*.45,P.z+.08),.009,S); add(mesh(box(.07+n*.06,.035,.045),A,0,P.y,P.z)); add(mesh(cyl(.012,.012,.1,5),S,.06+n*.03,P.y,P.z)).rotation.z=H; }
+      if(!lv.sub && !b){ add(mesh(box(.17,.085,.12),WOOD,.27,.043,-.2)); } if(!lv.sub && !b) for(let i=0;i<2;i++){ add(mesh(cyl(.024,.024,.09,6),M(0x55624a,{roughness:.7}),.24+i*.06,.14,-.22)); add(mesh(cone(.024,.045,6),S,.24+i*.06,.205,-.22)); }      // Munitionskiste mit Granaten
+      if(wheel){ for(const sx of [-1,1]){ const w=add(mesh(cyl(.13,.13,.06,10),Dk,sx*.27,.13,-.06)); w.rotation.z=H; add(mesh(cyl(.05,.05,.07,6),S,sx*.27,.13,-.06)).rotation.z=H; } add(mesh(cyl(.02,.02,.56,6),S,0,.13,-.06)).rotation.z=H; add(mesh(box(.05,.04,.42),A,0,.04,-.3)); }   // Radlafette des schweren Mörsers
+      if(b){ add(mesh(box(.12,.03,.3),Gb,-.3,.1,-.05)); for(const z of [-.18,.08]) add(mesh(box(.1,.1,.03),A,-.3,.05,z)); for(let i=0;i<Math.min(5,b+1);i++){ const gr=add(mesh(cyl(.024,.024,.1,6),M(0x55624a,{roughness:.7}),-.3,.14,-.16+i*.055)); gr.rotation.z=H; } }                  // Ladegestell
+      if(c){ for(let i=0;i<Math.min(4,c);i++) add(mesh(ball(.028),Gc,-.08+(i%2)*.06,.03,-.3+Math.floor(i/2)*.06)); if(c>=3) for(let i=0;i<3;i++) bg.add(mesh(cyl(.016,.016,.12,5),Gc,Math.cos(i*2.1)*(r+.02),Math.sin(i*2.1)*(r+.02),len*.78,H)); }       // Streugranaten
+      if(d){ const st=mesh(cyl(.006,.006,.09,4),S,r+.045,0,len*.55); st.rotation.z=H; bg.add(st); const rs=mesh(new THREE.TorusGeometry(.04,.007,4,12),Gd,r+.09,0,len*.55); bg.add(rs);                                                            // Ringvisier
+        if(d>=3){ add(mesh(cyl(.012,.012,.3,5),S,.22,.15,.2)); const dish=add(mesh(new THREE.ConeGeometry(.1,.06,10,1,true),M(PP(3),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),.22,.33,.2)); dish.rotation.x=-2.2; if(d>=5) spins.push(dish); } }
+      mz = .05+Math.sin(el)*(len+.1); mlen = -.06+Math.cos(el)*(len+.1); top = mz+.06;
     }
     if(type==='frost'){
       const cs = .24+a*.035, CE = M(T.color,{emissive:T.color,emissiveIntensity:.4,roughness:.2});
