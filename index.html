@@ -55,6 +55,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <button class="btn" id="bMore" title="Mehr" aria-label="Mehr">☰</button>
 </div>
 <div id="more" hidden></div>
+<div id="coach" hidden></div>
 <button class="a" id="bCenter" hidden>⌖ Ganze Karte</button>
 <div id="rot"><div class="ico">📱</div><div>Bitte das Handy quer halten</div><small id="rotS"></small></div>
 
@@ -238,6 +239,14 @@ select.inp{appearance:auto}
 .tabsw{display:flex;flex-direction:column;gap:5px;flex:none;justify-content:center} .tabb{height:30px;padding:0 9px;font-size:11.5px;font-weight:800}
 .tb{font-size:11.5px;white-space:nowrap} .tb{width:auto;min-width:70px;padding:0 5px}
 @media (max-height:460px){.tabb{height:23px}}
+/* ---------- Geführte erste Runde ---------- */
+#coach{position:fixed;z-index:4;left:50%;top:var(--pt,56px);transform:translateX(-50%);width:min(580px,calc(100vw - 20px));display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;
+ background:linear-gradient(#2e3826,#1b2116);border:2px solid #ffd23f;box-shadow:0 5px 0 #0b0e08,0 12px 26px #0009;font-size:14px;line-height:1.35;animation:pop .2s ease-out}
+#coach[hidden]{display:none} #coach>div{flex:1} #coach small{display:block;color:#ffd23f;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+#coach .a{flex:none;height:36px}
+body.phone #coach{font-size:12.5px;padding:6px 10px;line-height:1.25} body.rail #coach{left:calc((100vw - var(--rw,0px))/2);width:min(520px,calc(100vw - var(--rw,0px) - 16px))}
+body.tut #toast{top:calc(var(--pt,56px) + 96px)!important}
+.hl{outline:3px solid #ffd23f;outline-offset:2px;animation:hl .9s ease-in-out infinite} @keyframes hl{50%{outline-color:#ffd23f30;outline-offset:5px}}
 /* ---------- Zoom-Knopf, Mehr-Menü, Dreh-Hinweis ---------- */
 #bMore{display:none}
 #more{position:fixed;z-index:6;right:calc(env(safe-area-inset-right) + 8px);top:var(--pt,56px);display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;min-width:220px;max-height:calc(100vh - var(--pt,56px) - 8px);overflow:auto;
@@ -594,7 +603,7 @@ function upgradeText(type,lv,p,tier){
    Jeder Pfad baut eigene Teile an, jede Stufe fügt weitere hinzu. Bei einer
    Fusion sind mehrere Pfade > 0 – das Modell trägt dann die Teile aller Pfade.
    ===================================================================== */
-const VERSION='9.12. – 6'; let newVer=''; let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
+const VERSION='9.12. – 7'; let newVer=''; let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
 const seg = n => HI ? n : Math.max(6,Math.round(n/2));
 const shade = (c,f) => new THREE.Color(c).multiplyScalar(f).getHex();
 const matCache = {};
@@ -2349,7 +2358,7 @@ function mapThumb(m){
 }
 function showMenu(){
   if(NET.on) netClose();
-  state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
+  if(state.booted) tutEnd0(); state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
   const maps=MAPS.filter(m=>m.mode===prefs.mode); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;
   const m=MAPS.find(x=>x.id===prefs.map); if(MAP!==m || towers.length || enemies.length || hero) { clearField(); loadMap(m); recomputePaths(); if(state.booted) fitCamera(); }
   const won = x => (wins[x.id]||[]).map(d=>DIFFS[d].name).join(', ');
@@ -2367,6 +2376,7 @@ function showMenu(){
   <div class="grid heroes">${HERO_KEYS.map(k=>`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small></span></button>`).join('')}</div>
   <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Held setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>
+  <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
   <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
   ${fsOk||standalone?'':fullHint()}
@@ -2417,6 +2427,7 @@ card.addEventListener('click',e=>{
   if(id==='mAuto'){ prefs.auto=e.target.checked; save(); }
   if(id==='mUpd'){ location.replace(location.pathname+'?v='+Date.now()); return; }
   if(id==='mPlay') startMatch();
+  if(id==='mTut') startTut();
   if(id==='pRestart'||id==='gAgain'){ if(NET.host) backToLobby(); else if(!NET.on) startMatch(); }
   if(id==='mMP') showMP();
   if(id==='mpHost') mpHost();
@@ -2451,7 +2462,36 @@ function clearField(){
   showSel(); warnPool.show([],()=>{}); ringGhost.visible=cellMark.visible=false;
 }
 /* cfg: {map, diff, heroes:[{id,auto}], me} – im Einzelspieler aus den eigenen Einstellungen */
+/* ---------- Geführte erste Runde: ein Schritt nach dem anderen, jeder wartet auf die passende Handlung ---------- */
+const TUT = [
+  {t:'Gegner kommen links bei <b>FEIND</b> und wollen rechts zu deiner <b>Basis</b>. Setze zuerst deinen Helden: Tippe ein Feld direkt neben dem Weg an.', ok:()=>hero&&hero.placed},
+  {t:'Wähle unten das <b>MG-Nest</b> und baue es neben den Weg. Die Pfeile zeigen, wo die Gegner laufen.', hl:'.tb[data-k="mg"]', ok:()=>towers.some(t=>t.type==='mg')},
+  {t:'Starte die erste Welle mit dem gelben Knopf.', hl:'#wave', pre:()=>setBuild(null), ok:()=>state.wave>=1},
+  {t:'Türme und Held schiessen von selbst. Jeder Abschuss bringt Gold, jeder Gegner, der durchkommt, kostet Leben.', ok:()=>state.wave>=1&&!waveRunning()},
+  {t:'Jetzt das Labyrinth: Öffne <b>Bauten</b>, wähle die <b>Mauer</b> und ziehe eine Reihe quer über den Weg. Die Gegner müssen aussen herum, ihr Weg wird länger. Ganz zumauern geht nicht.',
+    hl:()=>state.tab==='b'?'.tb[data-k="wall"]':'.tabb[data-tab="b"]', pre:()=>gain(40), ok:()=>towers.filter(t=>t.type==='wall').length>=4},
+  {t:'Tippe dein MG-Nest an und kaufe einen <b>Ausbau</b>. Jeder Turm hat vier Pfade: einer geht bis Stufe V, ein zweiter bis Stufe II.', pre:()=>{ gain(40); setBuild(null); }, ok:()=>towers.some(t=>t.members&&t.members.some(m=>m.lv&&m.lv.some(v=>v>0)))},
+  {t:'Baue mit deinem Gold noch ein oder zwei Türme und starte dann Welle 2. Die Fähigkeit deines Helden lädt sich auf, ihr Knopf sitzt neben «Welle starten».', hl:'#wave', pre:()=>deselect(), ok:()=>state.wave>=2&&!waveRunning()},
+  {t:'Geschafft! Zwei gleiche Türme nebeneinander lassen sich später <b>fusionieren</b>, eine <b>Bank</b> bringt laufend Gold, und im <b>Lexikon</b> (Pausenmenü) stehen alle Waffen und Gegner.', end:true},
+];
+function tutShow(){
+  const T=state.tut, s=TUT[T.i]; $('coach').innerHTML=`<div><small>Erste Schritte · ${T.i+1} von ${TUT.length}</small>${s.t}</div><button class="a ${s.end?'hot':''}" data-tut="${s.end?'end':'skip'}">${s.end?'Weiterspielen':'Überspringen'}</button>`;
+  $('coach').hidden=false;
+}
+function tutEnd0(){ if(state.tut){ state.tut=null; $('coach').hidden=true; document.body.classList.remove('tut'); for(const e of document.querySelectorAll('.hl')) e.classList.remove('hl'); } }
+function tutEnd(){ if(!state.tut) return; state.tut=null; $('coach').hidden=true; document.body.classList.remove('tut'); for(const e of document.querySelectorAll('.hl')) e.classList.remove('hl'); prefs.tut=1; save(); }
+function tutTick(){
+  const T=state.tut; if(!T) return; let s=TUT[T.i];
+  if(s.ok && s.ok()){ T.i++; s=TUT[T.i]; sfx('up'); if(s.pre) s.pre(); tutShow(); updateUI(); }
+  const sel=typeof s.hl==='function'?s.hl():s.hl||'', el=sel?document.querySelector(sel):null;
+  if(sel!==T.hl || (el&&!el.classList.contains('hl'))){ for(const e of document.querySelectorAll('.hl')) e.classList.remove('hl'); T.hl=sel; if(el) el.classList.add('hl'); }
+}
+function startTut(){
+  startMatch({map:'feld',diff:'easy',heroes:[{id:prefs.hero,auto:true}],me:0}); state.auto=false; state.tut={i:0,hl:''}; document.body.classList.add('tut'); tutShow(); updateUI();
+}
+$('coach').addEventListener('click',e=>{ const b=e.target.closest('[data-tut]'); if(b) tutEnd(); });
 function startMatch(cfg){
+  tutEnd0();
   cfg = cfg || {map:prefs.map, diff:prefs.diff, heroes:[{id:prefs.hero,auto:prefs.auto}], me:0};
   state.diff=cfg.diff; clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
   heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto)); hero = me = heroes[cfg.me];
@@ -2761,6 +2801,7 @@ function step(dt){                      // ein Spielschritt; läuft auch im Hint
 setInterval(()=>{ if(document.hidden && NET.host){ const now=performance.now(), dt=Math.max(0,Math.min(.25,(now-last)/1000)); last=now; for(let k=0;k<5;k++) step(dt/5); } },200);
 function loop(now){
   requestAnimationFrame(loop);
+  if(state.tut) tutTick();
   const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now; clock+=dt;
   step(dt);
   if(view.to && !state.menu){ const q=Math.min(1,dt*9), o=view.to; view.zoom+=(o.zoom-view.zoom)*q; view.x+=(o.x-view.x)*q; view.z+=(o.z-view.z)*q;
