@@ -109,7 +109,7 @@ const BUILD = {
       mains.forEach((pi,n)=>{ const l=[0,0,0,0]; l[pi]=lv[pi]; if(n===0) lv.forEach((v,q)=>{ if(v&&v<3) l[q]=v; }); l.sub=1;
         const sub=BUILD.tower(type,l), sh=sub.head, rel=sub.muzzleY-sh.position.y; sub.group.remove(sh); disposeGroup(sub.group);
         const mid=mains.length===3&&n===1; sh.position.set(mains.length===2?(n?.3:-.3):(n-1)*.4,.1+(mid?.12:0),mid?-.1:0); sh.scale.multiplyScalar(k); fh.add(sh);
-        ud.spins.push(...(sh.userData.spins||[])); if(sh.userData.spinZ) ud.spinZs.push(sh.userData.spinZ); if(sh.userData.recoil) ud.recoils.push(sh.userData.recoil);
+        ud.spins.push(...(sh.userData.spins||[])); ud.spinZs.push(...(sh.userData.spinZs||(sh.userData.spinZ?[sh.userData.spinZ]:[]))); if(sh.userData.recoil) ud.recoils.push(sh.userData.recoil);
         offs.push({x:sh.position.x,y:bh+sh.position.y+rel*k,l:sub.mlen*k+sh.position.z});
         if(!n||mid){ mY=bh+sh.position.y+rel*k; mL=sub.mlen*k; } });
       return {group:g, head:fh, muzzleY:mY, mlen:mL, mx, nP, offs};
@@ -182,30 +182,27 @@ const BUILD = {
       if(a>=3) add(mesh(new THREE.TorusGeometry(.13,.014,6,16),S,0,.15+hgt,0)).rotation.x=H;
       mz = .15+hgt; mlen = 0; top = .3+hgt;
     }
-    if(type==='rapid'){
-      const n = 3+2*a, len = .42+b*.08, R = .05+.012*n;
-      add(mesh(cyl(.2,.25,.09),S,0,.045,0));                                    // Drehkranz
-      add(mesh(cyl(.17+b*.012,.2+b*.012,.2),C,0,.19,-.03));
-      for(const sx of [-1,1]) add(mesh(box(.05,.26,.22),C2,sx*.21,.19,.03));     // Lafette
-      add(mesh(box(.16,.16,.2),M(THEME.sand,{roughness:1,tex:'fabric'}),-.2,.09,-.27));        // Munitionskiste mit Gurt
-      if(HI){ const Br=M(THEME.gold,{metalness:.6,roughness:.4}); for(let i=0;i<4;i++) add(mesh(box(.045,.03,.07),Br,-.2+i*.05,.19+Math.sin(i/3*Math.PI)*.05,-.2));
-        add(mesh(cyl(.075,.075,.13),A,0,.2,-.2,H)); for(const sx of [-1,1]) add(mesh(cyl(.015,.015,.14),S,sx*.09,.3,-.2)); }
-      const rot = new THREE.Group(); rot.position.set(0,.19,0); head.add(rot); head.userData.spinZ = rot;
-      for(let i=0;i<n;i++){ const an=i/n*TAU; rot.add(mesh(cyl(.03+b*.005,.03+b*.005,len),A,Math.cos(an)*R,Math.sin(an)*R,len/2+.08,H)); }
-      for(let i=0;i<a;i++) rot.add(mesh(cyl(R+.05,R+.05,.05,12),Ga,0,0,.2+i*.1,H));
-      if(a>=4) add(mesh(box(.3,.22,.18),Ga,0,.2,-.26));
-      if(b>=1) add(mesh(box(.46+.03*b,.2,.04),Gb,0,.02,.14));
-      if(b>=2) for(const s of [-1,1]){ const w=add(mesh(box(.04,.34,.22),S,s*(.27+b*.01),.19,.05)); w.rotation.y=s*.5; }
-      if(b>=3) add(mesh(cone(.07,.18),S,0,.5,.05));
-      if(b>=4) add(mesh(box(.5,.06,.3),S,0,-.0,.12));
-      if(b>=5){ for(const s of [-1,1]){ const hn=add(mesh(cone(.05,.3),Gb,s*.3,.42,.05)); hn.rotation.z=-s*.5; } }
-      for(let i=0;i<c;i++) add(mesh(ball(.085),Gc,(i-(c-1)/2)*.15,.36+(i%2)*.06,-.14));
-      if(c) rot.add(mesh(cyl(R+.06,R+.03,.06,12),Gc,0,0,len+.05,H));
-      if(c>=4) for(const s of [-1,1]) add(mesh(cyl(.02,.02,.4),Gc,s*.12,.3,.08,H));
-      if(c>=5) for(let i=0;i<3;i++){ const an=i/3*TAU; const fl=mesh(cone(.045,.2),M(0xff7a2e,{emissive:0xff7a2e,emissiveIntensity:.9}),Math.cos(an)*R,Math.sin(an)*R,len+.2); fl.rotation.x=H; rot.add(fl); }
-      const pods = [[-.33,.14],[.33,.14],[0,.46],[-.26,.4],[.26,.4]];
-      for(let i=0;i<d;i++){ add(mesh(box(.12,.12,.3),Gd,pods[i][0],pods[i][1],.02)); add(mesh(cyl(.03,.03,.22),A,pods[i][0],pods[i][1],.26,H)); }
-      mz = .19; mlen = len+.08; top = .55+(d>=3?.1:0);
+    if(type==='rapid'){                                                           // Gatling: schlanke, drehende Rohrbündel in einer Gabel-Lafette, Verschlusskasten mit Motor, Munitionsgurt
+      const Dk = M(0x1c1f1a,{roughness:.9}), Br = M(THEME.gold,{metalness:.6,roughness:.4}), Can = M(0x4a5236,{roughness:.8,tex:'metal'});
+      const nb = Math.min(4,d+1), n = b ? Math.max(3,6-b) : Math.min(nb>1?6:8,6+Math.floor(a/2)), rb = (b ? .017+b*.0045 : .0125)*(nb>2?.85:1), R = (.032+n*.004+rb*.8)*(nb>2?.85:1), len = .46+a*.045+b*.03;
+      const gx = nb===1?0:R+.035, gy = nb>2?R+.03:0, W = nb===1?R*2+.06:(gx+R)*2+.04, cy = .31+gy, pos = nb===1?[[0,0]]:nb===2?[[-gx,0],[gx,0]]:nb===3?[[-gx,-gy],[gx,-gy],[0,gy]]:[[-gx,-gy],[gx,-gy],[-gx,gy],[gx,gy]];
+      add(mesh(cyl(.2,.25,.07),S,0,.035,0)); add(mesh(cyl(.07,.1,.13),A,0,.13,0));                                                             // Drehkranz, Sockel
+      add(mesh(box(W+.1,.035,.14),A,0,.19,0)); for(const sx of [-1,1]) add(mesh(box(.035,.2+gy*2,.15),C2,sx*(W/2+.035),.29+gy,0));             // Gabel-Lafette
+      add(mesh(box(W+.02,.15+gy*1.6,.2),C,0,cy,-.13)); add(mesh(cyl(.055+a*.006,.055+a*.006,.13+a*.01,10),A,W/4,cy,-.29,H)); add(mesh(cyl(.02,.02,.05,6),S,W/4,cy,-.37,H));   // Verschlusskasten mit Motor
+      for(const sx of [-1,1]){ const sh=add(mesh(box(.1+(b>=3?.05:0),.2+gy*1.4+(b>=3?.05:0),.022),b>=3?S:C2,sx*(W/2+.1),cy+.01,.1)); sh.rotation.y=sx*.25; }      // Schutzschilde links und rechts der Läufe
+      const rots=[]; for(const [px,py] of pos){ const rot=new THREE.Group(); rot.position.set(px,cy+py,0); head.add(rot); rots.push(rot);
+        for(let i=0;i<n;i++){ const an=i/n*TAU; rot.add(mesh(cyl(rb,rb,len,6),Dk,Math.cos(an)*R,Math.sin(an)*R,len/2+.1,H)); if(b) rot.add(mesh(cyl(rb+.011,rb+.011,.055,6),S,Math.cos(an)*R,Math.sin(an)*R,len+.1,H)); }      // Läufe, Panzerbrecher mit Mündungsbremsen
+        for(const z of [.2,len*.62+.1,len+.06]) rot.add(mesh(cyl(R+rb+.007,R+rb+.007,.022,12),S,0,0,z,H)); rot.add(mesh(cyl(R+rb+.02,R+rb+.02,.1,12),A,0,0,.07,H)); rot.add(mesh(cyl(.012,.012,len,5),S,0,0,len/2+.1,H));   // Halteringe, Trommel, Achse
+        if(c){ const fs=mesh(new THREE.ConeGeometry(R+rb+.022,.07,10,1,true),M(0x2a2c28,{side:THREE.DoubleSide,roughness:.5,metalness:.5}),0,0,len+.14); fs.rotation.x=-H; rot.add(fs); } }                           // Brandsatz: Flammendämpfer
+      head.userData.spinZ = rots[0]; head.userData.spinZs = rots;
+      { const bx=-(W/2+.2); add(mesh(box(.14,.17,.2),Can,bx,.105,-.06)); add(mesh(box(.15,.02,.21),S,bx,.2,-.06)); if(HI) for(let i=0;i<5;i++){ const t=i/4; add(mesh(box(.055,.03,.075),Br,bx+t*(.2+W/2-.02),.23+Math.sin(t*Math.PI)*.08+t*(cy-.22),-.08)); } }   // Munitionskasten mit Gurt
+      if(a>=2) for(let i=0;i<Math.min(4,a);i++) add(mesh(box(W+.04,.012,.2),S,0,cy-.05+i*.03,-.13));                                           // Minigun: Kühlrippen
+      if(a>=4){ const bx=W/2+.2; add(mesh(box(.14,.17,.2),Can,bx,.105,-.06)); add(mesh(box(.15,.02,.21),S,bx,.2,-.06)); }                      // zweiter Munitionskasten
+      if(b){ add(mesh(box(W*.7,.06,.16),Gb,0,cy+.1+gy*.8,-.13)); if(b>=4) add(mesh(box(W+.14,.05,.1),S,0,.21,.08)); }                         // Panzerbrecher: schwerer Verschluss
+      if(c){ for(let i=0;i<(c>=4?2:1);i++){ const tx=(i?-1:1)*(W/2-.02); add(mesh(cyl(.05,.05,.2,10),M(0x8a2c22,{roughness:.6,metalness:.3}),tx,cy+.02,-.3)); add(mesh(ball(.05),M(0x8a2c22,{roughness:.6,metalness:.3}),tx,cy+.12,-.3)); add(mesh(cyl(.008,.008,.2,4),Dk,tx*.6,cy+.05,-.2,H)); }   // Brandsatz: Brennstofftank mit Leitung
+        if(c>=5) for(const rot of rots) rot.add(mesh(cone(.02,.07,5),M(0xff7a2e,{emissive:0xff7a2e,emissiveIntensity:.9}),0,-(R+rb+.03),len+.16,H)); }
+      if(d>=2) add(mesh(box(.05,.05,.1),Gd,0,cy+gy+R+.09,-.1)); if(d>=4){ add(mesh(cyl(.008,.008,.18,5),S,0,cy+gy+R+.2,-.1)); add(mesh(ball(.022),Gd,0,cy+gy+R+.3,-.1)); }      // Mehrfachziel: Zielrechner, Antenne
+      mz = cy; mlen = len+.12; top = cy+gy+R+.2;
     }
     if(type==='mortar'){                                                          // Mörser: schlankes Steilrohr auf Bodenplatte mit Zweibein, in einer Sandsackstellung
       const n = b>=4?3:b>=2?2:1, r = (.042+a*.011)*(n>1?.86:1), len = .5+a*.05+d*.02, el = d?1.16:1.02, wheel = a>=4, Dk = M(0x1c1f1a,{roughness:.9}), Y = new THREE.Vector3(0,1,0);
