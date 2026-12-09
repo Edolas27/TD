@@ -594,7 +594,7 @@ function upgradeText(type,lv,p,tier){
    Jeder Pfad baut eigene Teile an, jede Stufe fügt weitere hinzu. Bei einer
    Fusion sind mehrere Pfade > 0 – das Modell trägt dann die Teile aller Pfade.
    ===================================================================== */
-let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
+const VERSION='9.12. – 3'; let newVer=''; let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
 const seg = n => HI ? n : Math.max(6,Math.round(n/2));
 const shade = (c,f) => new THREE.Color(c).multiplyScalar(f).getHex();
 const matCache = {};
@@ -2291,8 +2291,12 @@ function showMenu(){
   <button class="go" id="mPlay">Spielen</button>
   <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
-  ${fsOk||standalone?'':fullHint()}`,true);
+  ${fsOk||standalone?'':fullHint()}
+  <p class="sub" style="text-align:center;margin:12px 0 0;font-size:12px">Version ${VERSION}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
+  if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
+    fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
 }
+let verAsked=false;
 /* ---------- Lexikon: alle Waffen mit Stufen und Fusionen, Gegner, Helden ---------- */
 const lex = {tab:'w', w:'gun', back:'menu'};
 const enemyThumb = k => thumbOf('en|'+k,()=>BUILD.enemy(k).group);
@@ -2333,6 +2337,7 @@ card.addEventListener('click',e=>{
   if(lt){ if(lt.dataset.lt) lex.tab=lt.dataset.lt; if(lt.dataset.lw) lex.w=lt.dataset.lw; showLex(); return; }
   const id=e.target.id;
   if(id==='mAuto'){ prefs.auto=e.target.checked; save(); }
+  if(id==='mUpd'){ location.replace(location.pathname+'?v='+Date.now()); return; }
   if(id==='mPlay') startMatch();
   if(id==='pRestart'||id==='gAgain'){ if(NET.host) backToLobby(); else if(!NET.on) startMatch(); }
   if(id==='mMP') showMP();
