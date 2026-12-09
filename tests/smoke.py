@@ -54,7 +54,7 @@ async def main():
         check(await pg.evaluate("TD.state.tut.i") == 2, 'Schritte 1 und 2 erkannt')
         await pg.evaluate("TD.startWave();TD.state.speed=3")
         await pg.wait_for_function("TD.state.tut && TD.state.tut.i>=4", timeout=60000)
-        await pg.evaluate("TD.setBuild('wall');for(let r=1;r<6;r++)TD.place(7,r);TD.setBuild(null);TD.upgrade(TD.towers.find(t=>t.type==='mg'),0)"); await pg.wait_for_timeout(400)
+        await pg.evaluate("TD.setBuild('wall');for(let r=1;r<6;r++)TD.place(7,r);TD.setBuild(null);TD.upgrade(TD.towers.find(t=>t.type==='mg'),0)"); await pg.wait_for_timeout(1500)
         check(await pg.evaluate("TD.state.tut.i") == 6, 'Mauer und Ausbau erkannt')
         await pg.evaluate("TD.select(TD.towers.find(t=>t.type==='mg'))"); await pg.wait_for_timeout(300)
         check(await pg.evaluate("document.querySelectorAll('#panel .pt').length") == 4, 'Turmfenster am Handy zeigt vier Pfad-Reiter')

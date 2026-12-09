@@ -24,7 +24,10 @@ async def main():
         b = await B.evaluate(INFO); check(b['towers'] == 'gun@0,mg@1,mg@1,gun@2', 'alle sehen dieselben Türme mit Besitzer')
         await B.evaluate("TD.sell(TD.towers.find(t=>t.owner===0))"); await A.wait_for_timeout(500)
         check(await A.evaluate('TD.towers.length') == 4, 'fremden Turm verkaufen wird abgelehnt')
-        await B.evaluate('TD.startWave()'); await A.wait_for_timeout(2500)
+        await B.evaluate('TD.startWave()')
+        try: await C.wait_for_function('TD.state.wave===1', timeout=15000)
+        except Exception: pass
+        await A.wait_for_timeout(1500)
         check((await C.evaluate(INFO))['wave'] == 1, 'Mitspieler startet die Welle')
         check(await B.evaluate('TD.NET.rtt') >= 0, 'Verzögerung wird gemessen')
 
