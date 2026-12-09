@@ -594,7 +594,7 @@ function upgradeText(type,lv,p,tier){
    Jeder Pfad baut eigene Teile an, jede Stufe fügt weitere hinzu. Bei einer
    Fusion sind mehrere Pfade > 0 – das Modell trägt dann die Teile aller Pfade.
    ===================================================================== */
-const VERSION='9.12. – 4'; let newVer=''; let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
+const VERSION='9.12. – 5'; let newVer=''; let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
 const seg = n => HI ? n : Math.max(6,Math.round(n/2));
 const shade = (c,f) => new THREE.Color(c).multiplyScalar(f).getHex();
 const matCache = {};
@@ -814,23 +814,21 @@ const BUILD = {
       if(d>=5) for(let i=0;i<5;i++){ const an=i/5*TAU; add(mesh(cone(.035,.12,4),GD,Math.cos(an)*.09,.56,-.2+Math.sin(an)*.09)); }
       mz = .17; mlen = len+.08+(c?.2:0); top = .45+d*.045;
     }
-    /* generische Pfad-Anbauten der neueren Waffen: Platten (Pfad 1), Magazine (2), Sensormast (3), Kanister (4) */
-    const kit = o => {
-      for(let i=0;i<a;i++) for(const sx of [-1,1]) add(mesh(box(.035,.15+i*.02,.2),Ga,sx*(o.w+.035+i*.04),o.y,0));
-      for(let i=0;i<b;i++) add(mesh(cyl(.05,.05,.13,10),Gb,(i-(b-1)/2)*.11,o.y+.02,o.back-.05,H));
-      if(c){ const mh=.11*c; add(mesh(cyl(.014,.014,mh,6),S,-o.w+.02,o.top+mh/2,o.back+.06)); add(mesh(ball(.035),Gc,-o.w+.02,o.top+mh,o.back+.06));
-        if(c>=2){ const dsh=add(mesh(new THREE.ConeGeometry(.09,.06,10,1,true),M(PC[2],{emissive:PC[2],emissiveIntensity:.6,side:THREE.DoubleSide}),-o.w+.02,o.top+mh*.6,o.back+.13)); dsh.rotation.x=-2.2; }
-        if(c>=4){ const rg=add(mesh(new THREE.TorusGeometry(.1,.016,6,18),Gc,-o.w+.02,o.top+mh,o.back+.06)); rg.rotation.x=H; spins.push(rg); } }
-      for(let i=0;i<d;i++){ const an=(i-(d-1)/2)*.55; add(mesh(cyl(.04,.04,.15,8),Gd,Math.sin(an)*(o.w+.08),o.y-.04,o.back+.04-Math.cos(an)*.05)); }
-    };
     if(type==='mg'){
       for(let i=0;i<5;i++) for(let k=0;k<(i%2?1:2);k++){ const an=(i-2)*.46+k*.12, sb=mesh(box(.21,.1,.13),SAND,Math.sin(an)*.36,bh+.05+k*.1,Math.cos(an)*.36); sb.rotation.y=an; g.add(sb); }    // Sandsack-Stellung
       for(let i=0;i<3;i++){ const an=i/3*TAU, lg=add(mesh(cyl(.014,.014,.28,6),S,Math.sin(an)*.1,.12,Math.cos(an)*.1)); lg.rotation.z=-Math.sin(an)*.6; lg.rotation.x=Math.cos(an)*.6; }           // Dreibein
       add(mesh(box(.09,.09,.3),C,0,.27,-.02)); add(mesh(box(.03,.09,.03),A,0,.19,-.14)); add(mesh(box(.11,.11,.09),M(0x4a5237,{tex:'metal'}),-.1,.25,-.02));
-      const nb=b>=4?4:b>=3?2:1, len=.34+c*.03;
-      for(let i=0;i<nb;i++){ const bx=(nb>1?(i%2?1:-1)*.035:0), by=.27+(i>1?.06:0); bar(.016+a*.003,len,bx,by,A); bg.add(mesh(cyl(.028+a*.003,.028+a*.003,.15,10),S,bx,by,.2,H)); }
+      const nb=a>=4?4:a>=3?2:1, len=.34+c*.03;
+      for(let i=0;i<nb;i++){ const bx=(nb>1?(i%2?1:-1)*.035:0), by=.27+(i>1?.06:0); bar(.016+b*.003,len,bx,by,A); bg.add(mesh(cyl(.028+b*.003,.028+b*.003,.15,10),S,bx,by,.2,H)); }
       if(HI){ const Br=M(THEME.gold,{metalness:.6,roughness:.4}); for(let i=0;i<4;i++) add(mesh(box(.03,.025,.05),Br,-.06+i*.012,.27-i*.012,-.02)); add(mesh(box(.14,.1,.02),C2,0,.3,.1)); }
-      kit({w:.08,y:.27,back:-.16,top:.34}); mz=.27; mlen=len+.08; top=.42;
+      for(let i=0;i<a;i++) g.add(mesh(box(.13,.085,.17),i%2?C2:Ga,-.3,bh+.045+i*.088,-.12));                                       // Dauerfeuer: Munitionskisten und Gurt
+      if(a) for(let i=0;i<5;i++) add(mesh(box(.028,.02,.035),Ga,-.11-i*.035,.25-i*.03,-.04));
+      for(let i=0;i<b;i++) bg.add(mesh(cyl(.036+b*.003,.036+b*.003,.035,10),Gb,0,.27,len+.02-i*.06,H));                           // Hartkern: Mündungsbremse, ab III Schutzschild
+      if(b>=3){ const sh=add(mesh(box(.3,.17,.02),Gb,0,.3,.13)); sh.rotation.x=-.15; add(mesh(box(.07,.05,.03),M(0x1c1f1a),0,.31,.135)); }
+      if(c){ add(mesh(cyl(.012,.012,.1,6),S,.13,.3,-.02)); add(mesh(cyl(.045+c*.006,.035,.07,12),S,.13,.37,0,H)); add(mesh(cyl(.04+c*.006,.04+c*.006,.012,12),Gc,.13,.37,.04,H)); }   // Leuchtspur: Scheinwerfer, Zielfernrohr, Funk
+      if(c>=3) bg.add(mesh(cyl(.014,.014,.14,8),Gc,0,.335,.05,H)); if(c>=5){ add(mesh(cyl(.008,.008,.34,5),S,-.13,.5,-.1)); add(mesh(ball(.022),Gc,-.13,.67,-.1)); }
+      for(let i=0;i<d*2;i++){ const an=(i-(d*2-1)/2)*.3, sp=mesh(cone(.03,.13,4),Gd,Math.sin(an)*.43,bh+.06,Math.cos(an)*.43); sp.rotation.x=.5*Math.cos(an); sp.rotation.z=-.5*Math.sin(an); g.add(sp); }   // Sperrfeuer: Spanische Reiter
+      mz=.27; mlen=len+.08; top=c>=5?.72:c?.46:.42;
     }
     if(type==='rocket'){
       add(mesh(cyl(.16,.2,.09),S,0,.045,0)); for(const sx of [-1,1]) add(mesh(box(.04,.28,.12),C2,sx*.18,.2,0)); add(mesh(box(.1,.12,.14),A,0,.14,-.2));
@@ -840,7 +838,15 @@ const BUILD = {
       for(let i=0;i<cols;i++) for(let j=0;j<rows;j++){ const px=(i-(cols-1)/2)*.11, py=(j-(rows-1)/2)*.11;
         pod.add(mesh(cyl(.04,.04,.02,12),M(0x151513),px,py,.05+pl/2+.005,H)); if(HI){ const tp=mesh(cone(.032,.07,10),M(0xb8322a,{tex:'metal'}),px,py,.05+pl/2-.01); tp.rotation.x=H; pod.add(tp); } }
       if(HI) for(const sx of [-1,1]) pod.add(mesh(box(.02,.11*rows+.07,.03),S,sx*(.055*cols+.035),0,.12));
-      kit({w:.18,y:.18,back:-.22,top:.5}); mz=.42; mlen=.3; top=.62;
+      for(let i=0;i<a;i++) pod.add(mesh(box(.11*cols+.065,.11*rows+.065,.028),Ga,0,0,.05-pl/2+.05+i*.075));                          // Sprengkraft: Gurte, ab IV Grossrakete obenauf
+      if(a>=4){ pod.add(mesh(cyl(.045,.045,pl+.1,10),S,0,.055*rows+.075,.08,H)); const tp=mesh(cone(.045,.12,10),Ga,0,.055*rows+.075,.19+pl/2); tp.rotation.x=H; pod.add(tp); }
+      for(let i=0;i<b;i++){ const sx=i%2?1:-1; g.add(mesh(cyl(.032,.032,.3,8),i>2?S:Gb,sx*.31,bh+.035+Math.floor(i/2)*.068,-.04,H)); }     // Salve: Reserveraketen
+      let rtop=.62;
+      if(c){ const mh=.1+c*.03, dd=new THREE.Group(); add(mesh(cyl(.012,.012,mh,6),S,.2,.36+mh/2,-.14)); dd.position.set(.2,.36+mh,-.14); head.add(dd); rtop=.5+mh;      // Zielsuche: Suchkopf-Radar
+        const ds=mesh(new THREE.ConeGeometry(.06+c*.012,.05,12,1,true),M(PC[2],{emissive:PC[2],emissiveIntensity:.5,side:THREE.DoubleSide}),0,.03,.02); ds.rotation.x=-1.2; dd.add(ds); dd.add(mesh(ball(.02),Gc,0,.06,.06)); if(c>=3) spins.push(dd); }
+      for(let i=0;i<Math.min(d,4);i++){ const px=(i%2?1:-1)*(.055*cols+.012), py=(i>1?1:-1)*(.055*rows+.012); pod.add(mesh(cyl(.01,.01,.22,5),S,px,py,.05+pl/2+.1,H)); pod.add(mesh(ball(.022),Gd,px,py,.05+pl/2+.21)); }   // Panzerabwehr: Abstandszünder, ab V Seitenschürzen
+      if(d>=5) for(const sx of [-1,1]) add(mesh(box(.03,.3,.3),Gd,sx*.235,.22,.02));
+      mz=.42; mlen=.3; top=rtop;
     }
     if(type==='flame'){
       const RT=M(0xb8322a,{tex:'metal',metalness:.4});
@@ -848,7 +854,15 @@ const BUILD = {
       add(mesh(box(.15,.14,.2),C,0,.2,.02)); const len=.36+b*.05; bar(.03+a*.004,len,0,.22,A);
       { const pf=mesh(cone(.022,.08,6),M(0xffa030,{emissive:0xff7a2e,emissiveIntensity:1}),0,.22,len+.13); pf.rotation.x=H; bg.add(pf); }                           // Zündflamme
       if(HI){ const hs=add(mesh(new THREE.TorusGeometry(.1,.014,6,12,Math.PI),A,0,.3,-.09)); hs.rotation.y=H; add(mesh(box(.04,.1,.04),A,0,.12,.1)); }
-      kit({w:.1,y:.2,back:-.27,top:.44}); mz=.22; mlen=len+.1; top=.52;
+      for(let i=0;i<a;i++) bg.add(mesh(new THREE.TorusGeometry(.05+a*.004,.012,6,14),Ga,0,.22,.16+i*(len-.1)/Math.max(1,a)));      // Hitze: Heizwendeln, ab IV Weissglut-Düse
+      if(a>=4){ const wf=mesh(cone(.04,.14,8),M(0xfff1c2,{emissive:0xffd070,emissiveIntensity:1}),0,.22,len+.18); wf.rotation.x=H; bg.add(wf); }
+      if(b){ add(mesh(cyl(.05+b*.006,.05+b*.006,.2+b*.02,10),Gb,0,.31,-.01,H)); add(mesh(cyl(.028,.028,.014,10),M(0xe8e8e0),0,.37+b*.006,.02)); }       // Druck: Pumpe mit Manometer, ab III dritter Tank
+      if(b>=3){ add(mesh(cyl(.06,.06,.3,10),Gb,0,.26,-.31)); add(mesh(ball(.06),Gb,0,.41,-.31)); }
+      for(let i=0;i<c;i++){ g.add(mesh(box(.07,.13,.1),Gc,.31,bh+.065,-.22+i*.11)); g.add(mesh(box(.03,.025,.03),S,.31,bh+.143,-.22+i*.11)); }           // Napalm: Gel-Kanister
+      if(d){ bg.add(mesh(box(.07+d*.035,.035,.07),Gd,0,.22,len+.1));                                                                   // Feuerwand: Breitdüse, Seitendüsen, Ring
+        if(d>=3) for(const sx of [-1,1]){ const sg=new THREE.Group(); sg.position.set(sx*.05,.22,len-.1); sg.rotation.y=sx*.5; sg.add(mesh(cyl(.016,.016,.2,6),Gd,0,0,.1,H)); bg.add(sg); }
+        if(d>=5) bg.add(mesh(new THREE.TorusGeometry(.13,.014,6,18),Gd,0,.22,len+.1)); }
+      mz=.22; mlen=len+.1; top=.52;
     }
     if(type==='arty'){
       for(const sx of [-1,1]){ const w=add(mesh(cyl(.15,.15,.07,seg(16)),M(0x1c1f1a,{roughness:.9}),sx*.26,.15,0)); w.rotation.z=H; if(HI){ const hb=add(mesh(cyl(.06,.06,.08,8),S,sx*.26,.15,0)); hb.rotation.z=H; }
@@ -857,7 +871,15 @@ const BUILD = {
       const el=new THREE.Group(), len=.75+a*.06, r=.045+a*.008; el.position.set(0,.3,.02); el.rotation.x=-.5; bg.add(el);
       el.add(mesh(cyl(r,r*1.2,len,seg(14)),A,0,0,len/2,H)); el.add(mesh(cyl(r+.028,r+.028,.11,seg(14)),M(0x2a2a27,{tex:'metal',roughness:.9}),0,0,len,H)); el.add(mesh(box(.13,.13,.2),A,0,0,-.05));
       for(const sx of [-1,1]) el.add(mesh(cyl(.018,.018,.32,6),S,sx*.075,.0,.22,H)); if(HI) el.add(mesh(cyl(.02,.02,.1,6),S,.1,.04,-.05));
-      kit({w:.17,y:.22,back:-.17,top:.42}); mz=.3+Math.sin(.5)*len; mlen=Math.cos(.5)*len; top=.78;
+      for(let i=0;i<a;i++) el.add(mesh(new THREE.TorusGeometry(r+.02,.014,6,14),Ga,0,0,len*.35+i*.07));                             // Kaliber: Rohrringe, ab III Mündungsbremse mit Flügeln
+      if(a>=3) el.add(mesh(box(r*2+.13,.05,.1),Ga,0,0,len+.02));
+      for(let i=0;i<b;i++){ g.add(mesh(cyl(.03,.03,.13,8),M(THEME.gold,{metalness:.6,roughness:.4}),.37,bh+.065,-.28+i*.075)); g.add(mesh(cone(.03,.05,8),Gb,.37,bh+.155,-.28+i*.075)); }   // Ladetempo: Granaten, ab III Ladeautomat
+      if(b>=3) el.add(mesh(box(.17,.12,.16),Gb,0,.1,-.08));
+      if(c){ for(let i=0;i<3;i++){ const an=i/3*TAU, lg=mesh(cyl(.01,.01,.3,5),S,-.38+Math.sin(an)*.06,bh+.14,.2+Math.cos(an)*.06); lg.rotation.z=-Math.sin(an)*.4; lg.rotation.x=Math.cos(an)*.4; g.add(lg); }      // Präzision: Entfernungsmesser, Laser
+        g.add(mesh(box(.1+c*.01,.05,.07),S,-.38,bh+.31,.2)); g.add(mesh(cyl(.02,.02,.012,8),Gc,-.38,bh+.31,.24,H)); }
+      if(c>=3) el.add(mesh(cyl(.012,.012,len*.6,5),Gc,0,r+.035,len*.5,H));
+      if(d){ el.add(mesh(cyl(.085,.085,.09,12),Gd,0,0,-.19,H)); for(let i=0;i<d;i++){ const an=i/d*TAU; el.add(mesh(ball(.022),S,Math.cos(an)*.05,Math.sin(an)*.05,-.245)); } }      // Streumunition: Trommel mit Bomblets
+      mz=.3+Math.sin(.5)*len; mlen=Math.cos(.5)*len; top=.78;
     }
     if(type==='radar'){
       add(mesh(box(.32,.18,.26),C,0,.09,-.06)); add(mesh(box(.1,.06,.02),M(0x1c1f1a),-.06,.11,.075)); if(HI) for(let i=0;i<3;i++) add(mesh(box(.02,.02,.012),M(i?THEME.ok:THEME.bad,{emissive:i?THEME.ok:THEME.bad,emissiveIntensity:.9}),.05+i*.04,.12,.075));
@@ -866,14 +888,28 @@ const BUILD = {
       const dg=new THREE.Group(); dg.position.set(0,.2+mh,-.06); head.add(dg); spins.push(dg);
       { const ds=mesh(new THREE.ConeGeometry(.2+a*.02,.1,seg(18),1,true),M(T.color,{side:THREE.DoubleSide,tex:'metal',metalness:.4}),0,.06,.03); ds.rotation.x=-1.2; dg.add(ds); }
       dg.add(mesh(cyl(.012,.012,.2,6),S,0,.08,.1,1.2)); dg.add(mesh(ball(.03),M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:.9}),0,.15,.19)); dg.add(mesh(cyl(.04,.05,.06,8),A,0,0,0));
-      kit({w:.16,y:.1,back:-.2,top:.18}); mz=.5; mlen=0; top=.42+mh;
+      if(a){ const rr=mesh(new THREE.TorusGeometry(.2+a*.02,.012,6,20),Ga,0,.042,.077); rr.rotation.x=H-1.2; dg.add(rr); }             // Aufklärung: Schüsselrand, ab III zweite Antenne
+      if(a>=3){ const d2=mesh(new THREE.ConeGeometry(.09,.05,12,1,true),M(PC[0],{emissive:PC[0],emissiveIntensity:.5,side:THREE.DoubleSide}),0,.2,-.04); d2.rotation.x=1.2; dg.add(d2); dg.add(mesh(cyl(.01,.01,.16,5),S,0,.12,-.02)); }
+      for(let i=0;i<b;i++){ const hh=.3+i*.04; add(mesh(cyl(.007,.007,hh,5),S,.12-i*.05,.18+hh/2,-.17)); add(mesh(ball(.018),Gb,.12-i*.05,.18+hh,-.17)); }      // Feuerleitung: Funkantennen, ab III Lagebildschirm
+      if(b>=3) add(mesh(box(.012,.1,.18),Gb,.166,.1,-.06));
+      if(c){ dg.add(mesh(cyl(.03,.04,.12,10),S,0,-.06,.06,H)); dg.add(mesh(cyl(.022,.022,.012,10),Gc,0,-.06,.125,H));                 // Zielmarkierung: Laserkopf mit Strahlstäben
+        for(let i=1;i<c;i++) dg.add(mesh(cyl(.006,.006,.12+i*.03,4),Gc,(i%2?1:-1)*.025*Math.ceil(i/2),-.06,.18+i*.015,H)); }
+      for(let i=0;i<d;i++){ const an=1.2+i*.75, cx=Math.sin(an)*.36, cz=Math.cos(an)*.36; g.add(mesh(box(.15,.12,.15),WOOD,cx,bh+.06,cz)); g.add(mesh(box(.16,.025,.16),Gd,cx,bh+.09,cz)); }      // Frühwarnung: Nachschubkisten
+      mz=.5; mlen=0; top=.42+mh;
     }
     if(type==='miner'){
       add(mesh(box(.44,.2,.38),C,0,.12,-.04)); add(mesh(box(.3,.1,.22),C2,0,.27,-.08)); for(const sx of [-1,1]) add(mesh(box(.06,.1,.4),M(0x1c1f1a,{roughness:.9}),sx*.23,.05,-.04));
       for(let i=0;i<3+Math.min(3,b);i++) add(mesh(cyl(.07,.075,.026,12),M(0x1c1f1a,{roughness:.9}),.09,.335+i*.03,-.08));                                          // Minenvorrat
       { const ch=add(mesh(box(.13,.03,.42),S,-.09,.15,.3)); ch.rotation.x=.35; for(const sx of [-1,1]){ const rl=add(mesh(box(.012,.05,.42),S,-.09+sx*.065,.17,.3)); rl.rotation.x=.35; } }    // Rutsche
       add(mesh(ball(.03),M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:.9}),-.15,.35,-.16)); if(HI){ add(mesh(cyl(.012,.012,.3,6),S,.18,.42,-.2)); add(mesh(box(.12,.08,.02),M(0x9fd0e8,{roughness:.2}),-.08,.28,.03)); }
-      kit({w:.22,y:.14,back:-.25,top:.34}); mz=.3; mlen=.3; top=.55;
+      if(a){ const R=.085+a*.012; add(mesh(cyl(R,R*1.05,.05,14),M(0x1c1f1a,{roughness:.9}),-.1,.345,-.1)); add(mesh(cyl(R+.006,R+.006,.016,14),Ga,-.1,.35,-.1)); add(mesh(cyl(.025,.025,.03,8),Ga,-.1,.385,-.1));   // Sprengladung: Grossmine, ab IV mit Dornen
+        if(a>=4) for(let i=0;i<6;i++){ const an=i/6*TAU; add(mesh(cone(.014,.05,4),Ga,-.1+Math.cos(an)*R*.7,.395,-.1+Math.sin(an)*R*.7)); } }
+      for(let i=0;i<b;i++){ const z=.14+i*.08, rl=add(mesh(cyl(.016,.016,.15,6),Gb,-.09,.18-(z-.3)*.365,z)); rl.rotation.z=H; }                // Verlegetempo: Förderrollen, ab III zweite Rutsche
+      if(b>=3){ const c2=add(mesh(box(.13,.03,.42),S,.12,.15,.3)); c2.rotation.x=.35; }
+      if(c){ add(mesh(ball(.07+c*.008),Gc,.21,.3,.08)); add(mesh(cyl(.012,.012,.2,5),S,.13,.24,.2,H)); for(let i=1;i<c;i++) add(mesh(ball(.022),Gc,.21+(i%2?.05:-.04),.2-i*.025,.16+i*.03)); }   // Haftminen: Klebstofftank
+      for(let i=0;i<d;i++){ const hh=.2+i*.05; add(mesh(cyl(.007,.007,hh,5),S,-.18+i*.07,.32+hh/2,-.2)); add(mesh(ball(.02),Gd,-.18+i*.07,.32+hh,-.2)); }                    // Fernzünder: Antennen, ab III Sendering
+      if(d>=3){ const rg=add(mesh(new THREE.TorusGeometry(.07,.012,6,16),Gd,-.18+(d-1)*.07,.32+.2+(d-1)*.05,-.2)); rg.rotation.x=H; spins.push(rg); }
+      mz=.3; mlen=.3; top=d?.56+d*.05:.55;
     }
     if(type==='bank'){
       const GD = M(THEME.gold,{metalness:.6,roughness:.3,emissive:THEME.gold,emissiveIntensity:.3});
@@ -2709,7 +2745,7 @@ function giveGold(to){ if(to===NET.pid) return; const g=Math.min(25,state.gold);
 /* =====================================================================
    START
    ===================================================================== */
-window.TD = {sndTest,SND,cam:camera,view,viewTo,applyView,layout,get PHONE(){return PHONE;},get HI(){return HI;},THEME,TOWERS,PATHS,FUSION,HEROES,ENEMIES,MAPS,DIFFS,BUILD,NET,state,towers,enemies,mines,grid,prefs,thumb,lvStats,upgradeText,upgrade,sell,select,fuse,split,canFuse,startMatch,startWave,showMenu,showLex,showMP,useAbility,
+window.TD = {thumb,sndTest,SND,cam:camera,view,viewTo,applyView,layout,get PHONE(){return PHONE;},get HI(){return HI;},THEME,TOWERS,PATHS,FUSION,HEROES,ENEMIES,MAPS,DIFFS,BUILD,NET,state,towers,enemies,mines,grid,prefs,thumb,lvStats,upgradeText,upgrade,sell,select,fuse,split,canFuse,startMatch,startWave,showMenu,showLex,showMP,useAbility,
   setBuild,place,get hero(){return hero;},get heroes(){return heroes;},get players(){return players;},get dist(){return dist;},get breakWalls(){return breakWalls;},get map(){return MAP;},loadMap,recomputePaths,spawnEnemy,idx};   // zum Basteln in der Konsole
 showMenu(); fitCamera(); state.booted=true;
 if(document.fonts) document.fonts.ready.then(fitCamera);
