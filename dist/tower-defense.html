@@ -556,7 +556,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 32', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 33', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -3545,6 +3545,7 @@ function showLex(back){
 card.addEventListener('click',e=>{
   const o=e.target.closest('.opt');
   if(o && o.classList.contains('lock')) return;
+  if(o && (o.dataset.lmode||o.dataset.lmap||o.dataset.ldiff||NET.lobby&&NET.on)) return;                           // Karten in der Lobby behandelt net.js
   if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; save(); showMenu(); card.scrollTop=sc; return; }
   const lt=e.target.closest('[data-lt],[data-lw]');
   if(lt){ if(lt.dataset.lt) lex.tab=lt.dataset.lt; if(lt.dataset.lw) lex.w=lt.dataset.lw; showLex(); return; }
@@ -3957,13 +3958,17 @@ function showLobby(){
   <h2>Dein Spezialist</h2><div class="tabs">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="a ${k===myHero?'hot':''}" data-lh="${k}">${HEROES[k].name}</button>`:`<button class="a lockb" disabled title="Ab Rang ${RANKS[HERO_RANK[k]]}">${HEROES[k].name} · ab ${RANKS[HERO_RANK[k]]}</button>`).join('')}</div>
   <p class="sub" style="margin:0"><b style="color:var(--txt)">${HEROES[myHero].abil}:</b> ${HEROES[myHero].active} ${HEROES[myHero].passive}</p>
   <h2>Karte und Schwierigkeit</h2>
-  ${NET.host?`<div class="seg"><select class="inp" id="lbMap">${MAPS.map(x=>mapOpen(x)?`<option value="${x.id}" ${x.id===L.map?'selected':''}>${x.mode==='maze'?'Labyrinth':'Strecke'}: ${x.name} (${x.level})</option>`:`<option disabled>${x.name}: gesperrt, braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'}</option>`).join('')}</select>
-    <select class="inp" id="lbDiff">${Object.keys(DIFFS).map(k=>`<option value="${k}" ${k===L.diff?'selected':''}>${DIFFS[k].name} · Ziel: Welle ${DIFFS[k].goal}</option>`).join('')}</select></div>`
-   :`<p class="sub" style="margin:0">${m.mode==='maze'?'Labyrinth':'Strecke'}: ${m.name} · ${DIFFS[L.diff].name}. Der Ersteller wählt Karte und Schwierigkeit und startet das Match.</p>`}
+  ${NET.host?`<div class="seg"><button class="opt ${m.mode==='maze'?'on':''}" data-lmode="maze"><b>Labyrinth</b><small>Ihr baut den Weg der Gegner selbst.</small></button><button class="opt ${m.mode==='track'?'on':''}" data-lmode="track"><b>Strecke</b><small>Fester Weg: Türme stehen daneben.</small></button></div>
+    <div class="grid" style="margin-top:8px">${MAPS.filter(x=>x.mode===m.mode).map(x=>mapOpen(x)?`<button class="opt ${x.id===L.map?'on':''}" data-lmap="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level}</small></button>`:`<button class="opt lock" disabled><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>gesperrt · braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'}</small></button>`).join('')}</div>
+    <div class="seg three" style="margin-top:8px">${Object.keys(DIFFS).map(k=>`<button class="opt ${k===L.diff?'on':''}" data-ldiff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>`
+   :`<div class="grid"><div class="opt on" style="cursor:default"><img alt="" src="${mapThumb(m)}"><b>${m.name}</b><small>${m.mode==='maze'?'Labyrinth':'Strecke'} · Stufe: ${m.level}</small></div><div class="opt on" style="cursor:default"><b>${DIFFS[L.diff].name}</b><small>${DIFFS[L.diff].lives} Leben · Ziel: Welle ${DIFFS[L.diff].goal}</small></div></div>
+    <p class="sub" style="margin:8px 0 0">Der Ersteller wählt Karte und Schwierigkeit und startet das Match.</p>`}
   ${NET.host?`<button class="go" id="lbStart">Match starten</button>`:`<p class="sub" style="margin:14px 0 0">Warte auf den Start …</p>`}
   <button class="go sec" id="lbLeave">Raum verlassen</button>`,true);
 }
-card.addEventListener('change',e=>{ if(!NET.host) return; if(e.target.id==='lbMap'){ prefs.map=e.target.value; prefs.mode=MAPS.find(m=>m.id===prefs.map).mode; } if(e.target.id==='lbDiff') prefs.diff=e.target.value; save(); showLobby(); });
+card.addEventListener('click',e=>{ if(!NET.host) return; const b=e.target.closest('[data-lmode],[data-lmap],[data-ldiff]'); if(!b || b.disabled) return; const sc=card.scrollTop;      // Ersteller wählt Modus, Karte und Schwierigkeit per Karte
+  if(b.dataset.lmode){ prefs.mode=b.dataset.lmode; const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); if(!ms.some(x=>x.id===prefs.map)) prefs.map=ms[0].id; }
+  if(b.dataset.lmap){ prefs.map=b.dataset.lmap; prefs.mode=MAPS.find(x=>x.id===prefs.map).mode; } if(b.dataset.ldiff) prefs.diff=b.dataset.ldiff; save(); sfx('click'); showLobby(); card.scrollTop=sc; });
 function lobbyHero(k){ if(!heroOpen(k)) return; prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; players[0].art=artOf(k); showLobby(); } else { netSend({t:'hero',hero:k,art:artOf(k)}); } }
 function lobbyStart(){
   const cfg={map:prefs.map,diff:prefs.diff,heroes:players.map(p=>({id:p.heroId,auto:p.auto,art:artClean(p.art)}))};

@@ -271,6 +271,7 @@ function showLex(back){
 card.addEventListener('click',e=>{
   const o=e.target.closest('.opt');
   if(o && o.classList.contains('lock')) return;
+  if(o && (o.dataset.lmode||o.dataset.lmap||o.dataset.ldiff||NET.lobby&&NET.on)) return;                           // Karten in der Lobby behandelt net.js
   if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; save(); showMenu(); card.scrollTop=sc; return; }
   const lt=e.target.closest('[data-lt],[data-lw]');
   if(lt){ if(lt.dataset.lt) lex.tab=lt.dataset.lt; if(lt.dataset.lw) lex.w=lt.dataset.lw; showLex(); return; }
