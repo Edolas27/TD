@@ -1871,8 +1871,8 @@ function applyView(){
   const bc=$('bCenter'), hid=view.zoom<1.03||state.menu||!state.started; if(bc.hidden!==hid) bc.hidden=hid;
 }
 function setOffset(){ camera.setViewOffset(innerWidth,innerHeight,view.ox,view.oy+view.lift,innerWidth,innerHeight); camera.updateProjectionMatrix(); }
-function viewTo(zoom,x,z){ view.to={zoom,x,z}; }
-function resetView(){ view.zoom=1; view.x=view.z=0; view.to=null; view.lift=view.liftT=0; }
+function viewTo(zoom,x,z){ view.to={zoom,x,z}; glide=null; }
+function resetView(){ glide=null; edge=null; view.zoom=1; view.x=view.z=0; view.to=null; view.lift=view.liftT=0; }
 function anchorTo(A,x,y){ if(!A) return; const P=pointAt(x,y); if(!P) return; view.x+=A.x-P.x; view.z+=A.z-P.z; applyView(); liftSel(); }
 function liftSel(){               // am Handy: gewählten Turm über das Blatt heben
   let L=0; const t=state.sel;
@@ -1895,7 +1895,7 @@ function fitCamera(){
   const rail=document.body.classList.contains('rail'), br=botEl.getBoundingClientRect(), tb=topEl.getBoundingClientRect().bottom;
   const top=tb+8, bot=(rail?infoEl.getBoundingClientRect().top:br.top)-8, cy=(top+bot)/2, x0=6, x1=(rail?br.left:W)-6, cx=(x0+x1)/2, rs=document.documentElement.style;
   rs.setProperty('--pt',(top+2)+'px'); rs.setProperty('--pb',(Hh-bot+2)+'px'); rs.setProperty('--th',tb+'px'); rs.setProperty('--rw',(rail?W-br.left:0)+'px');
-  view.ox=W/2-cx; view.oy=Hh/2-cy; view.lift=0; setOffset();
+  view.ox=W/2-cx; view.oy=Hh/2-cy; view.lift=0; view.area={x0,x1,y0:top,y1:bot}; setOffset();
   const portrait=W<Hh*.9, a=THREE.MathUtils.degToRad(62);
   const dir=portrait?new THREE.Vector3(Math.cos(a),Math.sin(a),0):new THREE.Vector3(0,Math.sin(a),Math.cos(a));
   const v=new THREE.Vector3();
@@ -1968,10 +1968,12 @@ canvas.addEventListener('pointerdown',e=>{
   if(!state.started||state.over||state.menu) return;
   try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
   if(state.touch && ptrs.size>=2){               // zwei Finger: zoomen und verschieben, der Bau-Finger ist damit abgebrochen
-    endPeek(); drag=null; down=null; gest=true; view.to=null; if(ptrs.size===2){ const m=mid2(); pinch={d:m.d,z:view.zoom,A:pointAt(m.x,m.y)}; } return; }
+    endPeek(); drag=null; down=null; gest=true; view.to=null; pan=null; glide=null; edge=null; if(ptrs.size===2){ const m=mid2(); pinch={d:m.d,z:view.zoom,A:pointAt(m.x,m.y)}; } return; }
   const c=cellAt(e.clientX,e.clientY), b=state.build;
   const raze = b==='raze' || (e.button===2 && (b==='wall'||!b) && MAP.mode==='maze');
   if(e.button===1 || (e.button===2 && !raze)){ if(e.button===1) e.preventDefault(); pan={A:pointAt(e.clientX,e.clientY)}; view.to=null; if(e.button===1) down=null; return; }
+  glide=null;
+  if(e.button===0 && !b && view.zoom>1.02){ pan={A:pointAt(e.clientX,e.clientY),one:true,active:false,vx:0,vz:0,t:performance.now()}; view.to=null; }     // ein Finger (oder linke Maustaste) verschiebt, solange gezoomt ist und nichts gebaut wird
   if(!c) return;
   if(state.touch && !b && !state.aim && !state.fuse && !state.pingMode){ const o=occAt(c);       // lange drücken: Reichweite und Kurzinfo, ohne das Fenster zu öffnen
     if(o){ clearTimeout(peekT); peekT=setTimeout(()=>{ peekT=0; if(!down||gest) return; peek=true; showRing(o); buzz(8); toast(peekText(o),2600); },430); } }
@@ -1981,34 +1983,49 @@ canvas.addEventListener('pointerdown',e=>{
   else if(b==='wall'){ drag={mode:'wall',start:c,last:c,n:0,active:false,moved:false,why:null};
     if(!state.touch){ drag.active=true; drag.why=place(c.c,c.r); if(!drag.why) drag.n++; } }
 });
+let glide=null, edge=null;
+function previewTo(x,y){ const c2=cellAt(x,y-Math.min(64,innerHeight*.13)); if(c2 && !same(c2,state.hover)){ state.hover=c2; updateGhost(); updateUI(); } }
+function dragTo(c){
+  if(c && !same(c,drag.last)){
+    const act = k => { if(drag.mode==='raze'){ if(razeAt(k)) drag.n++; } else { const why=place(k.c,k.r); if(!why) drag.n++; else if(why==='Nicht genug Gold') drag.poor=true; } };
+    if(!drag.moved && (drag.right || !drag.active)){ drag.active=true; act(drag.start); }
+    for(const k of lineCells(drag.last,c)) act(k);
+    drag.last=c; drag.moved=true; state.hover=c; updateGhost();
+  }
+}
+/* Rand-Schieben: beim Bauen an den Bildschirmrand ziehen lässt die Karte langsam mitwandern */
+function edgeStep(dt){
+  if(!edge || view.zoom<=1.02 || !view.area) return; const a=view.area, m=46;
+  const dx=edge.x<a.x0+m?-1:edge.x>a.x1-m?1:0, dy=edge.y<a.y0+m?-1:edge.y>a.y1-m?1:0; if(!dx&&!dy) return;
+  const cx=(a.x0+a.x1)/2, cy=(a.y0+a.y1)/2, A=pointAt(cx,cy), x0=view.x, z0=view.z; anchorTo(A,cx-dx*300*dt,cy-dy*300*dt);
+  if(x0===view.x && z0===view.z) return;
+  if(drag) dragTo(cellAt(edge.x,edge.y)); else if(state.build) previewTo(edge.x,edge.y);
+}
 canvas.addEventListener('pointermove',e=>{
   const pp=ptrs.get(e.pointerId); if(pp){ pp.x=e.clientX; pp.y=e.clientY; }
   if(pinch){ if(ptrs.size>=2){ const m=mid2(); view.zoom=clamp(pinch.z*m.d/pinch.d,1,ZMAX); applyView(); anchorTo(pinch.A,m.x,m.y); } return; }
   if(gest) return;
-  if(pan){ if(e.buttons) anchorTo(pan.A,e.clientX,e.clientY); else pan=null; return; }
   if(peekT && down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>10){ clearTimeout(peekT); peekT=0; }
+  if(pan){
+    if(!e.buttons && e.pointerType==='mouse'){ pan=null; return; }
+    if(pan.one && !pan.active){ if(down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>10 && !peek) pan.active=true; else return; }
+    const x0=view.x, z0=view.z, nowT=performance.now(), dtp=Math.max(.008,(nowT-pan.t)/1000); pan.t=nowT;
+    anchorTo(pan.A,e.clientX,e.clientY); pan.vx=pan.vx*.5+(view.x-x0)/dtp*.5; pan.vz=pan.vz*.5+(view.z-z0)/dtp*.5; return; }
   if(e.pointerType!=='mouse' && !drag && down && state.build && state.build!=='wall' && state.build!=='raze'){     // Bauvorschau ein Stück über dem Finger, damit der Daumen sie nicht verdeckt
-    if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>12){ const c2=cellAt(e.clientX,e.clientY-Math.min(64,innerHeight*.13)); if(c2 && !same(c2,state.hover)){ state.hover=c2; updateGhost(); updateUI(); } }
+    if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>12){ edge={x:e.clientX,y:e.clientY}; previewTo(e.clientX,e.clientY); }
     return; }
   const c=cellAt(e.clientX,e.clientY);
-  if(drag){
-    if(c && !same(c,drag.last)){
-      const act = k => { if(drag.mode==='raze'){ if(razeAt(k)) drag.n++; } else { const why=place(k.c,k.r); if(!why) drag.n++; else if(why==='Nicht genug Gold') drag.poor=true; } };
-      if(!drag.moved && (drag.right || !drag.active)){ drag.active=true; act(drag.start); }
-      for(const k of lineCells(drag.last,c)) act(k);
-      drag.last=c; drag.moved=true; state.hover=c; updateGhost();
-    }
-    return;
-  }
+  if(drag){ edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
   if(e.pointerType!=='mouse') return;
   const h=state.hover; if(same(c,h)||(!c&&!h)) return; state.hover=c; updateGhost();
   if(state.fuse){ const o=occAt(c); if(o&&o.members&&canFuse(state.fuse,o)){ const lv=lvOf(state.fuse); lvOf(o).forEach((v,i)=>{ if(v) lv[i]=v; }); setBig(state.fuse.type,lv,FUSION[o.type][maskOf(state.fuse)|maskOf(o)]); } else setSel(true); }
 });
 canvas.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!drag){ state.hover=null; updateGhost(); } });
-canvas.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) gest=false; pan=null; endPeek(); down=null; drag=null; });
+canvas.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) gest=false; pan=null; edge=null; endPeek(); down=null; drag=null; });
 canvas.addEventListener('auxclick',e=>e.preventDefault());
 canvas.addEventListener('pointerup',e=>{
-  ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; pan=null;
+  ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; const pn=pan; pan=null; edge=null;
+  if(pn && pn.one && pn.active && !gest){ if(performance.now()-pn.t<90 && Math.hypot(pn.vx,pn.vz)>.8) glide={vx:pn.vx,vz:pn.vz}; down=null; drag=null; endPeek(); return; }     // Nachgleiten
   if(gest){ if(!ptrs.size) gest=false; down=null; drag=null; return; }
   if(peek){ endPeek(); down=null; drag=null; return; } endPeek();
   if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); down=null;
@@ -2400,7 +2417,7 @@ function showHelp(back){
   <h2>Steuerung</h2>
   <ul><li><b>PC:</b> Die Zifferntasten wählen Türme, Tab wechselt zwischen Waffen und Bauten, Klick baut. Mauern: gedrückt halten und ziehen. Rechtsklick-Ziehen oder X reisst Mauern ab. Leertaste = Welle, Q = Fähigkeit, M , . - = Upgrade auf Pfad 1 bis 4, Entf = verkaufen, Strg+Z = letzten Bau zurück, + / − = Tempo, P = Pause, F = Vollbild.</li>
   <li><b>Touch:</b> Turm wählen, Feld antippen = Vorschau, nochmals tippen oder «Bauen» = bauen. Mit dem Finger ziehen schiebt die Vorschau über dem Daumen mit. Mauern und Abriss: über die Felder wischen. Lange auf einen Turm drücken zeigt Reichweite und Kurzinfo.</li>
-  <li><b>Zoom:</b> Zwei Finger auseinanderziehen zoomt, zwei Finger schieben verschiebt die Karte. Doppeltipp auf ein freies Feld zoomt dorthin und wieder zurück. Am PC: Mausrad zoomt, mittlere Maustaste (oder Rechtsklick-Ziehen, wenn gerade kein Mauer-Abriss aktiv ist) verschiebt.</li></ul>
+  <li><b>Zoom:</b> Zwei Finger auseinanderziehen zoomt, zwei Finger schieben verschiebt die Karte. Ist gezoomt und nichts zum Bauen gewählt, verschiebt auch ein Finger (am PC die linke Maustaste). Beim Bauen an den Bildschirmrand ziehen lässt die Karte mitwandern. Doppeltipp auf ein freies Feld zoomt dorthin und wieder zurück. Am PC: Mausrad zoomt, mittlere Maustaste (oder Rechtsklick-Ziehen, wenn gerade kein Mauer-Abriss aktiv ist) verschiebt.</li></ul>
   <button class="go" id="hBack">Zurück</button>`);
   card.dataset.back=back;
 }
@@ -2659,6 +2676,9 @@ function loop(now){
   step(dt);
   if(view.to && !state.menu){ const q=Math.min(1,dt*9), o=view.to; view.zoom+=(o.zoom-view.zoom)*q; view.x+=(o.x-view.x)*q; view.z+=(o.z-view.z)*q;
     if(Math.abs(o.zoom-view.zoom)<.01 && Math.abs(o.x-view.x)+Math.abs(o.z-view.z)<.03){ view.zoom=o.zoom; view.x=o.x; view.z=o.z; view.to=null; } applyView(); liftSel(); }
+  if(glide){ const x0=view.x, z0=view.z; view.x+=glide.vx*dt; view.z+=glide.vz*dt; const f=Math.exp(-dt*5.5); glide.vx*=f; glide.vz*=f; applyView(); liftSel();
+    if(Math.hypot(glide.vx,glide.vz)<.25 || (x0===view.x&&z0===view.z)) glide=null; }
+  if(edge) edgeStep(dt);
   if(view.lift!==view.liftT){ view.lift+=(view.liftT-view.lift)*Math.min(1,dt*10); if(Math.abs(view.liftT-view.lift)<.6) view.lift=view.liftT; setOffset(); }
   if(autoDetail && HI && state.started && !state.paused && !state.menu && !document.hidden){ fpsAcc+=now-fpsLast<500?now-fpsLast:0; fpsN++;       // ruckelt es dauerhaft, Details automatisch senken
     if(fpsAcc>5000){ const fps=fpsN/(fpsAcc/1000); fpsAcc=fpsN=0; if(fps<21){ setDetail(false,true); toast('Grafik-Details gesenkt, damit es flüssig läuft',3200); } } }
