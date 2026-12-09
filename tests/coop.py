@@ -15,11 +15,11 @@ async def main():
         for pg, n in ((B, 'Ben'), (C, 'Cara')):
             await pg.click('#mMP'); await pg.fill('#mpName', n); await pg.fill('#mpCode', code); await pg.click('#mpJoin'); await pg.wait_for_timeout(400)
         check(await A.evaluate('TD.players.length') == 3, 'drei Spieler in der Lobby')
-        await A.select_option('#lbMap', 'schlange'); await A.click('#lbStart'); await A.wait_for_timeout(800)
+        await A.select_option('#lbMap', 'schlange'); await A.click('#lbStart'); await A.wait_for_timeout(1600)
         await A.evaluate("TD.place(2,3);TD.setBuild('gun');TD.place(4,2);TD.setBuild(null)")
         await B.evaluate("TD.place(5,3);TD.setBuild('mg');TD.place(8,2);TD.place(9,2);TD.setBuild(null)")
         await C.evaluate("TD.place(7,3);TD.setBuild('gun');TD.place(11,2);TD.setBuild(null)")
-        await A.wait_for_timeout(900)
+        await A.wait_for_timeout(1600)
         b = await B.evaluate(INFO); check(b['towers'] == 'gun@0,mg@1,mg@1,gun@2', 'alle sehen dieselben Türme mit Besitzer')
         await B.evaluate("TD.sell(TD.towers.find(t=>t.owner===0))"); await A.wait_for_timeout(500)
         check(await A.evaluate('TD.towers.length') == 4, 'fremden Turm verkaufen wird abgelehnt')

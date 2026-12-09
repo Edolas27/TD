@@ -15,7 +15,7 @@ const HERO_LOOK = {      // Uniformfarbe, Hautton, Haarfarbe
 /* Haltung: Gelenkpunkte [x,y,z]. Beine im Körper-Raum (Boden bei y=.1), Arme im Rumpf-Raum (Ursprung = Taille), Blick nach +z.
    lean = Vorbeugen, twist = Drehung des Oberkörpers, head = [Nicken, Drehen]. Der rechte Arm (aR) ist um die Schulter beweglich. */
 const HERO_POSE = {
-  cmd:  {lean:-.06,twist:-.22,head:[-.08,.2],  kL:[-.1,.34,.1],   fL:[-.13,.14,.17], kR:[.11,.33,-.04], fR:[.15,.14,-.13], eL:[-.27,.13,.0],  wL:[-.2,.02,.12],  eR:[.07,-.1,.12],  wR:[.06,.0,.29]},
+  cmd:  {face:'r',lean:-.06,twist:-.22,head:[-.08,.2],  kL:[-.1,.34,.1],   fL:[-.13,.14,.17], kR:[.11,.33,-.04], fR:[.15,.14,-.13], eL:[-.27,.13,.0],  wL:[-.2,.02,.12],  eR:[.07,-.1,.12],  wR:[.06,.0,.29]},
   ice:  {lean:.2,  twist:.25, head:[.1,-.3],   kL:[-.12,.3,.15],  fL:[-.14,.14,.2],  kR:[.12,.27,-.02], fR:[.17,.14,-.17], eL:[-.3,.25,.08],  wL:[-.17,.4,.06],  eR:[.06,-.13,.1],  wR:[-.03,-.02,.19]},
   hunt: {hip:.37,lean:.16,twist:-.5,head:[.02,.42], kL:[-.1,.37,.2],  fL:[-.11,.14,.2],  kR:[.11,.15,.0],   fR:[.14,.15,-.23], eL:[-.2,.1,.2],    wL:[-.02,.2,.36],  eR:[.09,-.13,.04], wR:[-.05,-.05,.17]},
   demo: {lean:-.08,twist:.18,head:[-.12,-.15], kL:[-.15,.33,.04], fL:[-.21,.14,.07], kR:[.15,.33,.02],  fR:[.21,.14,-.03], eL:[-.28,.12,.04], wL:[-.2,.04,.17],  eR:[.12,.1,.06],   wR:[.14,.32,.12]},
@@ -24,9 +24,80 @@ const HERO_POSE = {
   eng:  {lean:.05,twist:.12,head:[.2,-.06],      kL:[-.1,.33,.05],  fL:[-.13,.14,.09], kR:[.1,.33,.0],    fR:[.13,.14,-.05], eL:[-.27,.08,.12], wL:[-.15,.08,.28], eR:[.07,-.17,.12], wR:[-.05,-.19,.28]},
   trade:{lean:-.04,twist:-.14,head:[0,.18],    kL:[-.09,.33,.04], fL:[-.12,.14,.08], kR:[.1,.33,.0],    fR:[.15,.14,-.04], eL:[-.27,.1,.04],  wL:[-.21,.04,.17], eR:[.09,-.1,.12],  wR:[.11,.03,.23]},
 };
-let HERO_FACE = 'b';      // Kopf-Stil: 'b' = markant (gewählt), 'a' = natürlich, 'c' = taktisch, '0' = rund
+const HERO_HEAD = {      // Charakterkopf je Figur
+  cmd:  {jaw:.85,chin:.8,brow:.9,nose:1.08,stub:.35,grey:.9,age:.6,iris:0x5b7186,lid:.09,stache:1},        // alter Offizier: Schnauz, graue Schläfen
+  hunt: {jaw:.65,chin:.7,brow:.8,nose:1.12,stub:.85,age:.75,iris:0x6b5a34,lid:.12,scar:1},                // wettergegerbt, Narbe, Dreitagebart
+  demo: {jaw:1,chin:.9,brow:.75,nose:1.05,stub:.55,fat:.35,iris:0x3a2c1c,lid:.04,drop:.02},                         // breiter Schädel, Stiernacken
+  ice:  {jaw:.45,chin:.5,brow:.45,nose:.94,stub:.12,iris:0x4f7a52,lid:-.04},                               // jung, glatt rasiert
+  smith:{jaw:.22,chin:.32,brow:.2,nose:.8,lip:1,fem:1,iris:0x4f8a5a,lid:-.07,freck:1,vol:.05},             // Sommersprossen, volle Lippen
+  scout:{jaw:.3,chin:.45,brow:.3,nose:.84,lip:.6,fem:1,age:.25,iris:0x2e2217,lid:.03,vol:.04,drop:.015},             // schmal, wacher Blick
+  eng:  {jaw:.5,chin:.45,brow:.5,nose:1.0,stub:.25,age:.3,iris:0x4a5d78,glass:1,drop:.042},                          // Brille
+  trade:{jaw:.8,chin:.4,brow:.7,nose:1.16,fat:.8,grey:1,iris:0x5a4a30,lid:.05,stache:2},                   // rundes Gesicht, grosser Schnauz
+};
+let HERO_FACE = 'r';      // Kopf-Stil: 'b' = markant (gewählt), 'a' = natürlich, 'c' = taktisch, '0' = rund
 const V3 = (a,b,c) => Array.isArray(a) ? new THREE.Vector3(a[0],a[1],a[2]) : new THREE.Vector3(a,b,c);
 const heroSimple = BUILD.hero;
+/* ---------- Geformter Kopf: eine durchgehende Fläche statt zusammengesetzter Kugeln ----------
+   Eine Kugel wird Punkt für Punkt zur Kopfform verschoben (Stirn, Brauenwulst, Augenhöhlen, Nase, Wangenknochen, Lippen,
+   Kiefer, Kinn). Hautfarbe, Lippen, Bartschatten und Schatten in den Augenhöhlen liegen als Farbe auf den Punkten.
+   o: {skin,hair, jaw 0..1 Kieferbreite, chin, brow, nose, stub Bartschatten, grey graue Schläfen, age hagere Wangen, iris} */
+const HEAD_MAT = {};
+function headMat(rough){ return HEAD_MAT[rough] || (HEAD_MAT[rough]=new THREE.MeshStandardMaterial({vertexColors:true,roughness:rough,metalness:0})); }
+function heroHead(par,o){
+  const W=HI?80:36, Hh=HI?56:26, rx=.089, ry=.125, rz=.1, y0=.01-(o.drop||0);
+  const G=(a,b,s)=>Math.exp(-((a-b)/s)*((a-b)/s)), ss=(a,b,x)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
+  const C=c=>new THREE.Color(c), skin=C(o.skin), lipC=skin.clone().lerp(C(o.lip?0xa8323a:0x8e3d34),.5+(o.lip||0)*.2), stubC=skin.clone().lerp(C(o.hair),.4).multiplyScalar(.86), darkC=skin.clone().multiplyScalar(.58), warmC=skin.clone().lerp(C(0xd2664e),.3),
+    hairC=C(o.hair), greyC=C(0xb9b6ad), tmp=new THREE.Color();
+  const lipF=o.lip||0, fat=o.fat||0, jaw=o.jaw==null?.6:o.jaw, chin=o.chin==null?.6:o.chin, brow=o.brow==null?.6:o.brow, nose=o.nose==null?1:o.nose, age=o.age||0;
+  const shape=(dx,dy,dz,out)=>{ const u=dx, v=dy, au=Math.abs(u), F=ss(-.05,.45,dz); let x=dx*rx, y=dy*ry, z=dz*rz*(dz<0?1.1:1);
+    x*=1+.085*ss(-.05,.4,v); x*=1-.05*G(v,.32,.16)*G(dz,.45,.3);                                                   // Schläfen leicht eingezogen
+    x*=1+(.02+jaw*.07)*G(v,-.5,.2);                                                        // Kieferwinkel
+    x*=1-(.42-jaw*.1)*ss(-.5,-.98,v);                                                    // zum Kinn hin schmaler
+    if(v<-.86) y=-ry*(.86+(-v-.86)*.5);                                                  // Kinn unten abgeflacht
+    z+=F*(.006+brow*.006)*G(v,.27,.06)*(.5+.5*ss(.06,.3,au))*(1-ss(.72,.95,au));          // Brauenwulst
+    z-=F*.018*G(au,.4,.2)*G(v,.13,.085);                                                  // Augenhöhlen
+    { const t=Math.min(1,Math.max(0,(.22-v)/.42)), hN=v>.22?.005*G(v,.22,.08):v<-.2?.036*G(v,-.2,.04):.005+.031*t*t*(1.6-.6*t); z+=F*nose*hN*G(u,0,.085+.05*t); }   // Nasenrücken bis Spitze
+    z+=F*nose*.011*G(au,.15,.055)*G(v,-.21,.04);                                          // Nasenflügel
+    z+=F*.008*G(au,.62,.2)*G(v,-.03,.12); x+=Math.sign(u)*F*.003*G(au,.7,.2)*G(v,-.03,.12);   // Wangenknochen
+    z-=F*(.003+age*.006)*G(au,.55,.17)*G(v,-.36,.13);                                     // Wangen eingefallen
+    z+=F*.007*G(u,0,.32)*G(v,-.43,.13); z+=F*fat*.012*G(au,.5,.25)*G(v,-.4,.22); x*=1+fat*.09*G(v,-.45,.3);                                                   // Mundpartie
+    { const lw=1-ss(.19,.3,au); z+=F*lw*((.006+lipF*.003)*G(v,-.39,.03+lipF*.006)+(.0075+lipF*.004)*G(v,-.478,.034+lipF*.006)-.008*G(v,-.433,.013)); z-=F*.004*G(au,.3,.05)*G(v,-.44,.05); }   // Lippen, Mundwinkel
+    z-=F*.004*G(u,0,.2)*G(v,-.58,.05);                                                    // Kerbe unter der Unterlippe
+    z+=F*(.016+chin*.01)*G(u,0,.3)*G(v,-.76,.14);                                         // Kinn
+    z+=F*.01*ss(-.35,-.8,v)*(1-ss(.5,.9,au));                                             // Unterkiefer nach vorn
+    out.set(x,y0+y,z); return F; };
+  const build=(hair)=>{ const geo=new THREE.SphereGeometry(1,W,Hh), p=geo.attributes.position, col=new Float32Array(p.count*3), q=new THREE.Vector3();
+    for(let i=0;i<p.count;i++){ const dx=p.getX(i), dy=p.getY(i), dz=p.getZ(i), u=dx, v=dy, au=Math.abs(u), F=shape(dx,dy,dz,q);
+      if(hair){ const line=-.38+.95*ss(-.35,.5,dz)+.07*G(au,.5,.16)*F*(.4+age)-.16*G(dz,.12,.12)*G(v,.0,.2), on=ss(line-.03,line+.05,v);   // Haaransatz, Koteletten
+        q.multiplyScalar(1+(on*(o.vol||.03)-(1-on)*.2)); q.y-=(1-on)*.0; tmp.copy(hairC).lerp(greyC,.75*(o.grey||0)*ss(.75,.3,v)*ss(.35,.8,au)); tmp.multiplyScalar(.85+.3*G(v,.6,.5)); }
+      else { tmp.copy(skin); const lw=(1-ss(.2,.29,au))*ss(.45,.75,dz), wl=lw*ss(.2,.6,G(v,-.435,.058));
+        tmp.lerp(warmC,.55*F*G(au,.55,.22)*G(v,-.17,.16)+.35*F*G(u,0,.1)*G(v,-.17,.07));                   // Wangen, Nasenspitze
+        tmp.lerp(darkC,.5*F*G(au,.4,.17)*G(v,.15,.055)+.22*F*G(au,.3,.06)*G(v,-.3,.12)*age+.25*ss(-.8,-1,v));      // Schatten unter den Brauen, Falte, unter dem Kinn
+        tmp.lerp(stubC,(o.stub||0)*Math.max(ss(-.2,-.42,v)*(1-wl)*ss(-.3,.1,dz),.9*G(v,-.33,.045)*G(u,0,.26)*F));   // Bartschatten
+        tmp.lerp(darkC,.34*F*G(au,.19,.05)*ss(.16,-.02,v)*ss(-.3,-.2,v)+.5*F*G(u,0,.13)*G(v,-.265,.022));                             // Schatten neben und unter der Nase
+        tmp.lerp(lipC,wl*(.75+lipF*.25)); if(o.freck) tmp.lerp(darkC,.35*F*G(v,-.05,.1)*(Math.sin(dx*93)*Math.sin(dy*71+dx*40)>.55?1:0)); }
+      p.setXYZ(i,q.x,q.y,q.z); col[i*3]=tmp.r; col[i*3+1]=tmp.g; col[i*3+2]=tmp.b; }
+    geo.setAttribute('color',new THREE.BufferAttribute(col,3)); geo.computeVertexNormals();
+    { const n=geo.attributes.normal; for(let r=0;r<=Hh;r++){ const a=r*(W+1), b=a+W, nx=n.getX(a)+n.getX(b), ny=n.getY(a)+n.getY(b), nz=n.getZ(a)+n.getZ(b), l=Math.hypot(nx,ny,nz)||1; n.setXYZ(a,nx/l,ny/l,nz/l); n.setXYZ(b,nx/l,ny/l,nz/l); } }   // Naht glätten
+    const m=new THREE.Mesh(geo,headMat(hair?.88:.6)); m.castShadow=true; par.add(m); return m; };
+  build(false); if(o.hairOn!==false) build(true);
+  const mk=(geo,mat,x,y,z)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); par.add(m); return m; }, sg=HI?14:8;
+  const sk=Ms(shade(o.skin,.9),{roughness:.65}), sk2=Ms(shade(o.skin,.72),{roughness:.7}), wh=Ms(0xe9e4d8,{roughness:.3}), ir=Ms(o.iris||0x4a3a26,{roughness:.2}), pu=Ms(0x0b0907,{roughness:.2}), gl=Ms(0xffffff,{emissive:0xffffff,emissiveIntensity:.9}), hr=Ms(o.hair,{roughness:.9});
+  if(o.glass){ const fr=Ms(0x1a1a18,{roughness:.3,metalness:.6}); for(const sx of [-1,1]){ const r=mk(new THREE.TorusGeometry(.0185,.0022,6,HI?18:10),fr,sx*.036,y0+.016,.088); r.rotation.y=sx*.16; const b=mk(new THREE.CylinderGeometry(.0018,.0018,.075,5),fr,sx*.076,y0+.02,.05); b.rotation.x=Math.PI/2; b.rotation.z=sx*-.3; }
+    mk(new THREE.CylinderGeometry(.002,.002,.03,5),fr,0,y0+.02,.093).rotation.z=Math.PI/2; }
+  if(o.scar){ const a=V3(.052,y0+.04,.083), b=V3(.066,y0-.035,.074), d=b.clone().sub(a), m=mk(new THREE.CylinderGeometry(.0022,.0022,d.length(),5),Ms(0x9a4a40,{roughness:.6}),0,0,0); m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()); }
+  for(const sx of [-1,1]){ const ex=sx*.035, ey=y0+.0165, ez=.0685, e=new THREE.Group(); e.position.set(ex,ey,ez); par.add(e);
+    e.add(new THREE.Mesh(new THREE.SphereGeometry(.0134,sg,sg-4),wh));
+    const I=(r,mat,z,x,y,fl)=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(r,sg,sg-4),mat); m.position.set(x||0,y||0,z); m.scale.z=fl||.35; e.add(m); };
+    I(.0078,ir,.0104,0,-.0012); I(.0036,pu,.0124,0,-.0012); I(.0015,gl,.0136,.0022,.0018,.6);
+    const lid=(len,rot,mat)=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(.0149,sg,6,0,Math.PI*2,0,len),mat); m.rotation.set(rot,0,sx*(o.fem?.04:.13)); e.add(m); };
+    lid(1.03+(o.lid||0),.36,o.fem?Ms(shade(o.skin,.62),{roughness:.6}):sk); lid(.7,Math.PI-.42,sk);                                             // Ober- und Unterlid
+    const by=y0+.0375, pts=o.fem?[V3(sx*.014,by+.001,.097),V3(sx*.038,by+.0065,.0925),V3(sx*.061,by+.002,.077)]:[V3(sx*.011,by-.004,.099),V3(sx*.036,by+.0035,.0945),V3(sx*.06,by-.001,.078)], w=o.fem?.003:.0052+brow*.0022;      // Brauen: innen tiefer = entschlossener Blick
+    for(let i=0;i<2;i++){ const a=pts[i], b=pts[i+1], d=b.clone().sub(a), m=new THREE.Mesh(new THREE.CylinderGeometry(i?w*.55:w,i?w:w*.9,d.length(),6),hr); m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()); m.scale.z=.6; par.add(m); }
+    if(o.stache){ const k=o.stache, a=V3(sx*.002,y0-.041,.109+(k>1?.002:0)), b=V3(sx*(.03+(k>1?.012:0)),y0-.049-(k>1?.012:0),.094-(k>1?.006:0)), d=b.clone().sub(a), m=new THREE.Mesh(new THREE.CylinderGeometry(k>1?.006:.0035,k>1?.011:.0075,d.length(),6),hr); m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()); par.add(m); }
+    const ear=mk(new THREE.SphereGeometry(.024,sg,sg-4),sk,sx*.089,y0+.004,-.012); ear.scale.set(.34,1,.62); ear.rotation.set(-.15,sx*-.35,0); const ei=mk(new THREE.SphereGeometry(.014,8,6),sk2,sx*.0935,y0+.006,-.008); ei.scale.set(.3,1,.55); }
+}
+
 const Ms = (c,e) => M(c,Object.assign({flatShading:false},e||{}));      // Figuren mit weichen Rundungen statt Facetten
 BUILD.hero = function(id,opt){
   if(!HERO_POSE[id]) return heroSimple.call(BUILD,id);
@@ -59,7 +130,10 @@ BUILD.hero = function(id,opt){
   /* --- Kopf: runder Schädel mit Kinn, Gesicht --- */
   head.position.set(0,.47,.005); head.rotation.set(P.head[0],P.head[1],0,'YXZ'); tor.add(head);
   const face=opt.face||P.face||HERO_FACE, Sk2=Ms(shade(L.s,.9),{roughness:.8}), Eye=Ms(0x15110d,{roughness:.3});
-  if(face==='a'){                                    // natürlich: schmaler, ovaler Kopf, Augen im Schatten der Brauen, Nasenrücken
+  if(face==='r'){                                    // realistisch geformt: eigener Kopf je Figur über HERO_HEAD
+    head.position.y=.468; head.scale.setScalar(.9); head.userData.head=true; bone(tor,V3(0,.33,-.014),V3(0,.43,-.006),.06,.05,Sk,false); for(const sx of [-1,1]) bone(tor,V3(sx*.012,.35,.036),V3(sx*.044,.41,-.005),.012,.012,Sk,false);   // kräftiger Hals mit Halsmuskeln
+    heroHead(head,Object.assign({skin:L.s,hair:L.h},HERO_HEAD[id]||{}));
+  } else if(face==='a'){                                    // natürlich: schmaler, ovaler Kopf, Augen im Schatten der Brauen, Nasenrücken
     orb(head,.096,Sk,0,.025,0,.93,1.13,1); orb(head,.07,Sk,0,-.055,.02,.9,.85,.95); orb(head,.05,Sk,0,.045,.06,1.75,.32,.7);
     for(const sx of [-1,1]){ orb(head,.011,Eye,sx*.036,.028,.083,1.3,.8,.6); orb(head,.02,Sk,sx*.09,.012,0,.45,1,.8); const br=put(head,new THREE.CylinderGeometry(.006,.006,.042,5),Hr,sx*.037,.05,.09); br.rotation.z=H-sx*.12; }
     bone(head,V3(0,.035,.085),V3(0,-.012,.105),.012,.016,Sk2,false); orb(head,.016,Sk2,0,-.014,.1,1.1,.7,.9); { const mo=put(head,new THREE.CylinderGeometry(.004,.004,.036,5),Ms(0x7a4638),0,-.052,.083); mo.rotation.z=H; }
@@ -96,7 +170,7 @@ BUILD.hero = function(id,opt){
     { const c1=put(tor,new THREE.CylinderGeometry(.13,.3,.62,S(12),1,true,2.2,2.3),Cape,.06,.03,-.06); c1.rotation.set(-.42,0,.12); put(tor,new THREE.TorusGeometry(.075,.014,6,S(14)),Gd,0,.335,0).rotation.x=H; }    // Umhang weht nach hinten
     put(head,new THREE.CylinderGeometry(.118,.112,.035,S(16)),Ac,0,.1,0); { const cr=orb(head,.135,Nv,0,.135,-.01,1.08,.42,1.08); cr.rotation.x=-.12; }
     { const vz=put(head,new THREE.CylinderGeometry(.12,.12,.012,S(14),1,false,-.9,1.8),Ms(0x0c0d0b,{roughness:.25}),0,.085,.03); vz.rotation.x=.22; } orb(head,.022,Gd,0,.118,.112,1,1.2,.5);
-    orb(head,.1,Hr,0,.03,-.03,1.02,.95,.95);
+    if(face!=='r') orb(head,.1,Hr,0,.03,-.03,1.02,.95,.95);
     for(const sx of [-1,1]){ const bn=put(tor,new THREE.CylinderGeometry(.027,.032,.08,S(8)),D,wL.x+sx*.03+.02,wL.y+.03,wL.z+.03); bn.rotation.x=H; put(tor,new THREE.CylinderGeometry(.029,.029,.012,S(8)),Ms(0x9fd0e8,{roughness:.2,metalness:.4}),wL.x+sx*.03+.02,wL.y+.03,wL.z+.075).rotation.x=H; }
     bone(arm,hand.clone().add(V3(0,-.03,-.02)),hand.clone().add(V3(.02,.34,.4)),.012,.006,St,false); orb(arm,.03,Gd,hand.x,hand.y-.01,hand.z+.035,1.3,.5,1); bone(arm,hand.clone().add(V3(0,-.05,-.05)),hand.clone().add(V3(0,-.03,-.01)),.016,.016,Lth,false);   // Säbel, nach vorn gestreckt
     bone(body,V3(-.26,.1,-.24),V3(-.3,1.32,-.3),.014,.012,St,false); orb(body,.03,Gd,-.3,1.34,-.3);                                                                                   // Standarte mit wehendem Tuch
@@ -105,7 +179,7 @@ BUILD.hero = function(id,opt){
   }
   if(id==='ice'){                                    // Funker: geduckt, Hand am Kopfhörer, Tornister-Funkgerät mit gebogener Antenne, Hörer am Mund
     const Rd=Ms(0x3d4a34,{tex:'metal',roughness:.7});
-    { const bt=orb(head,.118,Ac,.012,.095,-.005,1.12,.4,1.12); bt.rotation.z=-.22; } put(head,new THREE.CylinderGeometry(.11,.11,.028,S(14)),D,0,.075,0); orb(head,.1,Hr,0,.03,-.028,1.02,.95,.95);
+    { const bt=orb(head,.118,Ac,.012,.095,-.005,1.12,.4,1.12); bt.rotation.z=-.22; } put(head,new THREE.CylinderGeometry(.11,.11,.028,S(14)),D,0,.075,0); if(face!=='r') orb(head,.1,Hr,0,.03,-.028,1.02,.95,.95);
     { const hb=put(head,new THREE.TorusGeometry(.118,.012,6,S(14),Math.PI),D,0,.025,0); }
     for(const sx of [-1,1]){ const cu=put(head,new THREE.CylinderGeometry(.045,.045,.04,S(12)),D,sx*.122,.02,0); cu.rotation.z=H; const pd=put(head,new THREE.CylinderGeometry(.03,.03,.012,S(10)),Em,sx*.145,.02,0); pd.rotation.z=H; }
     bone(head,V3(-.12,.0,.02),V3(-.05,-.05,.11),.006,.006,St,false); orb(head,.017,D,-.045,-.052,.115);
@@ -122,7 +196,7 @@ BUILD.hero = function(id,opt){
   }
   if(id==='hunt'){                                   // Kopfgeldjäger: kniet im Anschlag, Schlapphut, Tarnnetz, Patronengurt, Gewehr mit Zielfernrohr
     const Net=Ms(0x5c6238,{side:THREE.DoubleSide,roughness:1}), Wd=Ms(0x5a3d2a,{roughness:.7});
-    { const br=put(head,new THREE.CylinderGeometry(.2,.21,.014,S(16)),Ac,0,.085,0); br.rotation.set(-.1,0,.14); orb(head,.105,Ac,0,.12,0,1,.7,1); put(head,new THREE.TorusGeometry(.1,.012,5,S(14)),Lth,0,.098,0).rotation.x=H; } orb(head,.098,Hr,0,.03,-.03,1.02,.95,.95);
+    { const br=put(head,new THREE.CylinderGeometry(.2,.21,.014,S(16)),Ac,0,.085,0); br.rotation.set(-.1,0,.14); orb(head,.105,Ac,0,.12,0,1,.7,1); put(head,new THREE.TorusGeometry(.1,.012,5,S(14)),Lth,0,.098,0).rotation.x=H; } if(face!=='r') orb(head,.098,Hr,0,.03,-.03,1.02,.95,.95);
     { const nt=put(tor,new THREE.CylinderGeometry(.13,.27,.3,S(12),1,true,1.2,TAU-2.4),Net,0,.2,-.03); nt.rotation.x=-.25; for(let i=0;i<9;i++){ const an=1.5+i*.42; orb(tor,.035,Ms(i%2?0x4a5a34:0x6a7448,{roughness:1}),Math.sin(an)*.2,.12+((i*7)%5)*.035,Math.cos(an)*.2-.03,1.3,.5,1); } }
     { const bd=put(tor,new THREE.TorusGeometry(.175,.018,6,S(18)),Lth,0,.17,0,1,1,.8); bd.rotation.set(H-.1,.85,0); for(let i=0;i<5;i++) put(tor,new THREE.CylinderGeometry(.011,.011,.045,6),Gd,-.11+i*.05,.26-i*.045,.13-Math.abs(i-2)*.012); }
     const stock=V3(-.03,-.03,-.03), muz=V3(-.17,.06,.74);
@@ -134,8 +208,8 @@ BUILD.hero = function(id,opt){
     const Vest=Ms(0x2c3328,{roughness:.9}), Red=Ms(0xb8322a,{roughness:.6});
     orb(tor,.165,Vest,0,.2,.005,1.16,.95,.9); put(tor,new THREE.CylinderGeometry(.14,.118,.13,S(12)),Vest,0,.07,0,1,1,.86); orb(tor,.07,Vest,0,.34,-.02,1.6,.6,1.2);
     for(let i=0;i<3;i++) orb(tor,.04,Lth,-.08+i*.08,.1,.118,.85,1.1,.5); for(const sx of [-1,1]) orb(tor,.045,Ac,sx*.09,.25,.125,1,.6,.3);
-    orb(head,.125,Vest,0,.05,-.01,1.02,.95,1.06); put(head,new THREE.CylinderGeometry(.128,.128,.03,S(16)),D,0,.035,-.01);
-    { const vs=put(head,new THREE.CylinderGeometry(.118,.11,.09,S(14),1,true,-1.1,2.2),Ms(col,{emissive:col,emissiveIntensity:.3,roughness:.15,metalness:.5,transparent:true,opacity:.7,side:THREE.DoubleSide}),0,.03,.012); }
+    { const r=face==='r'; orb(head,.125,Vest,0,r?.085:.05,r?-.02:-.01,1.02,r?.8:.95,1.06); put(head,new THREE.CylinderGeometry(.128,.128,.03,S(16)),D,0,r?.07:.035,r?-.02:-.01); }
+    { const vs=put(head,new THREE.CylinderGeometry(.118,.11,.09,S(14),1,true,-1.1,2.2),Ms(col,{emissive:col,emissiveIntensity:.3,roughness:.15,metalness:.5,transparent:true,opacity:face==='r'?.3:.7,side:THREE.DoubleSide}),0,face==='r'?.02:.03,.012); }
     for(let i=0;i<3;i++){ const an=i/3*TAU; bone(arm,hand.clone().add(V3(Math.cos(an)*.03,-.06,Math.sin(an)*.03)),hand.clone().add(V3(Math.cos(an)*.03,.14,Math.sin(an)*.03)),.028,.028,Red,false); }
     put(arm,new THREE.TorusGeometry(.055,.012,5,S(12)),D,hand.x,hand.y+.04,hand.z).rotation.x=H; bone(arm,hand.clone().add(V3(0,.14,0)),hand.clone().add(V3(.03,.22,.01)),.006,.005,D,false);
     { const sp=new THREE.Mesh(new THREE.OctahedronGeometry(.03),new THREE.MeshStandardMaterial({color:0xffd070,emissive:0xff8a2e,emissiveIntensity:1.5})); sp.userData.own=true; sp.position.copy(hand).add(V3(.03,.235,.01)); arm.add(sp); out.tick=(t,sw)=>{ sp.material.emissiveIntensity=1+Math.abs(Math.sin(t*17))*1.6; sp.scale.setScalar(.7+Math.abs(Math.sin(t*23))*.7+sw); sp.rotation.y=t*9; }; }
@@ -146,7 +220,7 @@ BUILD.hero = function(id,opt){
     put(body,new THREE.BoxGeometry(.24,.15,.2),Ms(THEME.crate,{roughness:.9}),-.11,.175,.24); put(body,new THREE.BoxGeometry(.25,.03,.21),Ms(0x3a2c18),-.11,.245,.24); for(const sx of [-1,1]) put(body,new THREE.BoxGeometry(.03,.16,.21),St,-.11+sx*.1,.175,.24);
     for(let i=0;i<3;i++) put(body,new THREE.CylinderGeometry(.018,.018,.07,6),Gd,-.17+i*.06,.285,.3);
     { const ap=put(tor,new THREE.CylinderGeometry(.15,.2,.38,S(12),1,true,-1.0,2.0),Ms(0x5a3d2a,{roughness:.85,side:THREE.DoubleSide}),0,-.05,.0); orb(tor,.15,Ms(0x5a3d2a,{roughness:.85}),0,.19,.045,.85,.8,.6); }
-    orb(head,.1,Hr,0,.04,-.025,1.04,1,.98); { const bn=put(head,new THREE.TorusGeometry(.1,.02,5,S(16)),Ac,0,.062,0); bn.rotation.x=H-.12; }
+    if(face!=='r') orb(head,.1,Hr,0,.04,-.025,1.04,1,.98); { const bn=put(head,new THREE.TorusGeometry(.1,.02,5,S(16)),Ac,0,.062,0); bn.rotation.x=H-.12; }
     for(const sx of [-1,1]) orb(head,.032,Ms(0x9fd0e8,{roughness:.15,metalness:.5}),sx*.04,.088,.078,1,.9,.45); put(head,new THREE.TorusGeometry(.102,.009,4,S(14)),D,0,.088,0).rotation.x=H;
     let c=V3(0,.07,-.1); for(let i=0;i<5;i++){ const n=c.clone().add(V3(.02*Math.sin(i),-.055,-.035+i*.012)); bone(head,c,n,.03-i*.004,.026-i*.004,Hr); c=n; } orb(head,.022,Ac,0,.03,-.125);
     const tip=hand.clone().add(V3(.03,.2,-.3)); bone(arm,hand.clone().add(V3(0,-.05,.06)),tip,.016,.014,St,false); { const hd=put(arm,new THREE.TorusGeometry(.04,.016,5,S(10),4.4),St,tip.x,tip.y+.03,tip.z-.03); hd.rotation.set(.9,0,H); }
@@ -156,17 +230,17 @@ BUILD.hero = function(id,opt){
     const Clk=Ms(0x34452a,{side:THREE.DoubleSide,roughness:1});
     { const c1=put(tor,new THREE.CylinderGeometry(.14,.34,.6,S(12),1,true,1.9,2.5),Clk,0,.02,-.08); c1.rotation.x=-.75; const c2=put(tor,new THREE.CylinderGeometry(.13,.22,.3,S(12),1,true,1.4,3.5),Clk,0,.2,-.02); c2.rotation.x=-.2; }
     for(let i=0;i<7;i++){ const an=2+i*.4; orb(tor,.03,Ms(i%2?0x4f6a34:0x2c3a22,{roughness:1}),Math.sin(an)*.19,.14+((i*5)%4)*.05,Math.cos(an)*.19-.04,1.4,.5,1); }
-    orb(head,.118,Clk,0,.04,-.02,1.04,1.02,1.06); orb(head,.1,Hr,0,.02,.0,1.0,.95,.95); orb(head,.11,Ac,0,.06,.0,1,.25,1.02);
+    orb(head,.118,Clk,0,face==='r'?.05:.04,face==='r'?-.05:-.02,1.04,1.02,1.06); if(face!=='r') orb(head,.1,Hr,0,.02,.0,1.0,.95,.95); orb(head,.11,Ac,0,face==='r'?.085:.06,face==='r'?-.03:.0,1,.25,1.02);
     for(const sx of [-1,1]){ const bn=put(arm,new THREE.CylinderGeometry(.026,.032,.1,S(8)),D,hand.x+sx*.034,hand.y+.035,hand.z+.03); bn.rotation.x=H-.25;
       const ln=put(arm,new THREE.CylinderGeometry(.03,.03,.012,S(8)),Ms(0x9fd0e8,{emissive:0x4da3ff,emissiveIntensity:.5,roughness:.2}),hand.x+sx*.034,hand.y+.05,hand.z+.08); ln.rotation.x=H-.25; }
-    orb(arm,.028,D,hand.x,hand.y+.035,hand.z+.03,.7,.7,1.5); bone(arm,hand.clone().add(V3(-.04,.03,.0)),V3(-.16,.18,.06),.005,.005,Lth,false);                                       // Trageriemen zum Hals
+    orb(arm,.028,D,hand.x,hand.y+.035,hand.z+.03,.7,.7,1.5); bone(arm,hand.clone().add(V3(-.04,.03,.0)),V3(-.17,.1,.03),.005,.005,Lth,false);                                       // Trageriemen zum Hals
     orb(tor,.06,Ms(0x3d4a34,{roughness:.7}),.1,.08,-.13,1,1.3,.7); let a=V3(.1,.15,-.14); for(let i=0;i<4;i++){ const b=a.clone().add(V3(.008,.1,-.03-i*.02)); bone(tor,a,b,.006,.005,St,false); a=b; }
     { const lm=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1})); lm.userData.own=true; lm.position.copy(a); tor.add(lm); out.blink=lm; }
     bone(tor,V3(-.11,.0,-.06),V3(-.16,-.2,-.1),.02,.012,St,false); orb(tor,.022,Lth,-.11,.0,-.06);                                                                                  // Kampfmesser am Gurt
   }
   if(id==='eng'){                                    // Ingenieur: gelber Bauhelm, ausgerollter Bauplan in beiden Händen, Werkzeuggurt
     const Hat=Ms(THEME.gold,{roughness:.35,metalness:.2}), Pap=Ms(0xdfeaff,{side:THREE.DoubleSide,roughness:.9});
-    orb(head,.118,Hat,0,.06,-.005,1.04,.78,1.1); put(head,new THREE.CylinderGeometry(.135,.14,.014,S(16)),Hat,0,.045,.015,1,1,1.15); orb(head,.03,Hat,0,.15,-.005,.5,.6,3); orb(head,.098,Hr,0,.02,-.03,1.02,.9,.95);
+    orb(head,.118,Hat,0,.06,-.005,1.04,.78,1.1); put(head,new THREE.CylinderGeometry(.135,.14,.014,S(16)),Hat,0,.045,.015,1,1,1.15); orb(head,.03,Hat,0,.15,-.005,.5,.6,3); if(face!=='r') orb(head,.098,Hr,0,.02,-.03,1.02,.9,.95);
     put(head,new THREE.CylinderGeometry(.006,.006,.09,5),Ms(0xd94a2a),.105,.035,.02).rotation.x=H;                                                                                   // Bleistift hinterm Ohr
     { const pg=new THREE.Group(); pg.position.set(0,.105,.285); pg.rotation.x=-.62; tor.add(pg); const Ln=Ms(0x3c6bd9), R=.5;                                                       // Blatt leicht gewölbt, schräg zum Betrachter
       put(pg,new THREE.CylinderGeometry(R,R,.23,S(10),1,true,-.27,.54),Pap,0,0,-R); for(const sx of [-1,1]) put(pg,new THREE.CylinderGeometry(.017,.017,.25,S(8)),Pap,sx*.135,0,-.018);
@@ -177,7 +251,7 @@ BUILD.hero = function(id,opt){
     orb(tor,.162,Ms(0xe8742a,{roughness:.8}),0,.215,-.004,1.17,.93,.86); put(tor,new THREE.CylinderGeometry(.139,.112,.15,S(12)),Ms(0xe8742a,{roughness:.8}),0,.075,-.004,1,1,.84); for(const y of [.12,.25]){ const r=put(tor,new THREE.TorusGeometry(y>.2?.178:.128,.012,4,S(18)),Ms(0xf4f1e6,{emissive:0xffffff,emissiveIntensity:.3}),0,y,0,1,.84,1); r.rotation.x=H; }           // Warnweste mit Leuchtstreifen
   }
   if(id==='trade'){                                  // Quartiermeister: Schiffchen, Nachschubkiste unter dem Arm, wirft eine Münze, Klemmbrett und Geldbeutel am Gurt
-    { const cp=orb(head,.105,Ac,0,.1,-.005,.78,.62,1.28); cp.rotation.z=.12; orb(head,.014,Gd,-.035,.115,.115); put(head,new THREE.CylinderGeometry(.106,.106,.02,S(14)),Ms(shade(col,.7)),0,.07,-.005,.8,1,1.26); } orb(head,.098,Hr,0,.025,-.03,1.02,.88,.95);
+    { const cp=orb(head,.105,Ac,0,.1,-.005,.78,.62,1.28); cp.rotation.z=.12; orb(head,.014,Gd,-.035,.115,.115); put(head,new THREE.CylinderGeometry(.106,.106,.02,S(14)),Ms(shade(col,.7)),0,.07,-.005,.8,1,1.26); } if(face!=='r') orb(head,.098,Hr,0,.025,-.03,1.02,.88,.95);
     { const ms=put(head,new THREE.CylinderGeometry(.012,.006,.075,5),Hr,0,-.03,.1); ms.rotation.z=H; } put(head,new THREE.CylinderGeometry(.005,.005,.085,5),Ms(0xd94a2a),-.105,.035,.02).rotation.x=H;
     put(tor,new THREE.BoxGeometry(.2,.15,.2),Ms(THEME.crate,{roughness:.9}),-.3,.1,.08).rotation.set(0,.25,.12); put(tor,new THREE.BoxGeometry(.205,.03,.205),Ms(0x3a2c18),-.3,.1,.08).rotation.set(0,.25,.12); orb(tor,.03,Ac,-.3,.185,.08,2.4,.3,1);
     { const cn=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.012,S(14)),new THREE.MeshStandardMaterial({color:THEME.gold,emissive:THEME.gold,emissiveIntensity:.8,metalness:.6,roughness:.3})); cn.userData.own=true; cn.position.copy(hand).add(V3(0,.2,.02)); cn.rotation.set(.6,0,.3); arm.add(cn); const cy=cn.position.y; out.tick=(t,sw)=>{ const u=(t*1.1)%1, up=4*u*(1-u); cn.position.y=cy-.16+up*(.2+sw*.25); cn.rotation.x=t*14; cn.material.emissiveIntensity=.5+up*.7; }; }
