@@ -245,7 +245,7 @@ function showLex(back){
   }
   if(lex.tab==='e'){
     h+=`<p class="sub">Gegner, die du noch nie gesehen hast, bleiben verdeckt. Die Leben steigen mit jeder Welle.</p><div class="lgrid">`;
-    for(const k in ENEMIES){ const d=ENEMIES[k], ok=seen[k];
+    for(const k of Object.keys(ENEMIES).sort((a,b)=>ENEMIES[a].from-ENEMIES[b].from)){ const d=ENEMIES[k], ok=seen[k];
       h+=`<div class="lt ${ok?'':'unk'}">${imgTag(enemyThumb(k),THEME.enemies[k].color)}<b>${ok?d.name:'???'}</b>${ok?`Leben ${d.hp} · Tempo ${f1(d.speed)} · ${d.bounty} Gold · kostet ${d.lives} Leben<br>${d.info}`:'Noch nicht entdeckt.'}<span class="c">ab Welle ${d.from}</span></div>`; }
     h+='</div>';
   }

@@ -549,7 +549,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 25', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 26', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -602,6 +602,18 @@ const THEME = {
     shell:   { color: 0x5d6e4a, accent: 0x39452c, size: .28 },
     yeti:    { color: 0x7a8794, accent: 0x49525c, size: .26 },
     boss:    { color: 0x951f2e, accent: 0xff3b3b, size: .42 },
+    suv:     { color: 0x8a5a3a, accent: 0x55372a, size: .24 },
+    quad:    { color: 0xc98a2a, accent: 0x6e4a14, size: .17 },
+    truck:   { color: 0x6b5a3e, accent: 0x9a8a62, size: .3 },
+    heli:    { color: 0x6f6aa8, accent: 0x403c72, size: .3 },
+    fog:     { color: 0x8d9296, accent: 0x565b60, size: .26 },
+    half:    { color: 0x8a4f2e, accent: 0x4f2c18, size: .28 },
+    fuel:    { color: 0x9a3a2a, accent: 0xb9bcb6, size: .28 },
+    shield:  { color: 0x3f7f8f, accent: 0x7fe0f0, size: .27 },
+    jam:     { color: 0x6a5a8a, accent: 0x3c3252, size: .26 },
+    arv:     { color: 0x8a7a3a, accent: 0x4f4622, size: .32 },
+    bomber:  { color: 0x5a6470, accent: 0x343b44, size: .32 },
+    heavy:   { color: 0x6e2a2a, accent: 0x3a1616, size: .38 },
   },
   heroes: { cmd: 0x4f7dff, eng: 0xffb02e, ice: 0x7fe3ff, hunt: 0xb5894f, smith: 0xff7043, scout: 0x7ddc5a, demo: 0xd0483a, trade: 0xc9a227 },
 };
@@ -751,9 +763,21 @@ const ENEMIES = {
   ghost:   { name:'Tarnwagen',      hp:55,   speed:1.5,  bounty:7,  lives:1,  from:9,  camo:true, info:'Getarnt: Nur Türme mit Sicht zielen auf ihn. Flächenschaden trifft ihn trotzdem.' },
   shell:   { name:'Schützenpanzer', hp:150,  speed:1,    bounty:10, lives:2,  from:11, armor:true, info:'Gepanzert: Nur Flächenschaden, Feuer, Gift und panzerbrechende Türme wirken.' },
   yeti:    { name:'EKF-Wagen',      hp:110,  speed:1.35, bounty:8,  lives:2,  from:13, frostImm:true, info:'Abgeschirmt: Störsender können ihn weder bremsen noch lahmlegen.' },
+  suv:     { name:'Geländewagen',   hp:44,   speed:1.45, bounty:4,  lives:1,  from:2,  info:'Etwas zäher als der Jeep.' },
+  quad:    { name:'Quad',           hp:15,   speed:3.1,  bounty:2,  lives:1,  from:6,  info:'Sehr schnell und kommt im Pulk.' },
+  truck:   { name:'Lastwagen',      hp:210,  speed:.8,   bounty:16, lives:2,  from:9,  info:'Viel Leben, langsam, bringt viel Gold.' },
+  heli:    { name:'Helikopter',     hp:90,   speed:1.35, bounty:9,  lives:2,  from:12, air:true, info:'Fliegt wie die Drohne, hält aber deutlich mehr aus.' },
+  fog:     { name:'Nebelwerfer',    hp:80,   speed:1.2,  bounty:9,  lives:1,  from:15, fog:1.7, info:'Hüllt Fahrzeuge in seiner Nähe in Nebel: Nur Türme mit Sicht zielen dann auf sie.' },
+  half:    { name:'Halbkette',      hp:140,  speed:1,    bounty:9,  lives:2,  from:17, rage:1.2, info:'Wird schneller, je mehr Schaden sie hat.' },
+  fuel:    { name:'Tankwagen',      hp:120,  speed:1.05, bounty:9,  lives:2,  from:19, boom:1.4, info:'Explodiert beim Zerstören und beschädigt Fahrzeuge daneben.' },
+  shield:  { name:'Schildträger',   hp:110,  speed:1.1,  bounty:10, lives:2,  from:22, shield:1, info:'Ein Schild fängt Schaden ab, bis er aufgebraucht ist. Viele schnelle Treffer brechen ihn am besten.' },
+  jam:     { name:'Störwagen',      hp:100,  speed:1.15, bounty:10, lives:1,  from:25, jam:2.2, info:'Türme in seiner Nähe feuern langsamer.' },
+  arv:     { name:'Bergepanzer',    hp:220,  speed:.9,   bounty:14, lives:2,  from:28, revive:2.5, info:'Stellt einmal ein zerstörtes Fahrzeug in seiner Nähe wieder her.' },
+  bomber:  { name:'Bomber',         hp:130,  speed:2.2,  bounty:12, lives:2,  from:31, air:true, armor:true, info:'Fliegt schnell und ist gepanzert.' },
+  heavy:   { name:'Schwerer Kampfpanzer', hp:450, speed:.7, bounty:30, lives:4, from:35, armor:true, info:'Sehr zäh und gepanzert. Ein Zwischenboss.' },
   boss:    { name:'Kommandopanzer', hp:800,  speed:.62,  bounty:60, lives:10, from:10, info:'Kommt alle zehn Wellen. Kostet zehn Leben.' },
 };
-const BIGS = {tank:1,breaker:1,boss:1,shell:1};
+const BIGS = {tank:1,breaker:1,boss:1,shell:1,truck:1,arv:1,heavy:1};
 const START_GOLD = 140, START_LIVES = 20, BREAK_COST = 7, BREAK_TIME = 1.2;
 const COLS = 17, ROWS = 11, N = COLS*ROWS;
 /* Karten. maze = freies Bauen, track = feste Strecke (way = Eckpunkte).
@@ -1258,6 +1282,44 @@ const BUILD = {
     if(type==='boss'){ tracks(s*.95,s*2.6,s*.6); body=add(mesh(box(s*1.7,s*.6,s*2.5),C,0,s*.8,0)); add(mesh(box(s*1.2,s*.5,s*1.2),M(0x5e1220),0,s*1.3,-s*.1));
       for(const sx of [-1,1]) add(mesh(cyl(s*.1,s*.1,s*1.6),D,sx*s*.25,s*1.3,s*1.1,H)); add(mesh(cyl(.012,.012,s*1.4),St,-s*.4,s*2.1,-s*.5));
       add(mesh(box(.02,s*.3,s*.5),M(E.accent,{emissive:E.accent,emissiveIntensity:.6}),-s*.4,s*2.65,-s*.25)); h=s*2; }
+    /* ---- zweite Fahrzeugreihe ---- */
+    const SAND = M(THEME.sand,{roughness:1,tex:'fabric'}), LiA = M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), RdA = M(0xff3b3b,{emissive:0xff3b3b,emissiveIntensity:.9});
+    const lamps = (w,y,z) => { for(const sx of [-1,1]) add(mesh(ball(s*.09),LiA,sx*w,y,z)); };
+    if(type==='suv'){ body=add(mesh(box(s*1.3,s*.6,s*2.3),C,0,s*.72,0)); add(mesh(box(s*1.2,s*.55,s*1.3),A,0,s*1.28,-s*.25)); add(mesh(box(s*1.05,s*.34,s*.05),Gl,0,s*1.3,s*.42)); add(mesh(box(s*1.1,s*.05,s*1.1),D,0,s*1.6,-s*.25));
+      add(mesh(box(s*.5,s*.2,s*.6),SAND,0,s*1.72,-s*.3)); { const sw=add(mesh(cyl(s*.32,s*.32,s*.2,10),D,0,s*.9,-s*1.25)); sw.rotation.x=H; } add(mesh(box(s*1.34,s*.14,s*.16),D,0,s*.5,s*1.2)); wheels(s*.72,s*.75,s*.4); lamps(s*.42,s*.78,s*1.16); h=s*1.9; }
+    if(type==='quad'){ body=add(mesh(box(s*.7,s*.4,s*1.7),C,0,s*.85,0)); add(mesh(box(s*.5,s*.7,s*.4),A,0,s*1.45,-s*.25)); add(mesh(ball(s*.3),D,0,s*2.0,-s*.22)); add(mesh(box(s*1.1,s*.07,s*.08),D,0,s*1.5,s*.45));
+      add(mesh(box(s*.5,s*.18,s*.5),D,0,s*1.1,-s*.75)); for(const sx of [-1,1]) for(const sz of [-1,1]){ const w=add(mesh(cyl(s*.44,s*.44,s*.36,10),D,sx*s*.72,s*.44,sz*s*.72)); w.rotation.z=H; } add(mesh(ball(s*.1),LiA,0,s*1.05,s*.86)); h=s*2.3; }
+    if(type==='truck'){ body=add(mesh(box(s*1.35,s*.35,s*3),C,0,s*.62,0)); add(mesh(box(s*1.3,s*.9,s*.85),A,0,s*1.2,s*1.05)); add(mesh(box(s*1.12,s*.36,s*.05),Gl,0,s*1.36,s*1.49));
+      add(mesh(box(s*1.3,s*.62,s*1.95),SAND,0,s*1.1,-s*.45)); { const tp=add(mesh(cyl(s*.65,s*.65,s*1.95,8,1,false,0,Math.PI),SAND,0,s*1.4,-s*.45)); tp.rotation.set(H,0,H); }                                // Plane mit rundem Dach
+      for(const sx of [-1,1]) for(const z of [1.05,-.35,-1.05]){ const w=add(mesh(cyl(s*.38,s*.38,s*.28,10),D,sx*s*.72,s*.38,z*s)); w.rotation.z=H; } lamps(s*.45,s*.85,s*1.5); add(mesh(box(s*1.4,s*.14,s*.12),D,0,s*.5,s*1.55)); h=s*2.2; }
+    if(type==='heli'){ body=add(mesh(ball(s*.62),C,0,s*1.05,s*.25)); body.scale.set(1,.9,1.5); add(mesh(ball(s*.42),Gl,0,s*1.12,s*.82)); { const tb=add(mesh(cyl(s*.08,s*.2,s*1.7,6),C,0,s*1.15,-s*1.2)); tb.rotation.x=H; } add(mesh(box(s*.06,s*.55,s*.3),A,0,s*1.45,-s*2));
+      add(mesh(cyl(s*.07,s*.07,s*.35,6),D,0,s*1.72,s*.2)); const rotors=[]; for(let i=0;i<2;i++){ const bl=add(mesh(box(s*3.2,.02,s*.16),D,0,s*1.92,s*.2)); bl.rotation.y=i*H; rotors.push(bl); } { const tr=add(mesh(box(.02,s*.7,s*.1),D,s*.1,s*1.45,-s*2)); }
+      for(const sx of [-1,1]){ add(mesh(box(s*.07,s*.07,s*1.5),D,sx*s*.5,s*.3,s*.2)); for(const z of [-.2,.6]) add(mesh(box(s*.05,s*.4,s*.05),D,sx*s*.45,s*.5,z*s)); add(mesh(box(s*.3,s*.16,s*.7),A,sx*s*.68,s*.85,s*.2)); } g.userData.rotors=rotors; h=s*2; }
+    if(type==='fog'){ body=add(mesh(box(s*1.3,s*.75,s*2.2),C,0,s*.85,0)); add(mesh(box(s*1.2,s*.5,s*.7),A,0,s*1.4,s*.6)); add(mesh(box(s*1.05,s*.3,s*.05),Gl,0,s*1.42,s*.96));
+      for(let i=0;i<6;i++){ const tb=add(mesh(cyl(s*.13,s*.13,s*.55,8),D,(i%3-1)*s*.34,s*1.45+(i>2?s*.24:0),-s*.55)); tb.rotation.x=-.9; } wheels(s*.7,s*.72,s*.38); lamps(s*.42,s*.85,s*1.12); h=s*2; }
+    if(type==='half'){ body=add(mesh(box(s*1.3,s*.55,s*2.5),C,0,s*.8,0)); add(mesh(box(s*1.2,s*.55,s*.75),A,0,s*1.32,s*.6)); add(mesh(box(s*1.05,s*.3,s*.05),Gl,0,s*1.36,s*.99));
+      for(const sx of [-1,1]){ const w=add(mesh(cyl(s*.38,s*.38,s*.26,10),D,sx*s*.72,s*.38,s*.95)); w.rotation.z=H; add(mesh(box(s*.36,s*.5,s*1.4),D,sx*s*.72,s*.27,-s*.55)); add(mesh(box(s*.06,s*.5,s*1.5),A,sx*s*.66,s*1.3,-s*.5)); }
+      { const sh=add(mesh(box(s*.9,s*.55,s*.06),St,0,s*1.5,-s*.25)); sh.rotation.x=-.15; } add(mesh(cyl(s*.06,s*.06,s*.8,6),D,0,s*1.5,s*.12,H)); lamps(s*.42,s*.85,s*1.27); h=s*1.9; }
+    if(type==='fuel'){ body=add(mesh(box(s*1.3,s*.3,s*2.9),D,0,s*.6,0)); add(mesh(box(s*1.25,s*.85,s*.8),C,0,s*1.15,s*1.05)); add(mesh(box(s*1.08,s*.34,s*.05),Gl,0,s*1.3,s*1.46));
+      { const tk=add(mesh(cyl(s*.62,s*.62,s*1.9,12),M(E.accent,{metalness:.6,roughness:.35,tex:'metal'}),0,s*1.3,-s*.45)); tk.rotation.x=H; for(const z of [-1.2,.3]){ const rg=add(mesh(cyl(s*.64,s*.64,s*.1,12),M(0xd9a520,{roughness:.6}),0,s*1.3,z*s)); rg.rotation.x=H; } }
+      add(mesh(cyl(s*.16,s*.16,s*.12,8),D,0,s*1.95,-s*.45)); for(const sx of [-1,1]) for(const z of [1.05,-.35,-1.05]){ const w=add(mesh(cyl(s*.38,s*.38,s*.28,10),D,sx*s*.72,s*.38,z*s)); w.rotation.z=H; } lamps(s*.45,s*.85,s*1.47); h=s*2.1; }
+    if(type==='shield'){ body=add(mesh(box(s*1.4,s*.7,s*2.2),C,0,s*.85,0)); { const tp=add(mesh(cyl(s*.5,s*.75,s*.4,6),C,0,s*1.4,0)); } add(mesh(cyl(s*.1,s*.1,s*.5,6),St,0,s*1.85,0));
+      add(mesh(ball(s*.22),M(E.accent,{emissive:E.accent,emissiveIntensity:.9}),0,s*2.2,0)); wheels(s*.75,s*.75,s*.4); lamps(s*.45,s*.85,s*1.12);
+      const bub=new THREE.Mesh(new THREE.SphereGeometry(s*2.05,14,10),new THREE.MeshBasicMaterial({color:E.accent,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending})); bub.userData.own=true; bub.position.y=s*.9; g.add(bub); g.userData.shield=bub; h=s*2.4; }
+    if(type==='jam'){ body=add(mesh(box(s*1.3,s*.95,s*2.3),C,0,s*.98,0)); add(mesh(box(s*1.05,s*.32,s*.05),Gl,0,s*1.2,s*1.16)); add(mesh(cyl(.012,.012,s*1.6,5),St,-s*.35,s*2.2,-s*.6));
+      { const ds=add(mesh(new THREE.ConeGeometry(s*.45,s*.24,10,1,true),M(E.accent,{side:THREE.DoubleSide,metalness:.4}),s*.15,s*1.75,-s*.2)); ds.rotation.x=-2.3; g.userData.rotors=[add(mesh(box(s*.9,s*.04,s*.1),St,-s*.35,s*2.95,-s*.6))]; }
+      add(mesh(ball(s*.1),RdA,-s*.35,s*3.02,-s*.6)); for(const sx of [-1,1]) add(mesh(box(s*.04,s*.5,s*1.2),A,sx*s*.67,s*1.1,-s*.2)); wheels(s*.7,s*.75,s*.38); lamps(s*.42,s*.8,s*1.17); h=s*2.1; }
+    if(type==='arv'){ tracks(s*.85,s*2.5,s*.65); body=add(mesh(box(s*1.5,s*.65,s*2.3),C,0,s*.85,0)); add(mesh(box(s*1.1,s*.5,s*.9),A,0,s*1.4,-s*.5));
+      { const bm=add(mesh(box(s*.18,s*.18,s*2),St,s*.3,s*1.75,s*.45)); bm.rotation.x=-.5; add(mesh(cyl(s*.01+.008,s*.01+.008,s*.9,4),D,s*.3,s*1.8,s*1.3)); add(mesh(box(s*.2,s*.16,s*.2),D,s*.3,s*1.32,s*1.3)); }
+      add(mesh(cyl(s*.24,s*.24,s*.5,8),D,-s*.35,s*1.32,s*.55)).rotation.z=H; { const bl=add(mesh(box(s*1.8,s*.5,s*.12),St,0,s*.55,s*1.4)); bl.rotation.x=-.2; } add(mesh(ball(s*.11),M(0xffb300,{emissive:0xffb300,emissiveIntensity:.9}),0,s*1.72,-s*.5)); h=s*2.1; }
+    if(type==='bomber'){ { const geo=cone(s*.42,s*2.9,8); geo.rotateX(H); body=add(mesh(geo,C,0,s*1.1,0)); } add(mesh(ball(s*.3),Gl,0,s*1.28,s*.5));
+      { const wg=add(mesh(box(s*3.4,s*.08,s*.9),A,0,s*1.05,-s*.2)); const tl=add(mesh(box(s*1.3,s*.06,s*.45),A,0,s*1.1,-s*1.3)); add(mesh(box(s*.06,s*.55,s*.5),A,0,s*1.4,-s*1.3)); }
+      const rotors=[]; for(const sx of [-1,1]){ add(mesh(cyl(s*.17,s*.17,s*.7,8),D,sx*s*.9,s*1.0,s*.1,H)); const pr=add(mesh(box(s*.7,s*.06,.02),D,sx*s*.9,s*1.0,s*.48)); pr.userData.z=1; rotors.push(pr); add(mesh(cyl(s*.1,s*.1,s*.5,6),D,sx*s*.9,s*.8,-s*.15,H)); }
+      g.userData.props=rotors; h=s*1.7; }
+    if(type==='heavy'){ tracks(s*.98,s*2.9,s*.62); body=add(mesh(box(s*1.75,s*.6,s*2.8),C,0,s*.85,0)); for(const sx of [-1,1]) add(mesh(box(s*.08,s*.5,s*2.7),St,sx*s*1.2,s*.5,0));
+      { const tu=add(mesh(cyl(s*.75,s*.95,s*.5,8),A,0,s*1.4,-s*.15)); tu.rotation.y=Math.PI/8; add(mesh(box(s*.8,s*.36,s*.7),A,0,s*1.4,-s*1)); }
+      add(mesh(cyl(s*.13,s*.15,s*2.2,8),D,0,s*1.42,s*1.3,H)); add(mesh(cyl(s*.19,s*.19,s*.3,8),D,0,s*1.42,s*2.35,H)); add(mesh(cyl(s*.26,s*.26,s*.1,8),D,-s*.3,s*1.7,-s*.3));
+      for(const sx of [-1,1]) for(let i=0;i<3;i++) add(mesh(cyl(s*.07,s*.07,s*.22,6),D,sx*s*.72,s*1.5,-s*.3+i*s*.17)).rotation.x=-.7; add(mesh(cyl(.012,.012,s*1.3,5),St,s*.4,s*2.2,-s*.7)); h=s*2; }
     if(HI){ const Li=M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), Rd=M(0xff3b3b,{emissive:0xff3b3b,emissiveIntensity:.9});
       const rw=(w,l,n,r)=>{ for(const sx of [-1,1]) for(let i=0;i<n;i++){ const wm=add(mesh(cyl(r,r,s*.2,10),A,sx*w,r,-l+2*l*i/(n-1))); wm.rotation.z=H; } };     // Laufrollen
       if(type==='runner'){ for(const sx of [-1,1]){ add(mesh(box(s*.06,s*.7,s*.06),D,sx*s*.55,s*1.25,-s*.7)); add(mesh(ball(s*.1),Li,sx*s*.4,s*.7,s*1.06)); }
@@ -1273,7 +1335,7 @@ const BUILD = {
       if(type==='yeti'){ add(mesh(box(s*.55,s*.3,s*.05),Gl,0,s*1.2,-s*.04)); add(mesh(ball(s*.1),Li,0,s*.6,s*1)); }
     }
     g.userData.body = body;
-    return {group:g, height:h, barW: type==='boss'?1:type==='breaker'?.8:.55};
+    return {group:g, height:h, barW: type==='boss'?1:(type==='breaker'||type==='heavy')?.8:.55};
   },
 };
 function disposeGroup(g,mats){ g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material&&(mats||o.userData.own)){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
@@ -2201,10 +2263,11 @@ function spawnEnemy(q){
   const e={id:++uid,type:q.type,def,mul:q.hpMul,hp:def.hp*q.hpMul,maxHp:def.hp*q.hpMul,air:!!def.air,camo:!!def.camo,armor:!!def.armor,frostImm:!!def.frostImm,
     pos:from?from.pos.clone():ENTRIES[sp].clone(),cell:from?{...from.cell}:{...SPAWNS[sp]},target:from?{...from.target}:{...SPAWNS[sp]},
     group:b.group,height:b.height,bar:makeBar(b.barW),slowF:1,slowT:0,burn:0,burnT:0,burnB:0,pois:0,poisT:0,mark:0,markT:0,stunT:0,kbT:0,kb:0,immT:0,
-    smash:0,vx:0,vz:0,dx:1,dz:0,bob:Math.random()*6,remaining:99,dead:false,yaw:H};
+    smash:0,vx:0,vz:0,dx:1,dz:0,bob:Math.random()*6,remaining:99,dead:false,yaw:H,
+    sh:def.shield?def.hp*q.hpMul*def.shield:0,charge:def.revive?1:0,fogT:0};
   if(from){ e.pos.x+=(Math.random()-.5)*.3; e.pos.z+=(Math.random()-.5)*.3; }
   e.group.position.copy(e.pos); scene.add(e.group); enemies.push(e);
-  if(!seen[q.type]){ seen[q.type]=1; save(); }
+  if(!seen[q.type]){ seen[q.type]=1; save(); if(state.wave>1 && !state.tut && !q.from) toast(`Neu: ${def.name} – ${def.info}`,5200); }       // erstes Auftreten: kurz vorstellen
 }
 function removeEnemy(e){
   unflash(e); e.dead=true; scene.remove(e.group); scene.remove(e.bar); disposeGroup(e.group); e.bar.userData.fg.material.dispose();
@@ -2231,8 +2294,16 @@ function hitFx(e,dmg,dot){
   e.dAcc=0; e.dCrit=false; e.dT=state.time+(dot?.6:.32);
 }
 function damage(e,dmg,bonusGold,dot){
-  if(e.dead || NET.client) return; if(e.markT>state.time) dmg*=1+e.mark; e.hp-=dmg; if(e.hp>0) hitFx(e,dmg,dot);
+  if(e.dead || NET.client) return; if(e.markT>state.time) dmg*=1+e.mark;
+  if(e.sh>0){ const a=Math.min(e.sh,dmg); e.sh-=a; dmg-=a;                                             // Schild fängt Schaden ab, bis er aufgebraucht ist
+    if(e.sh<=0){ const b=e.group.userData.shield; if(b) b.visible=false; floatText(hitPoint(e),'Schild weg',0x7fe0f0,1); pulse(e.pos,0x7fe0f0,.9); }
+    else if(state.time>e.immT){ e.immT=state.time+1; floatText(hitPoint(e),'Schild',0x7fe0f0,.8); }
+    if(dmg<=0) return; }
+  e.hp-=dmg; if(e.hp>0) hitFx(e,dmg,dot);
   if(e.hp<=0){
+    if(!e.revived && e.type!=='boss' && e.type!=='arv' && e.type!=='mini'){                           // Bergepanzer stellt ein Fahrzeug in seiner Nähe einmal wieder her
+      const R=ENEMIES.arv.revive, rv=enemies.find(a=>a.type==='arv'&&!a.dead&&a.charge>0&&(a.pos.x-e.pos.x)**2+(a.pos.z-e.pos.z)**2<=R*R);
+      if(rv){ rv.charge--; e.revived=true; e.hp=e.maxHp*.5; e.burnT=e.poisT=0; floatText(hitPoint(e),'geborgen',0xffb300,1.1); column(e.pos,0xffb300,.8); beam(hitPoint(rv),hitPoint(e),0xffb300,.02,.4); return; } }
     let g=e.def.bounty+(bonusGold||0)+(HG('hunt')?1+Math.floor(heroLvl()/2):0); const hp=hitPoint(e);
     for(const t of towers){ const s=t.stats; if(s&&s.supBounty){ const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz<=s.range*s.range){ g+=s.supBounty; break; } } }
     gain(g); floatText(hp,'+'+g,THEME.gold,e.type==='boss'?1.8:1);
@@ -2241,6 +2312,7 @@ function damage(e,dmg,bonusGold,dot){
     smoke(hp,e.type==='boss'?2.2:BIGS[e.type]?1.4:.8); if(e.type==='boss'){ sfx('boom'); blast(hp,2.4); shake(13); } else { if(BIGS[e.type]) blast(hp,1); sfx('kill'); }
     removeEnemy(e);
     if(e.type==='splitter') for(let i=0;i<3;i++) spawnEnemy({type:'mini',hpMul:e.mul,from:e});
+    if(e.def.boom){ const R=e.def.boom; blast(hp,1.6); shake(5); sfx('boom'); for(const o of enemies.slice()){ if(o.dead||o.air) continue; if((o.pos.x-e.pos.x)**2+(o.pos.z-e.pos.z)**2<=R*R) damage(o,e.maxHp*.6,0); } }      // Tankwagen reisst Nachbarn mit
     updateUI();
   }
 }
@@ -2607,6 +2679,7 @@ addEventListener('pointerdown',e=>{ if(e.target.closest && e.target.closest('but
 /* =====================================================================
    WELLEN
    ===================================================================== */
+const JAM = [];                                                   // Störwagen dieser Runde
 const CURVE = {a:.12,b:.008,g:1.06,air:.8,air0:.45,len:.6};      // Lebenskurve der Gegner pro Welle; air0 = Anteil Drohnen in frühen Luftwellen
 /* Strecken sind unterschiedlich lang: auf langen Strecken sind Gegner zäher, auf kurzen schwächer (nur Strecken-Modus) */
 function lenMul(){ if(!MAP || MAP.mode!=='track' || !dist) return 1; let L=0; for(const s of SPAWNS){ const v=dist[idx(s.c,s.r)]; if(v!==Infinity) L+=v; } L/=SPAWNS.length||1; return L?Math.max(.7,Math.min(1.5,Math.pow(L/40,CURVE.len))):1; }
@@ -2627,6 +2700,23 @@ function makeWave(n){
     if(n>=11 && n%4===3) add('shell',2+Math.floor(n/8),1.3);
     if(n>=13 && n%5===3) add('yeti',3+Math.floor(n/6),.8);
   }
+  const U = t => n>=ENEMIES[t].from;
+  if(n%10!==0){
+    if(U('quad') && n%4===2) add('quad',Math.round(count*.8),.3);
+    if(U('truck') && n%3===1) add('truck',1+Math.floor(n/9),1.6);
+    if(U('heli') && n%5===2) add('heli',2+Math.floor(n/8),1.1);
+    if(U('fog') && n%4===1) add('fog',1+Math.floor(n/15),1.5);
+    if(U('half') && n%3===2) add('half',2+Math.floor(n/9),1);
+    if(U('fuel') && n%5===4) add('fuel',1+Math.floor(n/10),1.4);
+    if(U('shield') && n%4===2) add('shield',2+Math.floor(n/10),1.2);
+    if(U('jam') && n%6===1) add('jam',1+Math.floor(n/14),1.5);
+    if(U('arv') && n%7===0) add('arv',1+Math.floor(n/20),2);
+    if(U('bomber') && n%5===1) add('bomber',2+Math.floor(n/10),1);
+    if(U('heavy') && n%5===0) add('heavy',1+Math.floor((n-35)/8),2.5);
+  }
+  for(const [t,k,gap] of [['quad',8,.3],['truck',2,1.6],['heli',3,1.1],['fog',1,1.5],['half',3,1],['fuel',2,1.4],['shield',2,1.2],['jam',1,1.5],['arv',1,2],['bomber',3,1],['heavy',1,2.5]])
+    if(n===ENEMIES[t].from && !list.some(it=>it.type===t)) add(t,k,gap);                                   // jedes neue Fahrzeug tritt in seiner ersten Welle sicher auf
+  if(U('suv')){ const share=Math.min(.75,.1+(n-2)*.035); let k=0; for(const it of list) if(it.type==='runner' && (k++%20)/20<share) it.type='suv'; }      // frühe Fahrzeuge werden seltener
   return {list,hpMul};
 }
 function describeWave(n){
@@ -2661,6 +2751,7 @@ function update(dt){
   hero=me;
   const iceAura = HG('ice')&&HG('ice').placed ? 1-(.25+.02*heroLvl()) : 0;
 
+  JAM.length=0;
   for(const e of enemies){
     if(e.dead) continue;
     if(C){ netEnemy(e,dt); continue; }
@@ -2670,7 +2761,10 @@ function update(dt){
     if(iceAura && !e.frostImm && HN('ice',e.pos.x,e.pos.z,HERO_AURA)){ e.slowF=Math.min(e.slowF,iceAura); e.slowT=Math.max(e.slowT,state.time+.15); }
     if(e.type==='healer') for(const o of enemies){ if(o===e||o.dead||o.hp>=o.maxHp||o.type==='healer'||o.healT===state.time) continue;      // Sanitäter reparieren sich nicht gegenseitig, und Reparaturen stapeln sich nicht
       const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<2.6){ o.healT=state.time; o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(o.type==='boss'?.02:.05)*dt); } }
-    const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF, brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
+    if(e.def.fog){ const R2=e.def.fog*e.def.fog; for(const o of enemies){ if(o===e||o.dead||o.def.fog) continue; const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<=R2) o.fogT=state.time+.3; }      // Nebelwerfer tarnt seine Nachbarn
+      if(HI && Math.random()<dt*7) puff(new THREE.Vector3(e.pos.x+(Math.random()-.5)*1.6,.35+Math.random()*.4,e.pos.z+(Math.random()-.5)*1.6),1.7,0xc9ced2); }
+    if(e.def.jam) JAM.push(e);
+    const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF*(e.def.rage?1+e.def.rage*(1-e.hp/e.maxHp):1), brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
     let step=spd*dt, mx=0, mz=0, shake=0;
     if(kb){ const v=e.kb/.2*dt; e.pos.x-=e.dx*v; e.pos.z-=e.dz*v; mx=e.dx; mz=e.dz; }      // Rückstoss
     else if(e.air){
@@ -2702,7 +2796,8 @@ function update(dt){
     const ml=Math.hypot(mx,mz);
     if(ml>1e-4){ e.dx=mx/ml; e.dz=mz/ml; const v=shake||kb?0:spd; e.vx=e.dx*v; e.vz=e.dz*v; e.yaw=lerpAngle(e.yaw,Math.atan2(mx,mz),Math.min(1,dt*12)); } else { e.vx=e.vz=0; }
     if(!stunned) e.bob+=dt*(e.def.speed*6);
-    if(e.group.userData.rotors) for(const rb of e.group.userData.rotors) rb.rotation.y+=dt*38;
+    if(e.group.userData.rotors) for(const rb of e.group.userData.rotors) rb.rotation.y+=dt*(e.def.jam?4:38);
+    if(e.group.userData.props) for(const rb of e.group.userData.props) rb.rotation.z+=dt*40;
     const y=e.air?1.1+Math.sin(e.bob*.5)*.08:Math.abs(Math.sin(e.bob))*.05;
     e.group.position.set(e.pos.x+shake,y,e.pos.z); e.group.rotation.y=e.yaw;
     e.group.scale.setScalar(stunned?.85:e.slowF<1?.92:1); if(e.wh && performance.now()>e.wh) unflash(e);
@@ -2727,14 +2822,14 @@ function update(dt){
     for(const e of enemies){ if(e.dead) continue;
       const dx=e.pos.x-t.x, dz=e.pos.z-t.z, d2=dx*dx+dz*dz;
       if(s.aura && !e.frostImm && d2<=s.range*s.range*.5){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); }
-      if((e.air&&!s.air) || (e.camo&&!s.see&&!scoutNear)) continue;
+      if((e.air&&!s.air) || ((e.camo||e.fogT>state.time)&&!s.see&&!scoutNear)) continue;
       if(d2<=s.range*s.range) cand.push(e); }
     if(!cand.length) continue;
     if(t.mode==='strong') cand.sort((p,q)=>q.hp-p.hp); else if(t.mode==='weak') cand.sort((p,q)=>p.hp-q.hp); else cand.sort((p,q)=>p.remaining-q.remaining);
     const tgt=cand[0];
     t.yaw=lerpAngle(t.yaw,Math.atan2(tgt.pos.x-t.x,tgt.pos.z-t.z),Math.min(1,dt*14)); t.head.rotation.y=t.yaw; t.firing=.3;
     if(t.cd<=0){ for(let i=0;i<s.multi&&i<cand.length;i++) if(!cand[i].dead) fire(t,cand[i]);
-      let rate=s.rate; if(cmdAura<1&&HN('cmd',t.x,t.z,HERO_AURA)) rate*=cmdAura; if(oc&&heroes.some(h=>h.id==='eng'&&h.placed&&h.buffT>state.time&&near(h,t.x,t.z,3.2))) rate*=.5; t.cd=rate; }
+      let rate=s.rate; if(cmdAura<1&&HN('cmd',t.x,t.z,HERO_AURA)) rate*=cmdAura; if(JAM.length && JAM.some(j=>!j.dead&&(j.pos.x-t.x)**2+(j.pos.z-t.z)**2<=j.def.jam*j.def.jam)){ rate*=1.4; if(HI&&Math.random()<.25) burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,1); }  if(oc&&heroes.some(h=>h.id==='eng'&&h.placed&&h.buffT>state.time&&near(h,t.x,t.z,3.2))) rate*=.5; t.cd=rate; }
   }
 
   for(let i=shots.length-1;i>=0;i--){
@@ -3276,7 +3371,7 @@ function showLex(back){
   }
   if(lex.tab==='e'){
     h+=`<p class="sub">Gegner, die du noch nie gesehen hast, bleiben verdeckt. Die Leben steigen mit jeder Welle.</p><div class="lgrid">`;
-    for(const k in ENEMIES){ const d=ENEMIES[k], ok=seen[k];
+    for(const k of Object.keys(ENEMIES).sort((a,b)=>ENEMIES[a].from-ENEMIES[b].from)){ const d=ENEMIES[k], ok=seen[k];
       h+=`<div class="lt ${ok?'':'unk'}">${imgTag(enemyThumb(k),THEME.enemies[k].color)}<b>${ok?d.name:'???'}</b>${ok?`Leben ${d.hp} · Tempo ${f1(d.speed)} · ${d.bounty} Gold · kostet ${d.lives} Leben<br>${d.info}`:'Noch nicht entdeckt.'}<span class="c">ab Welle ${d.from}</span></div>`; }
     h+='</div>';
   }

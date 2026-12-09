@@ -431,6 +431,44 @@ const BUILD = {
     if(type==='boss'){ tracks(s*.95,s*2.6,s*.6); body=add(mesh(box(s*1.7,s*.6,s*2.5),C,0,s*.8,0)); add(mesh(box(s*1.2,s*.5,s*1.2),M(0x5e1220),0,s*1.3,-s*.1));
       for(const sx of [-1,1]) add(mesh(cyl(s*.1,s*.1,s*1.6),D,sx*s*.25,s*1.3,s*1.1,H)); add(mesh(cyl(.012,.012,s*1.4),St,-s*.4,s*2.1,-s*.5));
       add(mesh(box(.02,s*.3,s*.5),M(E.accent,{emissive:E.accent,emissiveIntensity:.6}),-s*.4,s*2.65,-s*.25)); h=s*2; }
+    /* ---- zweite Fahrzeugreihe ---- */
+    const SAND = M(THEME.sand,{roughness:1,tex:'fabric'}), LiA = M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), RdA = M(0xff3b3b,{emissive:0xff3b3b,emissiveIntensity:.9});
+    const lamps = (w,y,z) => { for(const sx of [-1,1]) add(mesh(ball(s*.09),LiA,sx*w,y,z)); };
+    if(type==='suv'){ body=add(mesh(box(s*1.3,s*.6,s*2.3),C,0,s*.72,0)); add(mesh(box(s*1.2,s*.55,s*1.3),A,0,s*1.28,-s*.25)); add(mesh(box(s*1.05,s*.34,s*.05),Gl,0,s*1.3,s*.42)); add(mesh(box(s*1.1,s*.05,s*1.1),D,0,s*1.6,-s*.25));
+      add(mesh(box(s*.5,s*.2,s*.6),SAND,0,s*1.72,-s*.3)); { const sw=add(mesh(cyl(s*.32,s*.32,s*.2,10),D,0,s*.9,-s*1.25)); sw.rotation.x=H; } add(mesh(box(s*1.34,s*.14,s*.16),D,0,s*.5,s*1.2)); wheels(s*.72,s*.75,s*.4); lamps(s*.42,s*.78,s*1.16); h=s*1.9; }
+    if(type==='quad'){ body=add(mesh(box(s*.7,s*.4,s*1.7),C,0,s*.85,0)); add(mesh(box(s*.5,s*.7,s*.4),A,0,s*1.45,-s*.25)); add(mesh(ball(s*.3),D,0,s*2.0,-s*.22)); add(mesh(box(s*1.1,s*.07,s*.08),D,0,s*1.5,s*.45));
+      add(mesh(box(s*.5,s*.18,s*.5),D,0,s*1.1,-s*.75)); for(const sx of [-1,1]) for(const sz of [-1,1]){ const w=add(mesh(cyl(s*.44,s*.44,s*.36,10),D,sx*s*.72,s*.44,sz*s*.72)); w.rotation.z=H; } add(mesh(ball(s*.1),LiA,0,s*1.05,s*.86)); h=s*2.3; }
+    if(type==='truck'){ body=add(mesh(box(s*1.35,s*.35,s*3),C,0,s*.62,0)); add(mesh(box(s*1.3,s*.9,s*.85),A,0,s*1.2,s*1.05)); add(mesh(box(s*1.12,s*.36,s*.05),Gl,0,s*1.36,s*1.49));
+      add(mesh(box(s*1.3,s*.62,s*1.95),SAND,0,s*1.1,-s*.45)); { const tp=add(mesh(cyl(s*.65,s*.65,s*1.95,8,1,false,0,Math.PI),SAND,0,s*1.4,-s*.45)); tp.rotation.set(H,0,H); }                                // Plane mit rundem Dach
+      for(const sx of [-1,1]) for(const z of [1.05,-.35,-1.05]){ const w=add(mesh(cyl(s*.38,s*.38,s*.28,10),D,sx*s*.72,s*.38,z*s)); w.rotation.z=H; } lamps(s*.45,s*.85,s*1.5); add(mesh(box(s*1.4,s*.14,s*.12),D,0,s*.5,s*1.55)); h=s*2.2; }
+    if(type==='heli'){ body=add(mesh(ball(s*.62),C,0,s*1.05,s*.25)); body.scale.set(1,.9,1.5); add(mesh(ball(s*.42),Gl,0,s*1.12,s*.82)); { const tb=add(mesh(cyl(s*.08,s*.2,s*1.7,6),C,0,s*1.15,-s*1.2)); tb.rotation.x=H; } add(mesh(box(s*.06,s*.55,s*.3),A,0,s*1.45,-s*2));
+      add(mesh(cyl(s*.07,s*.07,s*.35,6),D,0,s*1.72,s*.2)); const rotors=[]; for(let i=0;i<2;i++){ const bl=add(mesh(box(s*3.2,.02,s*.16),D,0,s*1.92,s*.2)); bl.rotation.y=i*H; rotors.push(bl); } { const tr=add(mesh(box(.02,s*.7,s*.1),D,s*.1,s*1.45,-s*2)); }
+      for(const sx of [-1,1]){ add(mesh(box(s*.07,s*.07,s*1.5),D,sx*s*.5,s*.3,s*.2)); for(const z of [-.2,.6]) add(mesh(box(s*.05,s*.4,s*.05),D,sx*s*.45,s*.5,z*s)); add(mesh(box(s*.3,s*.16,s*.7),A,sx*s*.68,s*.85,s*.2)); } g.userData.rotors=rotors; h=s*2; }
+    if(type==='fog'){ body=add(mesh(box(s*1.3,s*.75,s*2.2),C,0,s*.85,0)); add(mesh(box(s*1.2,s*.5,s*.7),A,0,s*1.4,s*.6)); add(mesh(box(s*1.05,s*.3,s*.05),Gl,0,s*1.42,s*.96));
+      for(let i=0;i<6;i++){ const tb=add(mesh(cyl(s*.13,s*.13,s*.55,8),D,(i%3-1)*s*.34,s*1.45+(i>2?s*.24:0),-s*.55)); tb.rotation.x=-.9; } wheels(s*.7,s*.72,s*.38); lamps(s*.42,s*.85,s*1.12); h=s*2; }
+    if(type==='half'){ body=add(mesh(box(s*1.3,s*.55,s*2.5),C,0,s*.8,0)); add(mesh(box(s*1.2,s*.55,s*.75),A,0,s*1.32,s*.6)); add(mesh(box(s*1.05,s*.3,s*.05),Gl,0,s*1.36,s*.99));
+      for(const sx of [-1,1]){ const w=add(mesh(cyl(s*.38,s*.38,s*.26,10),D,sx*s*.72,s*.38,s*.95)); w.rotation.z=H; add(mesh(box(s*.36,s*.5,s*1.4),D,sx*s*.72,s*.27,-s*.55)); add(mesh(box(s*.06,s*.5,s*1.5),A,sx*s*.66,s*1.3,-s*.5)); }
+      { const sh=add(mesh(box(s*.9,s*.55,s*.06),St,0,s*1.5,-s*.25)); sh.rotation.x=-.15; } add(mesh(cyl(s*.06,s*.06,s*.8,6),D,0,s*1.5,s*.12,H)); lamps(s*.42,s*.85,s*1.27); h=s*1.9; }
+    if(type==='fuel'){ body=add(mesh(box(s*1.3,s*.3,s*2.9),D,0,s*.6,0)); add(mesh(box(s*1.25,s*.85,s*.8),C,0,s*1.15,s*1.05)); add(mesh(box(s*1.08,s*.34,s*.05),Gl,0,s*1.3,s*1.46));
+      { const tk=add(mesh(cyl(s*.62,s*.62,s*1.9,12),M(E.accent,{metalness:.6,roughness:.35,tex:'metal'}),0,s*1.3,-s*.45)); tk.rotation.x=H; for(const z of [-1.2,.3]){ const rg=add(mesh(cyl(s*.64,s*.64,s*.1,12),M(0xd9a520,{roughness:.6}),0,s*1.3,z*s)); rg.rotation.x=H; } }
+      add(mesh(cyl(s*.16,s*.16,s*.12,8),D,0,s*1.95,-s*.45)); for(const sx of [-1,1]) for(const z of [1.05,-.35,-1.05]){ const w=add(mesh(cyl(s*.38,s*.38,s*.28,10),D,sx*s*.72,s*.38,z*s)); w.rotation.z=H; } lamps(s*.45,s*.85,s*1.47); h=s*2.1; }
+    if(type==='shield'){ body=add(mesh(box(s*1.4,s*.7,s*2.2),C,0,s*.85,0)); { const tp=add(mesh(cyl(s*.5,s*.75,s*.4,6),C,0,s*1.4,0)); } add(mesh(cyl(s*.1,s*.1,s*.5,6),St,0,s*1.85,0));
+      add(mesh(ball(s*.22),M(E.accent,{emissive:E.accent,emissiveIntensity:.9}),0,s*2.2,0)); wheels(s*.75,s*.75,s*.4); lamps(s*.45,s*.85,s*1.12);
+      const bub=new THREE.Mesh(new THREE.SphereGeometry(s*2.05,14,10),new THREE.MeshBasicMaterial({color:E.accent,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending})); bub.userData.own=true; bub.position.y=s*.9; g.add(bub); g.userData.shield=bub; h=s*2.4; }
+    if(type==='jam'){ body=add(mesh(box(s*1.3,s*.95,s*2.3),C,0,s*.98,0)); add(mesh(box(s*1.05,s*.32,s*.05),Gl,0,s*1.2,s*1.16)); add(mesh(cyl(.012,.012,s*1.6,5),St,-s*.35,s*2.2,-s*.6));
+      { const ds=add(mesh(new THREE.ConeGeometry(s*.45,s*.24,10,1,true),M(E.accent,{side:THREE.DoubleSide,metalness:.4}),s*.15,s*1.75,-s*.2)); ds.rotation.x=-2.3; g.userData.rotors=[add(mesh(box(s*.9,s*.04,s*.1),St,-s*.35,s*2.95,-s*.6))]; }
+      add(mesh(ball(s*.1),RdA,-s*.35,s*3.02,-s*.6)); for(const sx of [-1,1]) add(mesh(box(s*.04,s*.5,s*1.2),A,sx*s*.67,s*1.1,-s*.2)); wheels(s*.7,s*.75,s*.38); lamps(s*.42,s*.8,s*1.17); h=s*2.1; }
+    if(type==='arv'){ tracks(s*.85,s*2.5,s*.65); body=add(mesh(box(s*1.5,s*.65,s*2.3),C,0,s*.85,0)); add(mesh(box(s*1.1,s*.5,s*.9),A,0,s*1.4,-s*.5));
+      { const bm=add(mesh(box(s*.18,s*.18,s*2),St,s*.3,s*1.75,s*.45)); bm.rotation.x=-.5; add(mesh(cyl(s*.01+.008,s*.01+.008,s*.9,4),D,s*.3,s*1.8,s*1.3)); add(mesh(box(s*.2,s*.16,s*.2),D,s*.3,s*1.32,s*1.3)); }
+      add(mesh(cyl(s*.24,s*.24,s*.5,8),D,-s*.35,s*1.32,s*.55)).rotation.z=H; { const bl=add(mesh(box(s*1.8,s*.5,s*.12),St,0,s*.55,s*1.4)); bl.rotation.x=-.2; } add(mesh(ball(s*.11),M(0xffb300,{emissive:0xffb300,emissiveIntensity:.9}),0,s*1.72,-s*.5)); h=s*2.1; }
+    if(type==='bomber'){ { const geo=cone(s*.42,s*2.9,8); geo.rotateX(H); body=add(mesh(geo,C,0,s*1.1,0)); } add(mesh(ball(s*.3),Gl,0,s*1.28,s*.5));
+      { const wg=add(mesh(box(s*3.4,s*.08,s*.9),A,0,s*1.05,-s*.2)); const tl=add(mesh(box(s*1.3,s*.06,s*.45),A,0,s*1.1,-s*1.3)); add(mesh(box(s*.06,s*.55,s*.5),A,0,s*1.4,-s*1.3)); }
+      const rotors=[]; for(const sx of [-1,1]){ add(mesh(cyl(s*.17,s*.17,s*.7,8),D,sx*s*.9,s*1.0,s*.1,H)); const pr=add(mesh(box(s*.7,s*.06,.02),D,sx*s*.9,s*1.0,s*.48)); pr.userData.z=1; rotors.push(pr); add(mesh(cyl(s*.1,s*.1,s*.5,6),D,sx*s*.9,s*.8,-s*.15,H)); }
+      g.userData.props=rotors; h=s*1.7; }
+    if(type==='heavy'){ tracks(s*.98,s*2.9,s*.62); body=add(mesh(box(s*1.75,s*.6,s*2.8),C,0,s*.85,0)); for(const sx of [-1,1]) add(mesh(box(s*.08,s*.5,s*2.7),St,sx*s*1.2,s*.5,0));
+      { const tu=add(mesh(cyl(s*.75,s*.95,s*.5,8),A,0,s*1.4,-s*.15)); tu.rotation.y=Math.PI/8; add(mesh(box(s*.8,s*.36,s*.7),A,0,s*1.4,-s*1)); }
+      add(mesh(cyl(s*.13,s*.15,s*2.2,8),D,0,s*1.42,s*1.3,H)); add(mesh(cyl(s*.19,s*.19,s*.3,8),D,0,s*1.42,s*2.35,H)); add(mesh(cyl(s*.26,s*.26,s*.1,8),D,-s*.3,s*1.7,-s*.3));
+      for(const sx of [-1,1]) for(let i=0;i<3;i++) add(mesh(cyl(s*.07,s*.07,s*.22,6),D,sx*s*.72,s*1.5,-s*.3+i*s*.17)).rotation.x=-.7; add(mesh(cyl(.012,.012,s*1.3,5),St,s*.4,s*2.2,-s*.7)); h=s*2; }
     if(HI){ const Li=M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), Rd=M(0xff3b3b,{emissive:0xff3b3b,emissiveIntensity:.9});
       const rw=(w,l,n,r)=>{ for(const sx of [-1,1]) for(let i=0;i<n;i++){ const wm=add(mesh(cyl(r,r,s*.2,10),A,sx*w,r,-l+2*l*i/(n-1))); wm.rotation.z=H; } };     // Laufrollen
       if(type==='runner'){ for(const sx of [-1,1]){ add(mesh(box(s*.06,s*.7,s*.06),D,sx*s*.55,s*1.25,-s*.7)); add(mesh(ball(s*.1),Li,sx*s*.4,s*.7,s*1.06)); }
@@ -446,7 +484,7 @@ const BUILD = {
       if(type==='yeti'){ add(mesh(box(s*.55,s*.3,s*.05),Gl,0,s*1.2,-s*.04)); add(mesh(ball(s*.1),Li,0,s*.6,s*1)); }
     }
     g.userData.body = body;
-    return {group:g, height:h, barW: type==='boss'?1:type==='breaker'?.8:.55};
+    return {group:g, height:h, barW: type==='boss'?1:(type==='breaker'||type==='heavy')?.8:.55};
   },
 };
 function disposeGroup(g,mats){ g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material&&(mats||o.userData.own)){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }

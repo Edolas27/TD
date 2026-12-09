@@ -1,6 +1,7 @@
 /* =====================================================================
    WELLEN
    ===================================================================== */
+const JAM = [];                                                   // Störwagen dieser Runde
 const CURVE = {a:.12,b:.008,g:1.06,air:.8,air0:.45,len:.6};      // Lebenskurve der Gegner pro Welle; air0 = Anteil Drohnen in frühen Luftwellen
 /* Strecken sind unterschiedlich lang: auf langen Strecken sind Gegner zäher, auf kurzen schwächer (nur Strecken-Modus) */
 function lenMul(){ if(!MAP || MAP.mode!=='track' || !dist) return 1; let L=0; for(const s of SPAWNS){ const v=dist[idx(s.c,s.r)]; if(v!==Infinity) L+=v; } L/=SPAWNS.length||1; return L?Math.max(.7,Math.min(1.5,Math.pow(L/40,CURVE.len))):1; }
@@ -21,6 +22,23 @@ function makeWave(n){
     if(n>=11 && n%4===3) add('shell',2+Math.floor(n/8),1.3);
     if(n>=13 && n%5===3) add('yeti',3+Math.floor(n/6),.8);
   }
+  const U = t => n>=ENEMIES[t].from;
+  if(n%10!==0){
+    if(U('quad') && n%4===2) add('quad',Math.round(count*.8),.3);
+    if(U('truck') && n%3===1) add('truck',1+Math.floor(n/9),1.6);
+    if(U('heli') && n%5===2) add('heli',2+Math.floor(n/8),1.1);
+    if(U('fog') && n%4===1) add('fog',1+Math.floor(n/15),1.5);
+    if(U('half') && n%3===2) add('half',2+Math.floor(n/9),1);
+    if(U('fuel') && n%5===4) add('fuel',1+Math.floor(n/10),1.4);
+    if(U('shield') && n%4===2) add('shield',2+Math.floor(n/10),1.2);
+    if(U('jam') && n%6===1) add('jam',1+Math.floor(n/14),1.5);
+    if(U('arv') && n%7===0) add('arv',1+Math.floor(n/20),2);
+    if(U('bomber') && n%5===1) add('bomber',2+Math.floor(n/10),1);
+    if(U('heavy') && n%5===0) add('heavy',1+Math.floor((n-35)/8),2.5);
+  }
+  for(const [t,k,gap] of [['quad',8,.3],['truck',2,1.6],['heli',3,1.1],['fog',1,1.5],['half',3,1],['fuel',2,1.4],['shield',2,1.2],['jam',1,1.5],['arv',1,2],['bomber',3,1],['heavy',1,2.5]])
+    if(n===ENEMIES[t].from && !list.some(it=>it.type===t)) add(t,k,gap);                                   // jedes neue Fahrzeug tritt in seiner ersten Welle sicher auf
+  if(U('suv')){ const share=Math.min(.75,.1+(n-2)*.035); let k=0; for(const it of list) if(it.type==='runner' && (k++%20)/20<share) it.type='suv'; }      // frühe Fahrzeuge werden seltener
   return {list,hpMul};
 }
 function describeWave(n){
@@ -55,6 +73,7 @@ function update(dt){
   hero=me;
   const iceAura = HG('ice')&&HG('ice').placed ? 1-(.25+.02*heroLvl()) : 0;
 
+  JAM.length=0;
   for(const e of enemies){
     if(e.dead) continue;
     if(C){ netEnemy(e,dt); continue; }
@@ -64,7 +83,10 @@ function update(dt){
     if(iceAura && !e.frostImm && HN('ice',e.pos.x,e.pos.z,HERO_AURA)){ e.slowF=Math.min(e.slowF,iceAura); e.slowT=Math.max(e.slowT,state.time+.15); }
     if(e.type==='healer') for(const o of enemies){ if(o===e||o.dead||o.hp>=o.maxHp||o.type==='healer'||o.healT===state.time) continue;      // Sanitäter reparieren sich nicht gegenseitig, und Reparaturen stapeln sich nicht
       const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<2.6){ o.healT=state.time; o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(o.type==='boss'?.02:.05)*dt); } }
-    const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF, brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
+    if(e.def.fog){ const R2=e.def.fog*e.def.fog; for(const o of enemies){ if(o===e||o.dead||o.def.fog) continue; const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<=R2) o.fogT=state.time+.3; }      // Nebelwerfer tarnt seine Nachbarn
+      if(HI && Math.random()<dt*7) puff(new THREE.Vector3(e.pos.x+(Math.random()-.5)*1.6,.35+Math.random()*.4,e.pos.z+(Math.random()-.5)*1.6),1.7,0xc9ced2); }
+    if(e.def.jam) JAM.push(e);
+    const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF*(e.def.rage?1+e.def.rage*(1-e.hp/e.maxHp):1), brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
     let step=spd*dt, mx=0, mz=0, shake=0;
     if(kb){ const v=e.kb/.2*dt; e.pos.x-=e.dx*v; e.pos.z-=e.dz*v; mx=e.dx; mz=e.dz; }      // Rückstoss
     else if(e.air){
@@ -96,7 +118,8 @@ function update(dt){
     const ml=Math.hypot(mx,mz);
     if(ml>1e-4){ e.dx=mx/ml; e.dz=mz/ml; const v=shake||kb?0:spd; e.vx=e.dx*v; e.vz=e.dz*v; e.yaw=lerpAngle(e.yaw,Math.atan2(mx,mz),Math.min(1,dt*12)); } else { e.vx=e.vz=0; }
     if(!stunned) e.bob+=dt*(e.def.speed*6);
-    if(e.group.userData.rotors) for(const rb of e.group.userData.rotors) rb.rotation.y+=dt*38;
+    if(e.group.userData.rotors) for(const rb of e.group.userData.rotors) rb.rotation.y+=dt*(e.def.jam?4:38);
+    if(e.group.userData.props) for(const rb of e.group.userData.props) rb.rotation.z+=dt*40;
     const y=e.air?1.1+Math.sin(e.bob*.5)*.08:Math.abs(Math.sin(e.bob))*.05;
     e.group.position.set(e.pos.x+shake,y,e.pos.z); e.group.rotation.y=e.yaw;
     e.group.scale.setScalar(stunned?.85:e.slowF<1?.92:1); if(e.wh && performance.now()>e.wh) unflash(e);
@@ -121,14 +144,14 @@ function update(dt){
     for(const e of enemies){ if(e.dead) continue;
       const dx=e.pos.x-t.x, dz=e.pos.z-t.z, d2=dx*dx+dz*dz;
       if(s.aura && !e.frostImm && d2<=s.range*s.range*.5){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); }
-      if((e.air&&!s.air) || (e.camo&&!s.see&&!scoutNear)) continue;
+      if((e.air&&!s.air) || ((e.camo||e.fogT>state.time)&&!s.see&&!scoutNear)) continue;
       if(d2<=s.range*s.range) cand.push(e); }
     if(!cand.length) continue;
     if(t.mode==='strong') cand.sort((p,q)=>q.hp-p.hp); else if(t.mode==='weak') cand.sort((p,q)=>p.hp-q.hp); else cand.sort((p,q)=>p.remaining-q.remaining);
     const tgt=cand[0];
     t.yaw=lerpAngle(t.yaw,Math.atan2(tgt.pos.x-t.x,tgt.pos.z-t.z),Math.min(1,dt*14)); t.head.rotation.y=t.yaw; t.firing=.3;
     if(t.cd<=0){ for(let i=0;i<s.multi&&i<cand.length;i++) if(!cand[i].dead) fire(t,cand[i]);
-      let rate=s.rate; if(cmdAura<1&&HN('cmd',t.x,t.z,HERO_AURA)) rate*=cmdAura; if(oc&&heroes.some(h=>h.id==='eng'&&h.placed&&h.buffT>state.time&&near(h,t.x,t.z,3.2))) rate*=.5; t.cd=rate; }
+      let rate=s.rate; if(cmdAura<1&&HN('cmd',t.x,t.z,HERO_AURA)) rate*=cmdAura; if(JAM.length && JAM.some(j=>!j.dead&&(j.pos.x-t.x)**2+(j.pos.z-t.z)**2<=j.def.jam*j.def.jam)){ rate*=1.4; if(HI&&Math.random()<.25) burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,1); }  if(oc&&heroes.some(h=>h.id==='eng'&&h.placed&&h.buffT>state.time&&near(h,t.x,t.z,3.2))) rate*=.5; t.cd=rate; }
   }
 
   for(let i=shots.length-1;i>=0;i--){

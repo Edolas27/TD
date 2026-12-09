@@ -142,9 +142,21 @@ const ENEMIES = {
   ghost:   { name:'Tarnwagen',      hp:55,   speed:1.5,  bounty:7,  lives:1,  from:9,  camo:true, info:'Getarnt: Nur Türme mit Sicht zielen auf ihn. Flächenschaden trifft ihn trotzdem.' },
   shell:   { name:'Schützenpanzer', hp:150,  speed:1,    bounty:10, lives:2,  from:11, armor:true, info:'Gepanzert: Nur Flächenschaden, Feuer, Gift und panzerbrechende Türme wirken.' },
   yeti:    { name:'EKF-Wagen',      hp:110,  speed:1.35, bounty:8,  lives:2,  from:13, frostImm:true, info:'Abgeschirmt: Störsender können ihn weder bremsen noch lahmlegen.' },
+  suv:     { name:'Geländewagen',   hp:44,   speed:1.45, bounty:4,  lives:1,  from:2,  info:'Etwas zäher als der Jeep.' },
+  quad:    { name:'Quad',           hp:15,   speed:3.1,  bounty:2,  lives:1,  from:6,  info:'Sehr schnell und kommt im Pulk.' },
+  truck:   { name:'Lastwagen',      hp:210,  speed:.8,   bounty:16, lives:2,  from:9,  info:'Viel Leben, langsam, bringt viel Gold.' },
+  heli:    { name:'Helikopter',     hp:90,   speed:1.35, bounty:9,  lives:2,  from:12, air:true, info:'Fliegt wie die Drohne, hält aber deutlich mehr aus.' },
+  fog:     { name:'Nebelwerfer',    hp:80,   speed:1.2,  bounty:9,  lives:1,  from:15, fog:1.7, info:'Hüllt Fahrzeuge in seiner Nähe in Nebel: Nur Türme mit Sicht zielen dann auf sie.' },
+  half:    { name:'Halbkette',      hp:140,  speed:1,    bounty:9,  lives:2,  from:17, rage:1.2, info:'Wird schneller, je mehr Schaden sie hat.' },
+  fuel:    { name:'Tankwagen',      hp:120,  speed:1.05, bounty:9,  lives:2,  from:19, boom:1.4, info:'Explodiert beim Zerstören und beschädigt Fahrzeuge daneben.' },
+  shield:  { name:'Schildträger',   hp:110,  speed:1.1,  bounty:10, lives:2,  from:22, shield:1, info:'Ein Schild fängt Schaden ab, bis er aufgebraucht ist. Viele schnelle Treffer brechen ihn am besten.' },
+  jam:     { name:'Störwagen',      hp:100,  speed:1.15, bounty:10, lives:1,  from:25, jam:2.2, info:'Türme in seiner Nähe feuern langsamer.' },
+  arv:     { name:'Bergepanzer',    hp:220,  speed:.9,   bounty:14, lives:2,  from:28, revive:2.5, info:'Stellt einmal ein zerstörtes Fahrzeug in seiner Nähe wieder her.' },
+  bomber:  { name:'Bomber',         hp:130,  speed:2.2,  bounty:12, lives:2,  from:31, air:true, armor:true, info:'Fliegt schnell und ist gepanzert.' },
+  heavy:   { name:'Schwerer Kampfpanzer', hp:450, speed:.7, bounty:30, lives:4, from:35, armor:true, info:'Sehr zäh und gepanzert. Ein Zwischenboss.' },
   boss:    { name:'Kommandopanzer', hp:800,  speed:.62,  bounty:60, lives:10, from:10, info:'Kommt alle zehn Wellen. Kostet zehn Leben.' },
 };
-const BIGS = {tank:1,breaker:1,boss:1,shell:1};
+const BIGS = {tank:1,breaker:1,boss:1,shell:1,truck:1,arv:1,heavy:1};
 const START_GOLD = 140, START_LIVES = 20, BREAK_COST = 7, BREAK_TIME = 1.2;
 const COLS = 17, ROWS = 11, N = COLS*ROWS;
 /* Karten. maze = freies Bauen, track = feste Strecke (way = Eckpunkte).

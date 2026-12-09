@@ -333,10 +333,11 @@ function spawnEnemy(q){
   const e={id:++uid,type:q.type,def,mul:q.hpMul,hp:def.hp*q.hpMul,maxHp:def.hp*q.hpMul,air:!!def.air,camo:!!def.camo,armor:!!def.armor,frostImm:!!def.frostImm,
     pos:from?from.pos.clone():ENTRIES[sp].clone(),cell:from?{...from.cell}:{...SPAWNS[sp]},target:from?{...from.target}:{...SPAWNS[sp]},
     group:b.group,height:b.height,bar:makeBar(b.barW),slowF:1,slowT:0,burn:0,burnT:0,burnB:0,pois:0,poisT:0,mark:0,markT:0,stunT:0,kbT:0,kb:0,immT:0,
-    smash:0,vx:0,vz:0,dx:1,dz:0,bob:Math.random()*6,remaining:99,dead:false,yaw:H};
+    smash:0,vx:0,vz:0,dx:1,dz:0,bob:Math.random()*6,remaining:99,dead:false,yaw:H,
+    sh:def.shield?def.hp*q.hpMul*def.shield:0,charge:def.revive?1:0,fogT:0};
   if(from){ e.pos.x+=(Math.random()-.5)*.3; e.pos.z+=(Math.random()-.5)*.3; }
   e.group.position.copy(e.pos); scene.add(e.group); enemies.push(e);
-  if(!seen[q.type]){ seen[q.type]=1; save(); }
+  if(!seen[q.type]){ seen[q.type]=1; save(); if(state.wave>1 && !state.tut && !q.from) toast(`Neu: ${def.name} – ${def.info}`,5200); }       // erstes Auftreten: kurz vorstellen
 }
 function removeEnemy(e){
   unflash(e); e.dead=true; scene.remove(e.group); scene.remove(e.bar); disposeGroup(e.group); e.bar.userData.fg.material.dispose();
@@ -363,8 +364,16 @@ function hitFx(e,dmg,dot){
   e.dAcc=0; e.dCrit=false; e.dT=state.time+(dot?.6:.32);
 }
 function damage(e,dmg,bonusGold,dot){
-  if(e.dead || NET.client) return; if(e.markT>state.time) dmg*=1+e.mark; e.hp-=dmg; if(e.hp>0) hitFx(e,dmg,dot);
+  if(e.dead || NET.client) return; if(e.markT>state.time) dmg*=1+e.mark;
+  if(e.sh>0){ const a=Math.min(e.sh,dmg); e.sh-=a; dmg-=a;                                             // Schild fängt Schaden ab, bis er aufgebraucht ist
+    if(e.sh<=0){ const b=e.group.userData.shield; if(b) b.visible=false; floatText(hitPoint(e),'Schild weg',0x7fe0f0,1); pulse(e.pos,0x7fe0f0,.9); }
+    else if(state.time>e.immT){ e.immT=state.time+1; floatText(hitPoint(e),'Schild',0x7fe0f0,.8); }
+    if(dmg<=0) return; }
+  e.hp-=dmg; if(e.hp>0) hitFx(e,dmg,dot);
   if(e.hp<=0){
+    if(!e.revived && e.type!=='boss' && e.type!=='arv' && e.type!=='mini'){                           // Bergepanzer stellt ein Fahrzeug in seiner Nähe einmal wieder her
+      const R=ENEMIES.arv.revive, rv=enemies.find(a=>a.type==='arv'&&!a.dead&&a.charge>0&&(a.pos.x-e.pos.x)**2+(a.pos.z-e.pos.z)**2<=R*R);
+      if(rv){ rv.charge--; e.revived=true; e.hp=e.maxHp*.5; e.burnT=e.poisT=0; floatText(hitPoint(e),'geborgen',0xffb300,1.1); column(e.pos,0xffb300,.8); beam(hitPoint(rv),hitPoint(e),0xffb300,.02,.4); return; } }
     let g=e.def.bounty+(bonusGold||0)+(HG('hunt')?1+Math.floor(heroLvl()/2):0); const hp=hitPoint(e);
     for(const t of towers){ const s=t.stats; if(s&&s.supBounty){ const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz<=s.range*s.range){ g+=s.supBounty; break; } } }
     gain(g); floatText(hp,'+'+g,THEME.gold,e.type==='boss'?1.8:1);
@@ -373,6 +382,7 @@ function damage(e,dmg,bonusGold,dot){
     smoke(hp,e.type==='boss'?2.2:BIGS[e.type]?1.4:.8); if(e.type==='boss'){ sfx('boom'); blast(hp,2.4); shake(13); } else { if(BIGS[e.type]) blast(hp,1); sfx('kill'); }
     removeEnemy(e);
     if(e.type==='splitter') for(let i=0;i<3;i++) spawnEnemy({type:'mini',hpMul:e.mul,from:e});
+    if(e.def.boom){ const R=e.def.boom; blast(hp,1.6); shake(5); sfx('boom'); for(const o of enemies.slice()){ if(o.dead||o.air) continue; if((o.pos.x-e.pos.x)**2+(o.pos.z-e.pos.z)**2<=R*R) damage(o,e.maxHp*.6,0); } }      // Tankwagen reisst Nachbarn mit
     updateUI();
   }
 }
