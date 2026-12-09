@@ -137,6 +137,7 @@ function update(dt){
     else { if(!sh.target.dead) sh.last=hitPoint(sh.target);
       const v=sh.last.clone().sub(sh.m.position), d=v.length(), st=sh.speed*dt;
       if(d<=st){ done=true; at=sh.last; } else sh.m.position.addScaledVector(v,st/d); }
+    if(sh.tumble && !done){ sh.m.rotation.x+=dt*sh.tumble; sh.m.rotation.z+=dt*sh.tumble*.37; if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail; puff(new THREE.Vector3(px,py,pz),sh.tk); } }      // geworfene Dinge überschlagen sich
     if(sh.aim && !done){ const q=sh.m.position, dx=q.x-px, dy=q.y-py, dz=q.z-pz; if(dx*dx+dy*dy+dz*dz>1e-7) sh.m.lookAt(q.x+dx,q.y+dy,q.z+dz);              // Spitze in Flugrichtung
       if(sh.wob) sh.m.rotateZ(Math.sin(state.time*18+i)*.5);
       if(sh.grow) sh.m.scale.multiplyScalar(1+dt*sh.grow);

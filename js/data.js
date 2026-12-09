@@ -121,7 +121,7 @@ const DIFFS = {
 };
 const HEROES = {            // Reihenfolge = Freischalt-Reihenfolge: zuerst die einfachen, dann die mit mehr taktischem Spielraum
   hunt:  { name:'Kopfgeldjäger',  cd:18, abil:'Kopfschuss',  passive:'Mehr Gold für jeden Abschuss.',             active:'Schwerer Schuss auf den stärksten Gegner.' },
-  demo:  { name:'Sprengmeister',  cd:28, abil:'Minenfeld',   passive:'Greift selbst mit Flächenschaden an.',      active:'Legt Minen auf den Weg vor den vordersten Gegner.' },
+  demo:  { name:'Sprengmeister',  cd:28, abil:'Minenfeld',   passive:'Greift selbst mit Flächenschaden an.',      active:'Legt Minen auf den Weg in seinem Umkreis.' },
   cmd:   { name:'Kommandant',     cd:26, abil:'Luftschlag',  passive:'Türme in seiner Nähe schiessen schneller.', active:'Luftschlag auf ein Feld deiner Wahl.' },
   ice:   { name:'Funker',         cd:36, abil:'Funkstörung', passive:'Gegner in seiner Nähe sind langsamer.',     active:'Legt alle Gegner auf dem Feld kurz lahm.' },
   smith: { name:'Waffenmeisterin',cd:34, abil:'Aufrüsten',   passive:'Türme in ihrer Nähe machen mehr Schaden.',  active:'Türme in ihrer Nähe machen kurz doppelten Schaden.' },
