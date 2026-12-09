@@ -47,7 +47,8 @@ const saveProg = () => { try{ localStorage.setItem('td_prog',JSON.stringify(prog
 const artItem = u => prog.inv.find(i=>i.u===u);
 const artText = it => ART_STATS[ARTS[it.k].stat].t(ART_STATS[ARTS[it.k].stat].v[it.r]);
 const artName = it => `<b style="color:${RARITY[it.r].col}">${ARTS[it.k].name}</b>`;
-function addArt(k,r){ const it={u:++prog.uid,k,r}; prog.inv.push(it); return it; }
+function addArt(k,r){ const it={u:++prog.uid,k,r,n:1}; prog.inv.push(it); return it; }      // n = neu, bis die Ausrüstung einmal geöffnet wurde
+const artNew = () => prog.inv.filter(i=>i.n).length;
 /* Summe aller Boni der Ausrüstung eines Spezialisten, inklusive Set-Boni */
 function artOf(hid){
   const a=NO_ART(), sets={}; a.sets=sets;
@@ -134,33 +135,37 @@ function artIcon(key,r,size){                        // key = Artefakt-Schlüsse
 }
 function artCard(it,extra){
   const d=ARTS[it.k], R=RARITY[it.r];
-  return `<div class="art" style="--rc:${R.col}">${artIcon(it.k,it.r,52)}<span><b>${d.name}</b><small style="color:${R.col}">${R.name} · ${ART_SLOTS[d.slot]}</small><small>${artText(it)}</small><small>Set: ${ART_SETS[d.set].name}</small></span>${extra||''}</div>`;
+  return `<div class="art" style="--rc:${R.col}">${artIcon(it.k,it.r,52)}<span><b>${d.name}${it.n?' <i class="anew">NEU</i>':''}</b><small style="color:${R.col}">${R.name} · ${ART_SLOTS[d.slot]}</small><small>${artText(it)}</small><small>Set: ${ART_SETS[d.set].name}</small></span>${extra||''}</div>`;
 }
 function showArts(){
   const open=HERO_KEYS.filter(heroOpen); if(!open.includes(artUI.hero)) artUI.hero=open.includes(prefs.hero)?prefs.hero:open[0];
   const hid=artUI.hero, eq=prog.eq[hid]||[0,0,0], a=artOf(hid), sc=card.scrollTop;
   const sum=[]; for(const k in ART_STATS) if(a[k]) sum.push(ART_STATS[k].t(k==='gold'||k==='lives'?a[k]:a[k]));
   if(a.price) sum.push(ART_SETS.pio.threeT); if(a.see) sum.push(ART_SETS.auf.threeT); if(a.tdmg) sum.push(ART_SETS.art.threeT); if(a.wgold) sum.push(ART_SETS.ver.twoT);
-  const inv=prog.inv.filter(it=>ARTS[it.k].slot===artUI.slot).sort((x,y)=>y.r-x.r||x.k.localeCompare(y.k));
-  let h=`<h1>Ausrüstung</h1><div class="sub">Kriegsartefakte verstärken deinen Spezialisten. Du findest sie nach Matches, bei einem Sieg sicher. ${prog.inv.length} im Besitz.</div>
+  let h=`<h1>Ausrüstung</h1><div class="sub">Kriegsartefakte verstärken deinen Spezialisten. Du findest sie nach Matches ab Welle 5, bei einem Sieg sicher. ${prog.inv.length} im Besitz.</div>
   <div class="tabs main">${open.map(k=>`<button class="a ${k===hid?'hot':''}" data-ah="${k}">${HEROES[k].name}</button>`).join('')}</div>
   <div class="aslots">${[0,1,2].map(s=>{ const it=eq[s]&&artItem(eq[s]);
     return `<button class="aslot ${s===artUI.slot?'on':''}" data-as="${s}" style="--rc:${it?RARITY[it.r].col:'#ffffff30'}">${it?artIcon(it.k,it.r,46):artIcon(s,0,46)}<span><small>${ART_SLOTS[s]}</small><b>${it?ARTS[it.k].name:'leer'}</b>${it?`<small>${artText(it)}</small>`:''}</span></button>`; }).join('')}</div>
   <p class="sub" style="margin:8px 0 0">${sum.length?'<b style="color:var(--txt)">Wirkung:</b> '+sum.join(' · '):'Noch nichts angelegt.'}</p>
-  <h2>${ART_SLOTS[artUI.slot]}: deine Teile</h2>`;
-  if(!inv.length) h+=`<p class="sub">Für diesen Platz hast du noch kein Artefakt.</p>`;
-  else h+=`<div class="agrid">${inv.map(it=>{ const w=wornBy(it.u), on=w===hid;
-    return artCard(it,`<span class="abtn"><button class="a ${on?'hot':''}" data-ae="${it.u}">${on?'Ablegen':'Anlegen'}</button>${w&&!on?`<small>trägt ${HEROES[w].name}</small>`:''}${mergeable(it)?`<button class="a" data-am="${it.u}" title="Drei gleiche ergeben eines der nächsten Seltenheit">3 → ${RARITY[it.r+1].name}</button>`:''}</span>`); }).join('')}</div>`;
+  `;
+  if(!prog.inv.length) h+=`<h2>Deine Teile</h2><p class="sub">Du hast noch kein Artefakt. Du findest sie nach Matches ab Welle 5, bei einem Sieg sicher.</p>`;
+  for(let s=0;s<3;s++){ const inv=prog.inv.filter(it=>ARTS[it.k].slot===s).sort((x,y)=>(y.n||0)-(x.n||0)||y.r-x.r||x.k.localeCompare(y.k)); if(!prog.inv.length) break;      // alle Plätze auf einmal, neue Funde zuerst
+    h+=`<h2 id="asec${s}">${ART_SLOTS[s]} <small style="font-size:12px;color:var(--mut)">${inv.length}</small></h2>`;
+    if(!inv.length) h+=`<p class="sub">Für diesen Platz hast du noch kein Artefakt.</p>`;
+    else h+=`<div class="agrid">${inv.map(it=>{ const w=wornBy(it.u), on=w===hid;
+    return artCard(it,`<span class="abtn"><button class="a ${on?'hot':''}" data-ae="${it.u}">${on?'Ablegen':'Anlegen'}</button>${w&&!on?`<small>trägt ${HEROES[w].name}</small>`:''}${mergeable(it)?`<button class="a" data-am="${it.u}" title="Drei gleiche ergeben eines der nächsten Seltenheit">3 → ${RARITY[it.r+1].name}</button>`:''}</span>`); }).join('')}</div>`; }
   h+=`<h2>Sets</h2><div class="agrid sets">${Object.keys(ART_SETS).map(s=>{ const S=ART_SETS[s], n=a.sets[s]||0;
     return `<div class="art set ${n>=2?'on':''}"><span><b>${S.name} <small style="display:inline">${n} von 3</small></b><small>${[0,1,2].map(i=>ARTS[s+i].name).join(' · ')}</small><small class="${n>=2?'act':''}">2 Teile: ${S.twoT}</small><small class="${n>=3?'act':''}">3 Teile: ${S.threeT}</small></span></div>`; }).join('')}</div>
   <h2>Seltenheiten</h2><p class="sub" style="margin:0">${RARITY.map(R=>`<b style="color:${R.col}">${R.name}</b>`).join(' · ')}. Drei gleiche Teile derselben Seltenheit lassen sich zur nächsten verschmelzen.</p>
   <button class="go stick" id="aBack">Zurück</button>`;
   openCard(h,true); card.scrollTop=sc;
+  if(artUI.jump!=null){ const el=document.getElementById('asec'+artUI.jump); artUI.jump=null; if(el) el.scrollIntoView({block:'start'}); }
+  if(artNew()){ for(const it of prog.inv) delete it.n; saveProg(); }                    // gesehen
 }
 card.addEventListener('click',e=>{
   const b=e.target.closest('[data-ah],[data-as],[data-ae],[data-am]'); if(!b){ if(e.target.id==='aBack') showMenu(); if(e.target.id==='mArt'){ card.scrollTop=0; showArts(); } return; }
   if(b.dataset.ah) artUI.hero=b.dataset.ah;
-  if(b.dataset.as) artUI.slot=+b.dataset.as;
+  if(b.dataset.as){ artUI.slot=+b.dataset.as; artUI.jump=artUI.slot; }
   if(b.dataset.ae){ const u=+b.dataset.ae, it=artItem(u); if(it){ if(wornBy(u)===artUI.hero) unequip(artUI.hero,ARTS[it.k].slot); else equip(artUI.hero,u); } }
   if(b.dataset.am){ const it=artItem(+b.dataset.am); if(it){ mergeArt(it); sfx('fuse'); } }
   showArts();

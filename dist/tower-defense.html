@@ -214,6 +214,7 @@ select.inp{appearance:auto}
 .art{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;background:#ffffff0d;border-left:4px solid var(--rc,#ffffff30)}
 .art>span:first-of-type{flex:1;min-width:0} .art b{display:block;font-size:14px} .art small{display:block;font-size:11.5px;color:var(--mut);line-height:1.3}
 .art .abtn{display:flex;flex-direction:column;gap:5px;align-items:stretch;flex:none} .art .abtn .a{height:32px;font-size:12px} .art .abtn small{text-align:center}
+.anew{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.06em;background:#ffd23f;color:#1a1400;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:middle}
 .art.set.on{border-left-color:#ffd23f} .art small.act{color:#ffe9a8;font-weight:700}
 @media (max-width:560px){.aslots{grid-template-columns:1fr}}
 .ai{flex:none;overflow:visible} .ai3{filter:drop-shadow(0 0 4px var(--rc))} .ai4{filter:drop-shadow(0 0 6px var(--rc));animation:aig 2.4s ease-in-out infinite}
@@ -548,7 +549,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 19', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 20', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -720,7 +721,7 @@ const FUSION = {
   miner: {3:'Schnellsprenger',5:'Klebesprenger',9:'Fernsprenger',6:'Haftverleger',10:'Fernverleger',12:'Haftzünder',7:'Sperrverband',11:'Minenkommando',13:'Sprengmeisterei',14:'Sperrkommando',15:'Minenhölle'},
   sniper:{3:'Kampfbüchse',5:'Bohrkanone',9:'Goldkaliber',6:'Nadellanze',10:'Goldregen',12:'Goldspiess',7:'Durchbrecher',11:'Scharfrichter',13:'Königsmacher',14:'Schatzlanze',15:'Letztes Wort'},
 };
-const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_BONUS = .15;
+const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_BONUS = .15, FUSE_COST = 4000, FUSE_MAX = 3;
 const MODES = [['first','Vorderster'],['strong','Stärkster'],['weak','Schwächster']];
 const DIFFS = {
   easy: { name:'Leicht', lives:30, gold:180, hp:.75,  goal:25 },
@@ -1904,9 +1905,11 @@ const mMask = m => m.lv.reduce((s,v,i)=>s|(v?1<<i:0),0);
 const mMain = m => { let b=-1, bv=0; m.lv.forEach((v,i)=>{ if(v>bv){ bv=v; b=i; } }); return b; };
 const lvOf = t => { const lv=[0,0,0,0]; for(const m of t.members) m.lv.forEach((v,i)=>{ if(v) lv[i]=v; }); return lv; };
 const maskOf = t => t.members.reduce((s,m)=>s|mMask(m),0);
+const mainMask = t => t.members.reduce((s,m)=>s|(1<<mMain(m)),0);      // Fusion zählt nur die Hauptpfade; Nebenpfade dürfen sich überschneiden
+const upMember = (t,p) => t.members.length>1 ? (t.members.find(x=>x.lv[p]>0&&canUp(t,x,p)) || t.members.find(x=>x.lv[p]>0)) : t.members[0];
 const spentOf = t => t.members.reduce((s,m)=>s+m.spent,0);
 function towerName(t){
-  if(t.members.length>1) return FUSION[t.type][maskOf(t)];
+  if(t.members.length>1) return FUSION[t.type][mainMask(t)];
   const m=t.members[0], p=mMain(m); return p>=0 ? PATHS[t.type][p].names[m.lv[p]-1] : TOWERS[t.type].name;
 }
 function calcStats(t){
@@ -1971,8 +1974,8 @@ function canUp(t,m,p){
 }
 function upgrade(t,path){
   if(!t.members || TOWERS[t.type].wall) return;
-  if(NET.client){ const m0=t.members.length>1?t.members.find(x=>x.lv[path]>0):t.members[0]; if(m0&&canUp(t,m0,path)){ if(state.gold<tierCost(t.type,m0.lv[path]+1)) toast('Nicht genug Gold'); else { netSend({t:'cmd',a:'up',id:t.id,p:path}); buzz(20); } } return; }
-  const m = t.members.length>1 ? t.members.find(x=>x.lv[path]>0) : t.members[0];
+  if(NET.client){ const m0=upMember(t,path); if(m0&&canUp(t,m0,path)){ if(state.gold<tierCost(t.type,m0.lv[path]+1)) toast('Nicht genug Gold'); else { netSend({t:'cmd',a:'up',id:t.id,p:path}); buzz(20); } } return; }
+  const m = upMember(t,path);
   if(!m || !canUp(t,m,path)) return;
   const cost=tierCost(t.type,m.lv[path]+1); if(state.gold<cost){ toast('Nicht genug Gold'); return; }
   state.gold-=cost; m.spent+=cost; m.lv[path]++; buildTowerMesh(t); recalcAll();
@@ -1995,9 +1998,9 @@ function sell(t,quiet,full){
   showSel(); recomputePaths(); updateGhost(); updateUI();
 }
 /* ---------- Fusion ---------- */
-const hasPaths = t => !!t.members && !!FUSION[t.type] && t.members.every(m=>mMask(m)>0);
-function fusionUnlocked(type){ let mask=0; for(const t of towers) if(t.type===type) mask|=maskOf(t); return mask===15; }
-const canFuse = (a,b) => a!==b && a.type===b.type && hasPaths(a) && hasPaths(b) && !(maskOf(a)&maskOf(b));
+/* Regel: gleiche Waffe, jeder Turm mit einem Hauptpfad auf Stufe V, verschiedene Hauptpfade, höchstens FUSE_MAX Türme. Kostet FUSE_COST Gold. */
+const hasPaths = t => !!t.members && !!FUSION[t.type] && t.members.every(m=>m.lv.some(v=>v>=MAX_TIER));
+const canFuse = (a,b) => a!==b && a.type===b.type && hasPaths(a) && hasPaths(b) && !(mainMask(a)&mainMask(b)) && a.members.length+b.members.length<=FUSE_MAX;
 function addBase(owner,m){
   const g=BUILD.base(THEME.pathColors[mMain(m)]), p=cellPos(m.c,m.r); g.position.copy(p); scene.add(g);
   m.base=g; grid[idx(m.c,m.r)]={type:'base',owner,c:m.c,r:m.r,x:p.x,z:p.z};
@@ -2005,7 +2008,9 @@ function addBase(owner,m){
 function dropBase(m){ if(m.base){ scene.remove(m.base); disposeGroup(m.base); m.base=null; } grid[idx(m.c,m.r)]=null; }
 function fuse(a,b){
   if(!canFuse(a,b)) return false;
+  if(state.gold<FUSE_COST){ toast(`Die Fusion kostet ${FUSE_COST} Gold`); return false; }
   if(NET.client){ netSend({t:'cmd',a:'fuse',id:a.id,id2:b.id}); return true; }
+  state.gold-=FUSE_COST;
   scene.remove(b.group); disposeGroup(b.group); towers.splice(towers.indexOf(b),1);
   for(const m of b.members){ if(m.base) grid[idx(m.c,m.r)].owner=a; else addBase(a,m); a.members.push(m); }
   buildTowerMesh(a);
@@ -2733,7 +2738,7 @@ canvas.addEventListener('pointermove',e=>{
   if(drag){ edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
   if(e.pointerType!=='mouse') return;
   const h=state.hover; if(same(c,h)||(!c&&!h)) return; state.hover=c; updateGhost();
-  if(state.fuse){ const o=occAt(c); if(o&&o.members&&canFuse(state.fuse,o)){ const lv=lvOf(state.fuse); lvOf(o).forEach((v,i)=>{ if(v) lv[i]=v; }); setBig(state.fuse.type,lv,FUSION[o.type][maskOf(state.fuse)|maskOf(o)]); } else setSel(true); }
+  if(state.fuse){ const o=occAt(c); if(o&&o.members&&canFuse(state.fuse,o)){ const lv=lvOf(state.fuse); lvOf(o).forEach((v,i)=>{ if(v) lv[i]=v; }); setBig(state.fuse.type,lv,FUSION[o.type][mainMask(state.fuse)|mainMask(o)]); } else setSel(true); }
 });
 canvas.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!drag){ state.hover=null; updateGhost(); } });
 canvas.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) gest=false; pan=null; edge=null; endPeek(); down=null; drag=null; });
@@ -2876,9 +2881,9 @@ selEl.addEventListener('click',e=>{
   if(a==='split') split(t);
   if(a==='fuse'){
     if(state.fuse){ state.fuse=null; }
-    else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad');
-    else if(!fusionUnlocked(t.type)) toast(`Fusion: Du brauchst alle vier Pfade der ${TOWERS[t.type].name} auf dem Feld`);
-    else if(!towers.some(o=>canFuse(t,o))) toast('Kein passender Turm mit anderem Pfad frei');
+    else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad auf Stufe V');
+    else if(!towers.some(o=>canFuse(t,o))) toast(`Kein Partner: Es braucht eine zweite ${TOWERS[t.type].name} mit einem anderen Pfad auf Stufe V`,3200);
+    else if(state.gold<FUSE_COST) toast(`Die Fusion kostet ${FUSE_COST} Gold`);
     else state.fuse=t;
     showSel(); updateUI();
   }
@@ -2929,14 +2934,14 @@ function setSel(restore){
         : `Schaden ${f1(s.dmg)} · ${f1(1/s.rate)}/s · Reichweite ${s.range>15?'ganze Karte':f1(s.range)}<br>${s.air?'Boden + Luft':'nur Boden'}${s.see?' · sieht Getarnte':''}${s.ap||s.splash?' · knackt Panzer':''}${t.buffed?' · verstärkt':''}${bn?' · Bonusfeld':''}`;
       let btn='';
       btn=(s.dmg&&!d.mine?`<button class="a" data-act="mode">Ziel: ${MODES.find(m=>m[0]===t.mode)[1]}</button>`:'')
-        +(!FUSION[t.type]?'':maskOf(t)!==15?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&fusionUnlocked(t.type)?'':'off'}" data-act="fuse">Fusion</button>`:'')
+        +(!FUSION[t.type]?'':t.members.length<FUSE_MAX?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&state.gold>=FUSE_COST?'':'off'}" data-act="fuse">Fusion · ${FUSE_COST}</button>`:'')
         +(fused?`<button class="a" data-act="split">Trennen</button>`:'');
       h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?'Fusion · ':''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
       if(state.fuse===t) h+='<div class="msg"><b style="color:var(--txt)">Fusion:</b> Tippe einen grün markierten Turm an. Er verschmilzt mit diesem, sein Feld bleibt als Fundament stehen.</div>';
       else { if(PHONE){ if(selTab.t!==t){ selTab.t=t; selTab.p=Math.max(0,lv.indexOf(Math.max(...lv))); }
           R+=`<div class="ptabs">${P.map((x,p)=>`<button class="a pt ${p===selTab.p?'on':''}" data-pt="${p}" style="--pc:${hex(PC[p])}">${x.name}<small>${lv[p]?'Stufe '+ROMAN[lv[p]]:'–'}</small></button>`).join('')}</div>`; }
        for(let p=0;p<P.length;p++){ if(PHONE && p!==selTab.p) continue;
-        const m = fused ? t.members.find(x=>x.lv[p]>0) : t.members[0], cur = m?m.lv[p]:0;
+        const m = upMember(t,p), cur = m?m.lv[p]:0;
         let pips=''; for(let k=1;k<=MAX_TIER;k++) pips+=`<i class="pip ${k<=cur?'on':''} ${pipInfo&&pipInfo[0]===p&&pipInfo[1]===k?'pick':''}" data-pip="${p},${k}" title="${P[p].names[k-1]}"></i>`;
         let right;
         if(m && canUp(t,m,p)){ const tier=cur+1, cost=tierCost(t.type,tier), l2=lv.slice(), nm=P[p].names[tier-1]; l2[p]=tier;
@@ -3014,7 +3019,7 @@ function showMenu(){
     :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
   <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Spezialist setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>
-  <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})</button>
+  <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})${artNew()?` <i class="anew">${artNew()} NEU</i>`:''}</button>
   <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
   <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
@@ -3038,9 +3043,9 @@ function showLex(back){
       P.forEach((path,p)=>{ h+=`<h2 style="color:${hex(PC[p])}">Pfad ${p+1}: ${path.name}</h2><div class="lrow">`;
         for(let t=1;t<=MAX_TIER;t++){ const lv=[0,0,0,0]; lv[p]=t; h+=`<div class="lt">${thumbTag(type,lv)}<b>${ROMAN[t]} · ${path.names[t-1]}</b>${upgradeText(type,[0,0,0,0],p,t)}<span class="c">${Math.round(d.cost*TIER_COST[t-1]/5)*5} Gold</span></div>`; }
         h+='</div>'; }); }
-    if(FUSION[type]){ h+=`<h2>Fusionen</h2><p class="sub" style="margin:0 0 8px">Stehen alle vier Pfade auf dem Feld, lassen sich Türme mit verschiedenen Pfaden verschmelzen: alle Effekte zusammen, +15 % Schaden pro zusätzlichem Turm.</p><div class="lgrid">`;
-      for(const mk of Object.keys(FUSION[type]).map(Number).sort((x,y)=>x.toString(2).replace(/0/g,'').length-y.toString(2).replace(/0/g,'').length||x-y)){
-        const lv=[0,1,2,3].map(i=>mk>>i&1?3:0); h+=`<div class="lt">${thumbTag(type,lv)}<b>${FUSION[type][mk]}</b>${lv.map((v,i)=>v?P[i].name:'').filter(Boolean).join(' + ')}</div>`; }
+    if(FUSION[type]){ h+=`<h2>Fusionen</h2><p class="sub" style="margin:0 0 8px">Zwei Türme mit verschiedenen Hauptpfaden auf Stufe V lassen sich für ${FUSE_COST} Gold verschmelzen, ein dritter für weitere ${FUSE_COST}: alle Effekte zusammen, +15 % Schaden pro zusätzlichem Turm.</p><div class="lgrid">`;
+      for(const mk of Object.keys(FUSION[type]).map(Number).filter(x=>x!==15).sort((x,y)=>x.toString(2).replace(/0/g,'').length-y.toString(2).replace(/0/g,'').length||x-y)){
+        const lv=[0,1,2,3].map(i=>mk>>i&1?5:0); h+=`<div class="lt">${thumbTag(type,lv)}<b>${FUSION[type][mk]}</b>${lv.map((v,i)=>v?P[i].name:'').filter(Boolean).join(' + ')}</div>`; }
       h+='</div>'; }
   }
   if(lex.tab==='e'){
@@ -3112,7 +3117,7 @@ const TUT = [
     hl:()=>state.tab==='b'?'.tb[data-k="wall"]':'.tabb[data-tab="b"]', pre:()=>gain(40), ok:()=>towers.filter(t=>t.type==='wall').length>=4},
   {t:'Tippe dein MG-Nest an und kaufe einen <b>Ausbau</b>. Jeder Turm hat vier Pfade: einer geht bis Stufe V, ein zweiter bis Stufe II.', pre:()=>{ gain(40); setBuild(null); }, ok:()=>towers.some(t=>t.members&&t.members.some(m=>m.lv&&m.lv.some(v=>v>0)))},
   {t:'Baue mit deinem Gold noch ein oder zwei Türme und starte dann Welle 2. Die Fähigkeit deines Spezialisten lädt sich auf, ihr Knopf sitzt neben «Welle starten».', hl:'#wave', pre:()=>deselect(), ok:()=>state.wave>=2&&!waveRunning()},
-  {t:'Geschafft! Zwei gleiche Türme nebeneinander lassen sich später <b>fusionieren</b>, eine <b>Bank</b> bringt laufend Gold, und im <b>Lexikon</b> (Pausenmenü) stehen alle Waffen und Gegner.', end:true},
+  {t:'Geschafft! Zwei gleiche Türme mit verschiedenen Pfaden auf Stufe V lassen sich später <b>fusionieren</b>, eine <b>Bank</b> bringt laufend Gold, und im <b>Lexikon</b> (Pausenmenü) stehen alle Waffen und Gegner.', end:true},
 ];
 function tutShow(){
   const T=state.tut, s=TUT[T.i]; $('coach').innerHTML=`<div><small>Erste Schritte · ${T.i+1} von ${TUT.length}</small>${s.t}</div><button class="a ${s.end?'hot':''}" data-tut="${s.end?'end':'skip'}">${s.end?'Weiterspielen':'Überspringen'}</button>`;
@@ -3170,7 +3175,7 @@ function showHelp(back){
   <li>Die <b>Bank</b> greift nicht an, zahlt aber während jeder Welle laufend Gold aus.</li>
   <li>Alle Stufen, Gegner und Spezialisten findest du im <b>Lexikon</b>.</li>
   <li><b>Mehrspieler:</b> Einer erstellt einen Raum und gibt den sechsstelligen Code weiter. Jeder hat eigenes Gold, einen eigenen Spezialisten und eigene Türme. Abschuss- und Wellengold bekommen alle. In der Spielerliste oben links schickst du per Antippen 25 Gold, «Ping» (Taste G) markiert ein Feld für alle.</li>
-  <li><b>Fusion:</b> Stehen alle vier Pfade einer Waffe auf dem Feld, kannst du zwei, drei oder alle vier Türme verschmelzen. Der neue Turm hat alle Effekte und +15 % Schaden pro zusätzlichem Turm. Die alten Felder bleiben als Fundament stehen. <b>Trennen</b> stellt alle Türme wieder hin. Beides ist gratis.</li>
+  <li><b>Fusion:</b> Zwei Türme derselben Waffe mit <b>verschiedenen Hauptpfaden auf Stufe V</b> lassen sich für <b>${FUSE_COST} Gold</b> verschmelzen, ein dritter für weitere ${FUSE_COST}. Der neue Turm hat alle Effekte und +15 % Schaden pro zusätzlichem Turm. Die alten Felder bleiben als Fundament stehen. <b>Trennen</b> stellt alle Türme wieder hin, das Fusionsgold gibt es nicht zurück.</li>
   <li>Verkaufen: zwischen den Wellen 100 % zurück, während einer Welle 70 %.</li></ul>
   <h2>Spezialist</h2>
   <ul><li>Du wählst einen Spezialisten pro Match und stellst ihn aufs Feld. Zwischen den Wellen kannst du ihn gratis versetzen.</li>
@@ -3254,7 +3259,8 @@ const saveProg = () => { try{ localStorage.setItem('td_prog',JSON.stringify(prog
 const artItem = u => prog.inv.find(i=>i.u===u);
 const artText = it => ART_STATS[ARTS[it.k].stat].t(ART_STATS[ARTS[it.k].stat].v[it.r]);
 const artName = it => `<b style="color:${RARITY[it.r].col}">${ARTS[it.k].name}</b>`;
-function addArt(k,r){ const it={u:++prog.uid,k,r}; prog.inv.push(it); return it; }
+function addArt(k,r){ const it={u:++prog.uid,k,r,n:1}; prog.inv.push(it); return it; }      // n = neu, bis die Ausrüstung einmal geöffnet wurde
+const artNew = () => prog.inv.filter(i=>i.n).length;
 /* Summe aller Boni der Ausrüstung eines Spezialisten, inklusive Set-Boni */
 function artOf(hid){
   const a=NO_ART(), sets={}; a.sets=sets;
@@ -3341,33 +3347,37 @@ function artIcon(key,r,size){                        // key = Artefakt-Schlüsse
 }
 function artCard(it,extra){
   const d=ARTS[it.k], R=RARITY[it.r];
-  return `<div class="art" style="--rc:${R.col}">${artIcon(it.k,it.r,52)}<span><b>${d.name}</b><small style="color:${R.col}">${R.name} · ${ART_SLOTS[d.slot]}</small><small>${artText(it)}</small><small>Set: ${ART_SETS[d.set].name}</small></span>${extra||''}</div>`;
+  return `<div class="art" style="--rc:${R.col}">${artIcon(it.k,it.r,52)}<span><b>${d.name}${it.n?' <i class="anew">NEU</i>':''}</b><small style="color:${R.col}">${R.name} · ${ART_SLOTS[d.slot]}</small><small>${artText(it)}</small><small>Set: ${ART_SETS[d.set].name}</small></span>${extra||''}</div>`;
 }
 function showArts(){
   const open=HERO_KEYS.filter(heroOpen); if(!open.includes(artUI.hero)) artUI.hero=open.includes(prefs.hero)?prefs.hero:open[0];
   const hid=artUI.hero, eq=prog.eq[hid]||[0,0,0], a=artOf(hid), sc=card.scrollTop;
   const sum=[]; for(const k in ART_STATS) if(a[k]) sum.push(ART_STATS[k].t(k==='gold'||k==='lives'?a[k]:a[k]));
   if(a.price) sum.push(ART_SETS.pio.threeT); if(a.see) sum.push(ART_SETS.auf.threeT); if(a.tdmg) sum.push(ART_SETS.art.threeT); if(a.wgold) sum.push(ART_SETS.ver.twoT);
-  const inv=prog.inv.filter(it=>ARTS[it.k].slot===artUI.slot).sort((x,y)=>y.r-x.r||x.k.localeCompare(y.k));
-  let h=`<h1>Ausrüstung</h1><div class="sub">Kriegsartefakte verstärken deinen Spezialisten. Du findest sie nach Matches, bei einem Sieg sicher. ${prog.inv.length} im Besitz.</div>
+  let h=`<h1>Ausrüstung</h1><div class="sub">Kriegsartefakte verstärken deinen Spezialisten. Du findest sie nach Matches ab Welle 5, bei einem Sieg sicher. ${prog.inv.length} im Besitz.</div>
   <div class="tabs main">${open.map(k=>`<button class="a ${k===hid?'hot':''}" data-ah="${k}">${HEROES[k].name}</button>`).join('')}</div>
   <div class="aslots">${[0,1,2].map(s=>{ const it=eq[s]&&artItem(eq[s]);
     return `<button class="aslot ${s===artUI.slot?'on':''}" data-as="${s}" style="--rc:${it?RARITY[it.r].col:'#ffffff30'}">${it?artIcon(it.k,it.r,46):artIcon(s,0,46)}<span><small>${ART_SLOTS[s]}</small><b>${it?ARTS[it.k].name:'leer'}</b>${it?`<small>${artText(it)}</small>`:''}</span></button>`; }).join('')}</div>
   <p class="sub" style="margin:8px 0 0">${sum.length?'<b style="color:var(--txt)">Wirkung:</b> '+sum.join(' · '):'Noch nichts angelegt.'}</p>
-  <h2>${ART_SLOTS[artUI.slot]}: deine Teile</h2>`;
-  if(!inv.length) h+=`<p class="sub">Für diesen Platz hast du noch kein Artefakt.</p>`;
-  else h+=`<div class="agrid">${inv.map(it=>{ const w=wornBy(it.u), on=w===hid;
-    return artCard(it,`<span class="abtn"><button class="a ${on?'hot':''}" data-ae="${it.u}">${on?'Ablegen':'Anlegen'}</button>${w&&!on?`<small>trägt ${HEROES[w].name}</small>`:''}${mergeable(it)?`<button class="a" data-am="${it.u}" title="Drei gleiche ergeben eines der nächsten Seltenheit">3 → ${RARITY[it.r+1].name}</button>`:''}</span>`); }).join('')}</div>`;
+  `;
+  if(!prog.inv.length) h+=`<h2>Deine Teile</h2><p class="sub">Du hast noch kein Artefakt. Du findest sie nach Matches ab Welle 5, bei einem Sieg sicher.</p>`;
+  for(let s=0;s<3;s++){ const inv=prog.inv.filter(it=>ARTS[it.k].slot===s).sort((x,y)=>(y.n||0)-(x.n||0)||y.r-x.r||x.k.localeCompare(y.k)); if(!prog.inv.length) break;      // alle Plätze auf einmal, neue Funde zuerst
+    h+=`<h2 id="asec${s}">${ART_SLOTS[s]} <small style="font-size:12px;color:var(--mut)">${inv.length}</small></h2>`;
+    if(!inv.length) h+=`<p class="sub">Für diesen Platz hast du noch kein Artefakt.</p>`;
+    else h+=`<div class="agrid">${inv.map(it=>{ const w=wornBy(it.u), on=w===hid;
+    return artCard(it,`<span class="abtn"><button class="a ${on?'hot':''}" data-ae="${it.u}">${on?'Ablegen':'Anlegen'}</button>${w&&!on?`<small>trägt ${HEROES[w].name}</small>`:''}${mergeable(it)?`<button class="a" data-am="${it.u}" title="Drei gleiche ergeben eines der nächsten Seltenheit">3 → ${RARITY[it.r+1].name}</button>`:''}</span>`); }).join('')}</div>`; }
   h+=`<h2>Sets</h2><div class="agrid sets">${Object.keys(ART_SETS).map(s=>{ const S=ART_SETS[s], n=a.sets[s]||0;
     return `<div class="art set ${n>=2?'on':''}"><span><b>${S.name} <small style="display:inline">${n} von 3</small></b><small>${[0,1,2].map(i=>ARTS[s+i].name).join(' · ')}</small><small class="${n>=2?'act':''}">2 Teile: ${S.twoT}</small><small class="${n>=3?'act':''}">3 Teile: ${S.threeT}</small></span></div>`; }).join('')}</div>
   <h2>Seltenheiten</h2><p class="sub" style="margin:0">${RARITY.map(R=>`<b style="color:${R.col}">${R.name}</b>`).join(' · ')}. Drei gleiche Teile derselben Seltenheit lassen sich zur nächsten verschmelzen.</p>
   <button class="go stick" id="aBack">Zurück</button>`;
   openCard(h,true); card.scrollTop=sc;
+  if(artUI.jump!=null){ const el=document.getElementById('asec'+artUI.jump); artUI.jump=null; if(el) el.scrollIntoView({block:'start'}); }
+  if(artNew()){ for(const it of prog.inv) delete it.n; saveProg(); }                    // gesehen
 }
 card.addEventListener('click',e=>{
   const b=e.target.closest('[data-ah],[data-as],[data-ae],[data-am]'); if(!b){ if(e.target.id==='aBack') showMenu(); if(e.target.id==='mArt'){ card.scrollTop=0; showArts(); } return; }
   if(b.dataset.ah) artUI.hero=b.dataset.ah;
-  if(b.dataset.as) artUI.slot=+b.dataset.as;
+  if(b.dataset.as){ artUI.slot=+b.dataset.as; artUI.jump=artUI.slot; }
   if(b.dataset.ae){ const u=+b.dataset.ae, it=artItem(u); if(it){ if(wornBy(u)===artUI.hero) unequip(artUI.hero,ARTS[it.k].slot); else equip(artUI.hero,u); } }
   if(b.dataset.am){ const it=artItem(+b.dataset.am); if(it){ mergeArt(it); sfx('fuse'); } }
   showArts();

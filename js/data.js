@@ -112,7 +112,7 @@ const FUSION = {
   miner: {3:'Schnellsprenger',5:'Klebesprenger',9:'Fernsprenger',6:'Haftverleger',10:'Fernverleger',12:'Haftzünder',7:'Sperrverband',11:'Minenkommando',13:'Sprengmeisterei',14:'Sperrkommando',15:'Minenhölle'},
   sniper:{3:'Kampfbüchse',5:'Bohrkanone',9:'Goldkaliber',6:'Nadellanze',10:'Goldregen',12:'Goldspiess',7:'Durchbrecher',11:'Scharfrichter',13:'Königsmacher',14:'Schatzlanze',15:'Letztes Wort'},
 };
-const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_BONUS = .15;
+const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_BONUS = .15, FUSE_COST = 4000, FUSE_MAX = 3;
 const MODES = [['first','Vorderster'],['strong','Stärkster'],['weak','Schwächster']];
 const DIFFS = {
   easy: { name:'Leicht', lives:30, gold:180, hp:.75,  goal:25 },

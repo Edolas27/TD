@@ -166,7 +166,7 @@ canvas.addEventListener('pointermove',e=>{
   if(drag){ edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
   if(e.pointerType!=='mouse') return;
   const h=state.hover; if(same(c,h)||(!c&&!h)) return; state.hover=c; updateGhost();
-  if(state.fuse){ const o=occAt(c); if(o&&o.members&&canFuse(state.fuse,o)){ const lv=lvOf(state.fuse); lvOf(o).forEach((v,i)=>{ if(v) lv[i]=v; }); setBig(state.fuse.type,lv,FUSION[o.type][maskOf(state.fuse)|maskOf(o)]); } else setSel(true); }
+  if(state.fuse){ const o=occAt(c); if(o&&o.members&&canFuse(state.fuse,o)){ const lv=lvOf(state.fuse); lvOf(o).forEach((v,i)=>{ if(v) lv[i]=v; }); setBig(state.fuse.type,lv,FUSION[o.type][mainMask(state.fuse)|mainMask(o)]); } else setSel(true); }
 });
 canvas.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!drag){ state.hover=null; updateGhost(); } });
 canvas.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) gest=false; pan=null; edge=null; endPeek(); down=null; drag=null; });

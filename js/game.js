@@ -174,9 +174,11 @@ const mMask = m => m.lv.reduce((s,v,i)=>s|(v?1<<i:0),0);
 const mMain = m => { let b=-1, bv=0; m.lv.forEach((v,i)=>{ if(v>bv){ bv=v; b=i; } }); return b; };
 const lvOf = t => { const lv=[0,0,0,0]; for(const m of t.members) m.lv.forEach((v,i)=>{ if(v) lv[i]=v; }); return lv; };
 const maskOf = t => t.members.reduce((s,m)=>s|mMask(m),0);
+const mainMask = t => t.members.reduce((s,m)=>s|(1<<mMain(m)),0);      // Fusion zählt nur die Hauptpfade; Nebenpfade dürfen sich überschneiden
+const upMember = (t,p) => t.members.length>1 ? (t.members.find(x=>x.lv[p]>0&&canUp(t,x,p)) || t.members.find(x=>x.lv[p]>0)) : t.members[0];
 const spentOf = t => t.members.reduce((s,m)=>s+m.spent,0);
 function towerName(t){
-  if(t.members.length>1) return FUSION[t.type][maskOf(t)];
+  if(t.members.length>1) return FUSION[t.type][mainMask(t)];
   const m=t.members[0], p=mMain(m); return p>=0 ? PATHS[t.type][p].names[m.lv[p]-1] : TOWERS[t.type].name;
 }
 function calcStats(t){
@@ -241,8 +243,8 @@ function canUp(t,m,p){
 }
 function upgrade(t,path){
   if(!t.members || TOWERS[t.type].wall) return;
-  if(NET.client){ const m0=t.members.length>1?t.members.find(x=>x.lv[path]>0):t.members[0]; if(m0&&canUp(t,m0,path)){ if(state.gold<tierCost(t.type,m0.lv[path]+1)) toast('Nicht genug Gold'); else { netSend({t:'cmd',a:'up',id:t.id,p:path}); buzz(20); } } return; }
-  const m = t.members.length>1 ? t.members.find(x=>x.lv[path]>0) : t.members[0];
+  if(NET.client){ const m0=upMember(t,path); if(m0&&canUp(t,m0,path)){ if(state.gold<tierCost(t.type,m0.lv[path]+1)) toast('Nicht genug Gold'); else { netSend({t:'cmd',a:'up',id:t.id,p:path}); buzz(20); } } return; }
+  const m = upMember(t,path);
   if(!m || !canUp(t,m,path)) return;
   const cost=tierCost(t.type,m.lv[path]+1); if(state.gold<cost){ toast('Nicht genug Gold'); return; }
   state.gold-=cost; m.spent+=cost; m.lv[path]++; buildTowerMesh(t); recalcAll();
@@ -265,9 +267,9 @@ function sell(t,quiet,full){
   showSel(); recomputePaths(); updateGhost(); updateUI();
 }
 /* ---------- Fusion ---------- */
-const hasPaths = t => !!t.members && !!FUSION[t.type] && t.members.every(m=>mMask(m)>0);
-function fusionUnlocked(type){ let mask=0; for(const t of towers) if(t.type===type) mask|=maskOf(t); return mask===15; }
-const canFuse = (a,b) => a!==b && a.type===b.type && hasPaths(a) && hasPaths(b) && !(maskOf(a)&maskOf(b));
+/* Regel: gleiche Waffe, jeder Turm mit einem Hauptpfad auf Stufe V, verschiedene Hauptpfade, höchstens FUSE_MAX Türme. Kostet FUSE_COST Gold. */
+const hasPaths = t => !!t.members && !!FUSION[t.type] && t.members.every(m=>m.lv.some(v=>v>=MAX_TIER));
+const canFuse = (a,b) => a!==b && a.type===b.type && hasPaths(a) && hasPaths(b) && !(mainMask(a)&mainMask(b)) && a.members.length+b.members.length<=FUSE_MAX;
 function addBase(owner,m){
   const g=BUILD.base(THEME.pathColors[mMain(m)]), p=cellPos(m.c,m.r); g.position.copy(p); scene.add(g);
   m.base=g; grid[idx(m.c,m.r)]={type:'base',owner,c:m.c,r:m.r,x:p.x,z:p.z};
@@ -275,7 +277,9 @@ function addBase(owner,m){
 function dropBase(m){ if(m.base){ scene.remove(m.base); disposeGroup(m.base); m.base=null; } grid[idx(m.c,m.r)]=null; }
 function fuse(a,b){
   if(!canFuse(a,b)) return false;
+  if(state.gold<FUSE_COST){ toast(`Die Fusion kostet ${FUSE_COST} Gold`); return false; }
   if(NET.client){ netSend({t:'cmd',a:'fuse',id:a.id,id2:b.id}); return true; }
+  state.gold-=FUSE_COST;
   scene.remove(b.group); disposeGroup(b.group); towers.splice(towers.indexOf(b),1);
   for(const m of b.members){ if(m.base) grid[idx(m.c,m.r)].owner=a; else addBase(a,m); a.members.push(m); }
   buildTowerMesh(a);
