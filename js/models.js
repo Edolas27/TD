@@ -399,7 +399,7 @@ const BUILD = {
   enemy(type){          // feindliche Fahrzeuge, Fahrtrichtung +z
     const E = THEME.enemies[type], s = E.size, g = new THREE.Group();
     const C = M(E.color,{tex:'camo'}), A = M(E.accent,{tex:'metal'}), D = M(0x1c1f1a,{roughness:.9}), St = M(THEME.steel,{metalness:.5,roughness:.35,tex:'metal'}), Gl = M(0x9fd0e8,{roughness:.2,metalness:.4});
-    const add = m => { g.add(m); return m; };
+    const add = m => { g.add(m); return m; }, LiA2 = () => M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), A2 = () => M(shade(E.color,.72),{tex:'metal'});
     const wheels = (w,l,r) => { for(const sx of [-1,1]) for(const sz of [-1,1]){ const wm=add(mesh(cyl(r,r,r*.7,10),D,sx*w,r,sz*l)); wm.rotation.z=H; } };
     const tracks = (w,l,hh) => { for(const sx of [-1,1]){ add(mesh(box(s*.42,hh,l),D,sx*w,hh/2,0)); add(mesh(box(s*.44,hh*.3,l*.9),A,sx*w,hh*.95,0)); } };
     let h = s*1.6, body = null;
@@ -421,14 +421,18 @@ const BUILD = {
       for(const sx of [-1,1]) for(const sz of [-1,1]){ const arm=add(mesh(box(s*.12,s*.1,s*1),A,sx*s*.6,s*1.05,sz*s*.55)); arm.rotation.y=sx*sz*.8;
         const bl=add(mesh(box(s*1.1,.02,s*.14),D,sx*s*.95,s*1.2,sz*s*.95)); rotors.push(bl); }
       g.userData.rotors=rotors; h=s*1.6; }
-    if(type==='ghost'){ const geo=cone(s*1.1,s*2.6,4); geo.rotateX(H); body=add(mesh(geo,M(E.color,{transparent:true,opacity:.4}),0,s*.6,0)); body.scale.y=.5;
-      add(mesh(box(s*.55,s*.28,s*.7),M(E.accent,{transparent:true,opacity:.5}),0,s*.95,-s*.35)); h=s*1.4; }
+    if(type==='ghost'){ const Tm=M(E.color,{transparent:true,opacity:.45}), Net=M(E.accent,{transparent:true,opacity:.35,side:THREE.DoubleSide});
+      body=add(mesh(box(s*1.35,s*.4,s*2.2),Tm,0,s*.6,0)); { const geo=cone(s*.95,s*.9,4); geo.rotateX(H); geo.rotateZ(Math.PI/4); const nz=add(mesh(geo,Tm,0,s*.6,s*1.45)); nz.scale.y=.42; } add(mesh(box(s*1.0,s*.3,s*.9),Tm,0,s*.93,-s*.25));
+      { const nt=add(mesh(new THREE.ConeGeometry(s*1.5,s*.9,7,1,true),Net,0,s*1.05,0)); nt.scale.z=1.5; nt.castShadow=false; for(let i=0;i<5;i++){ const lf=add(mesh(new THREE.IcosahedronGeometry(s*.16,0),Net,Math.sin(i*2.1)*s*.7,s*(.85+.1*(i%2)),Math.cos(i*1.7)*s*.9)); lf.castShadow=false; } }      // Tarnnetz mit Laub
+      for(const sx of [-1,1]) for(const sz of [-1,1]){ const w=add(mesh(cyl(s*.3,s*.3,s*.24,10),M(0x1c1f1a,{transparent:true,opacity:.6}),sx*s*.66,s*.3,sz*s*.75)); w.rotation.z=H; } h=s*1.5; }
+    if(type==='yeti'){ body=add(mesh(box(s*1.3,s*.95,s*2.2),C,0,s*.95,0)); add(mesh(box(s*1.05,s*.3,s*.05),Gl,0,s*1.18,s*1.11)); const Ic=M(E.accent,{emissive:E.accent,emissiveIntensity:.6});
+      for(const sx of [-1,1]){ for(let i=0;i<4;i++) add(mesh(box(s*.035,s*1.0,s*.035),St,sx*s*.72,s*.98,-s*.9+i*s*.6)); for(const y of [.55,1.4]) add(mesh(box(s*.035,s*.035,s*2.0),St,sx*s*.72,s*y,0)); }      // Faraday-Käfig
+      for(let i=0;i<3;i++){ add(mesh(box(s*1.48,s*.035,s*.035),St,0,s*1.48,-s*.8+i*s*.8)); const co=add(mesh(cyl(s*.13,s*.13,s*.3,8),Ic,(i-1)*s*.38,s*1.62,-s*.35)); for(let k=0;k<3;k++) add(mesh(cyl(s*.17,s*.17,s*.03,8),St,(i-1)*s*.38,s*(1.52+k*.1),-s*.35)); }                      // Isolatoren auf dem Dach
+      for(const sx of [-1,1]) add(mesh(box(s*.03,s*.3,s*.03),St,sx*s*.4,s*.2,-s*1.1)); wheels(s*.7,s*.72,s*.38); add(mesh(ball(s*.1),LiA2(),-s*.4,s*.8,s*1.12)); add(mesh(ball(s*.1),LiA2(),s*.4,s*.8,s*1.12)); h=s*2; }
     if(type==='shell'){ body=add(mesh(box(s*1.5,s*.8,s*2.4),C,0,s*.9,0)); wheels(s*.8,s*.8,s*.38); add(mesh(cyl(s*.3,s*.36,s*.3,8),A,0,s*1.62,-s*.3)); add(mesh(cyl(s*.07,s*.07,s*.9),D,0,s*1.62,s*.25,H));
       const ar=new THREE.Group(); ar.add(mesh(box(s*1.7,s*.12,s*2.2),St,0,s*1.4,0)); for(const sx of [-1,1]) ar.add(mesh(box(s*.12,s*.7,s*2.4),St,sx*s*.85,s*.85,0));
       const fr=mesh(box(s*1.6,s*.7,s*.12),St,0,s*.95,s*1.25); fr.rotation.x=-.4; ar.add(fr); g.add(ar); g.userData.armor=ar; h=s*1.9; }
-    if(type==='yeti'){ const geo=cone(s*.9,s*2.4,4); geo.rotateX(H); body=add(mesh(geo,C,0,s*.75,0)); body.scale.y=.6; add(mesh(box(s*.6,s*.5,s*.7),A,0,s*1.15,-s*.4));
-      const Ic=M(0x5fb8ff,{emissive:0x5fb8ff,emissiveIntensity:.4}); for(const sx of [-1,1]) add(mesh(box(s*.18,s*.08,s*2.4),Ic,sx*s*.7,s*.1,s*.1)); h=s*1.6; }
-    if(type==='boss'){ tracks(s*.95,s*2.6,s*.6); body=add(mesh(box(s*1.7,s*.6,s*2.5),C,0,s*.8,0)); add(mesh(box(s*1.2,s*.5,s*1.2),M(0x5e1220),0,s*1.3,-s*.1));
+    if(type==='boss'){ tracks(s*.95,s*2.6,s*.6); body=add(mesh(box(s*1.7,s*.6,s*2.5),C,0,s*.8,0)); add(mesh(box(s*1.2,s*.5,s*1.2),A2(),0,s*1.3,-s*.1)); add(mesh(box(s*1.72,s*.1,s*.5),M(E.accent,{roughness:.7}),0,s*1.08,-s*.9)); for(const sx of [-1,1]) add(mesh(box(s*.08,s*.45,s*2.4),St,sx*s*1.2,s*.5,0));
       for(const sx of [-1,1]) add(mesh(cyl(s*.1,s*.1,s*1.6),D,sx*s*.25,s*1.3,s*1.1,H)); add(mesh(cyl(.012,.012,s*1.4),St,-s*.4,s*2.1,-s*.5));
       add(mesh(box(.02,s*.3,s*.5),M(E.accent,{emissive:E.accent,emissiveIntensity:.6}),-s*.4,s*2.65,-s*.25)); h=s*2; }
     /* ---- zweite Fahrzeugreihe ---- */
@@ -468,7 +472,7 @@ const BUILD = {
     if(type==='heavy'){ tracks(s*.98,s*2.9,s*.62); body=add(mesh(box(s*1.75,s*.6,s*2.8),C,0,s*.85,0)); for(const sx of [-1,1]) add(mesh(box(s*.08,s*.5,s*2.7),St,sx*s*1.2,s*.5,0));
       { const tu=add(mesh(cyl(s*.75,s*.95,s*.5,8),A,0,s*1.4,-s*.15)); tu.rotation.y=Math.PI/8; add(mesh(box(s*.8,s*.36,s*.7),A,0,s*1.4,-s*1)); }
       add(mesh(cyl(s*.13,s*.15,s*2.2,8),D,0,s*1.42,s*1.3,H)); add(mesh(cyl(s*.19,s*.19,s*.3,8),D,0,s*1.42,s*2.35,H)); add(mesh(cyl(s*.26,s*.26,s*.1,8),D,-s*.3,s*1.7,-s*.3));
-      for(const sx of [-1,1]) for(let i=0;i<3;i++) add(mesh(cyl(s*.07,s*.07,s*.22,6),D,sx*s*.72,s*1.5,-s*.3+i*s*.17)).rotation.x=-.7; add(mesh(cyl(.012,.012,s*1.3,5),St,s*.4,s*2.2,-s*.7)); h=s*2; }
+      for(const sx of [-1,1]) for(let i=0;i<3;i++) add(mesh(cyl(s*.07,s*.07,s*.22,6),D,sx*s*.72,s*1.5,-s*.3+i*s*.17)).rotation.x=-.7; add(mesh(cyl(.012,.012,s*1.3,5),St,s*.4,s*2.2,-s*.7)); add(mesh(box(s*1.77,s*.12,s*.4),M(E.accent,{roughness:.7}),0,s*1.0,-s*1.1)); h=s*2; }
     if(HI){ const Li=M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), Rd=M(0xff3b3b,{emissive:0xff3b3b,emissiveIntensity:.9});
       const rw=(w,l,n,r)=>{ for(const sx of [-1,1]) for(let i=0;i<n;i++){ const wm=add(mesh(cyl(r,r,s*.2,10),A,sx*w,r,-l+2*l*i/(n-1))); wm.rotation.z=H; } };     // Laufrollen
       if(type==='runner'){ for(const sx of [-1,1]){ add(mesh(box(s*.06,s*.7,s*.06),D,sx*s*.55,s*1.25,-s*.7)); add(mesh(ball(s*.1),Li,sx*s*.4,s*.7,s*1.06)); }
@@ -481,8 +485,10 @@ const BUILD = {
       if(type==='fast'){ add(mesh(ball(s*.12),Li,0,s*1.05,s*1.02)); add(mesh(cyl(s*.06,s*.06,s*.8,8),St,s*.22,s*.55,-s*.6,H)); }
       if(type==='flyer'){ add(mesh(cyl(.008,.008,s*.8,6),St,0,s*1.5,-s*.5)); for(const sx of [-1,1]) add(mesh(box(s*.06,s*.06,s*1),D,sx*s*.35,s*.62,0)); add(mesh(ball(s*.1),Rd,0,s*1.22,-s*.6)); }
       if(type==='shell'){ for(const sx of [-1,1]){ const wm=add(mesh(cyl(s*.38,s*.38,s*.26,10),D,sx*s*.8,s*.38,0)); wm.rotation.z=H; } add(mesh(box(s*.14,s*.2,s*.14),D,s*.4,s*1.56,s*.5)); }
-      if(type==='yeti'){ add(mesh(box(s*.55,s*.3,s*.05),Gl,0,s*1.2,-s*.04)); add(mesh(ball(s*.1),Li,0,s*.6,s*1)); }
     }
+    { const ws=[]; for(const o of g.children.slice()){ const p=o.geometry&&o.geometry.parameters; if(!p || o.geometry.type!=='CylinderGeometry' || Math.abs(o.rotation.z-H)>.01 || Math.abs(o.position.y-p.radiusTop)>p.radiusTop*.2 || p.radiusTop<s*.25) continue;
+        if(HI){ const hub=mesh(cyl(p.radiusTop*.45,p.radiusTop*.45,p.height*1.08,6),A); o.add(hub); const lug=mesh(box(p.radiusTop*.5,p.height*1.12,p.radiusTop*.16),St,p.radiusTop*.55,0,0); o.add(lug); } o.userData.r=p.radiusTop; ws.push(o); }
+      g.userData.wheels=ws; }
     g.userData.body = body;
     return {group:g, height:h, barW: type==='boss'?1:(type==='breaker'||type==='heavy')?.8:.55};
   },
