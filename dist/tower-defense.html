@@ -549,7 +549,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 23', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 24', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -2280,7 +2280,8 @@ function blast(pos,r){                               // Feuerball einer Explosio
 /* ---------- Geschosse: jede Waffe hat ihre eigene Form; Spitze zeigt nach +z, damit lookAt() sie in Flugrichtung dreht ---------- */
 const lathe = (pts,n) => { const geo=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),n||8); geo.rotateX(H); return geo; };
 const PGEO = { tracer:(()=>{ const q=new THREE.BoxGeometry(.022,.022,.36); q.translate(0,0,-.1); return q; })(),
-  shell:lathe([[0,-.09],[.034,-.09],[.034,.03],[.022,.075],[0,.11]]), bomb:lathe([[0,-.1],[.045,-.1],[.045,-.085],[.016,-.08],[.016,-.035],[.05,.0],[.046,.05],[.025,.09],[0,.11]]),
+  shell:lathe([[0,-.09],[.034,-.09],[.034,.03],[.022,.075],[0,.11]]), bomb:lathe([[0,-.11],[.012,-.11],[.016,-.05],[.028,0],[.038,.045],[.036,.075],[.022,.105],[.008,.125],[0,.14]]), band:lathe([[.0385,.03],[.0395,.05]]), bfin:new THREE.BoxGeometry(.085,.005,.06),      // Mörsergranate: schlanker Tropfen, hinten Leitwerk
+  
   rocket:lathe([[0,-.15],[.028,-.15],[.028,.07],[.016,.12],[0,.15]]), fin:new THREE.BoxGeometry(.11,.006,.07), flame:(()=>{ const q=new THREE.ConeGeometry(.03,.2,6); q.rotateX(-H); q.translate(0,0,-.25); return q; })(),
   wave:new THREE.TorusGeometry(.1,.016,5,18), cone:(()=>{ const q=new THREE.ConeGeometry(.07,.36,6); q.rotateX(H); q.translate(0,0,.18); return q; })(), disc:new THREE.CylinderGeometry(.13,.15,.05,10), mark:(()=>{ const q=new THREE.RingGeometry(.5,.62,28); q.rotateX(-H); return q; })() };
 const PMAT = { tracer:new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}), tracerHot:new THREE.MeshBasicMaterial({color:0xff8a3a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),
@@ -2289,7 +2290,7 @@ function projMesh(kind,big,s){                       // gibt {m, trail: Sekunden
   const brass=M(0xb8923c,{metalness:.7,roughness:.35}), steel=M(0x3b3f3a,{metalness:.5,roughness:.5}), olive=M(0x55624a,{roughness:.7}), red=M(0xa23a2c,{roughness:.6});
   if(kind==='tracer'){ const m=new THREE.Mesh(PGEO.tracer,s.burn?PMAT.tracerHot:PMAT.tracer); m.scale.set(big,big,.8+big*.25); return {m}; }
   if(kind==='shell'){ const m=new THREE.Mesh(PGEO.shell,brass); m.scale.setScalar(.95*big); return {m,trail:.055,tk:.45*big}; }
-  if(kind==='mortar'){ const m=new THREE.Mesh(PGEO.bomb,steel); m.scale.setScalar(1.5*big); return {m}; }
+  if(kind==='mortar'){ const m=new THREE.Group(); m.add(new THREE.Mesh(PGEO.bomb,olive)); m.add(new THREE.Mesh(PGEO.band,M(0xd9b23a,{roughness:.6,side:THREE.DoubleSide}))); for(let i=0;i<2;i++){ const f=new THREE.Mesh(PGEO.bfin,steel); f.position.z=-.085; f.rotation.z=i*H; m.add(f); } m.scale.setScalar(1.25*big); return {m}; }
   if(kind==='arty'){ const m=new THREE.Mesh(PGEO.shell,steel); m.scale.setScalar(2.5*big); return {m,trail:.07,tk:.9*big}; }
   if(kind==='wave'){ const m=new THREE.Mesh(PGEO.wave,PMAT.wave); m.scale.setScalar(.7*big); return {m,grow:3.2}; }
   const m=new THREE.Group(), b=new THREE.Mesh(PGEO.rocket,olive); m.add(b); for(let i=0;i<2;i++){ const f=new THREE.Mesh(PGEO.fin,red); f.position.z=-.12; f.rotation.z=i*H; m.add(f); } m.add(new THREE.Mesh(PGEO.flame,PMAT.flame)); m.scale.setScalar(big); return {m,trail:.035,tk:.7*big,wob:1};
