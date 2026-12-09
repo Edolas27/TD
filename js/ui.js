@@ -213,6 +213,7 @@ function showMenu(){
     :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
   <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Held setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>
+  <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})</button>
   <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
   <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
@@ -332,8 +333,9 @@ function startMatch(cfg){
   tutEnd0();
   cfg = cfg || {map:prefs.map, diff:prefs.diff, heroes:[{id:prefs.hero,auto:prefs.auto}], me:0}; state.xpW=0;
   state.diff=cfg.diff; clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
-  heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto)); hero = me = heroes[cfg.me];
-  if(NET.host) for(const p of players){ p.gold=DIFFS[cfg.diff].gold; p.hero=heroes[p.pid]; }
+  heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto,NET.on?artClean(h.art):artOf(h.id))); hero = me = heroes[cfg.me]; state.lootDone=false;
+  if(!NET.on){ state.gold+=hero.art.gold; state.lives+=hero.art.lives; } else if(NET.host) state.lives+=heroes.reduce((a,h)=>a+h.art.lives,0);
+  if(NET.host) for(const p of players){ p.hero=heroes[p.pid]; p.gold=DIFFS[cfg.diff].gold+p.hero.art.gold; if(!p.pid) state.gold=p.gold; }
   Object.assign(state,{menu:false,started:true,paused:false,over:false,tab:'w',netRun:0,acting:0});
   ov.classList.add('hide'); recomputePaths(); buildBar(); lastInfo=lastSel=''; resetView(); wake(true); fpsAcc=fpsN=0; updateUI(); fitCamera(); sfx('wave'); drawPlayers();
   setBuild('hero'); toast(`Platziere deinen Helden: ${hero.def.name}`);

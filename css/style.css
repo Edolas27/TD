@@ -188,6 +188,20 @@ select.inp{appearance:auto}
  background:linear-gradient(#5a2620,#3a1814);border:2px solid #ff6b5a;box-shadow:0 5px 0 #0b0e08,0 12px 26px #0009}
 #netb[hidden]{display:none}
 .plb.off{opacity:.45} .plb.net{cursor:default;font-size:11.5px;font-weight:700} .plb.net i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+/* ---------- Kriegsartefakte ---------- */
+.aslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.aslot{display:flex;gap:8px;align-items:center;text-align:left;padding:9px 10px;border-radius:12px;background:#ffffff0d;border:2px solid var(--rc);min-height:64px}
+.aslot.on{background:#ffffff1c;box-shadow:0 0 0 2px #ffd23f66} .aslot b{display:block;font-size:13.5px} .aslot small{display:block;font-size:11.5px;color:var(--mut)}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.art{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;background:#ffffff0d;border-left:4px solid var(--rc,#ffffff30)}
+.art>span:first-of-type{flex:1;min-width:0} .art b{display:block;font-size:14px} .art small{display:block;font-size:11.5px;color:var(--mut);line-height:1.3}
+.art .abtn{display:flex;flex-direction:column;gap:5px;align-items:stretch;flex:none} .art .abtn .a{height:32px;font-size:12px} .art .abtn small{text-align:center}
+.art.set.on{border-left-color:#ffd23f} .art small.act{color:#ffe9a8;font-weight:700}
+@media (max-width:560px){.aslots{grid-template-columns:1fr}}
+.ai{flex:none;overflow:visible} .ai3{filter:drop-shadow(0 0 4px var(--rc))} .ai4{filter:drop-shadow(0 0 6px var(--rc));animation:aig 2.4s ease-in-out infinite}
+@keyframes aig{50%{filter:drop-shadow(0 0 11px var(--rc)) brightness(1.12)}} .ai .spk{animation:spk 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center} .ai .spk:nth-of-type(2n){animation-delay:.9s}
+@keyframes spk{0%,100%{opacity:.25;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}
+.lootn{display:flex;gap:10px;align-items:center;text-align:left} .lootn small{display:block;font-weight:600;font-size:11.5px;color:#ffe9a8cc} .lootn b{display:block;font-size:15px}
 /* ---------- Fortschritt ---------- */
 .rank{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#ffffff0d}
 .rank b{font-size:15px;color:#ffd23f;display:flex;align-items:center;gap:6px} .rb{vertical-align:-3px;margin-right:4px;flex:none;overflow:visible} .rb2{filter:drop-shadow(0 1px 0 #0008)} .rb3{filter:drop-shadow(0 0 3px #ffd23faa) drop-shadow(0 1px 0 #0008)} .lockb{opacity:.45} .rank small{grid-column:1/-1;color:var(--mut);font-size:12px}

@@ -21,6 +21,7 @@ Am PC ohne Internet: `index.html` doppelklicken (der Mehrspieler braucht Interne
 | `js/waves.js` | Wellen, Lebenskurve, Update-Schleife |
 | `js/camera-input.js` | Kamera, Zoom, Maus und Touch, Tastatur |
 | `js/ui.js` | Leisten, Turmfenster, Menüs, Lexikon, geführte Runde |
+| `js/artifacts.js` | Kriegsartefakte: Teile, Sets, Beute, Verschmelzen, Ausrüstungs-Bildschirm |
 | `js/net.js` | Mehrspieler: Raum, Lobby, Spielstand, Wiederverbinden, Übernahme |
 | `js/main.js` | Hauptschleife und Start |
 | `js/vendor/three.min.js` | Three.js r128 (MIT-Lizenz) |
@@ -46,6 +47,7 @@ Voraussetzung: `pip install playwright && playwright install chromium`
 | `python3 tests/smoke.py dist/tower-defense.html` | dasselbe für die Einzeldatei |
 | `python3 tests/coop.py` | Koop mit drei Fenstern: Lobby, Bauen, Absturz des Erstellers, Übernahme, Rückkehr |
 | `python3 tests/balance.py matches` | Bot spielt Matches im Zeitraffer: erreichte Welle pro Karte und Schwierigkeit |
+| `python3 tests/balance.py artefakte` | Bot ohne Ausrüstung und mit vollem experimentellem Set im Vergleich |
 | `python3 tests/balance.py waffen 2500` | Schaden jeder Waffe und jedes Pfads bei gleichem Gold |
 
 Der Koop-Test nutzt eine Testverbindung im selben Browser (`localStorage.td_bc = '1'`), nicht das Internet.

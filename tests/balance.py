@@ -1,6 +1,7 @@
 """Balancing mit dem Bot (tests/bot.js): spielt Matches im Zeitraffer, ohne zu rendern.
 
   python3 tests/balance.py matches [karte,karte…]   gemischte Standard-Strategie auf Leicht, Mittel, Schwer: erreichte Welle
+  python3 tests/balance.py artefakte [karte,…]      dieselben Matches ohne Ausrüstung und mit vollem experimentellem Set: wie viel machen Artefakte aus?
   python3 tests/balance.py waffen [gold]            Schaden jeder Waffe und jedes Pfads bei gleichem Gold: Gegnerstrom / Boss (in Tausend)
 """
 import asyncio, sys
@@ -15,7 +16,17 @@ async def main():
     async with Game() as g:
         pg = await g.page(width=640, height=360, prefs={'detail': 'low', 'dmgNum': False, 'shake': False, 'tut': 1})
         await pg.add_script_tag(path=str(ROOT/'tests/bot.js'))
-        if mode == 'matches':
+        if mode == 'artefakte':
+            maps = (sys.argv[2] if len(sys.argv) > 2 else 'schlange,hufeisen,feld').split(',')
+            print('Karte      Schwierigk.  ohne   Sturmtrupp  Versorger   (erreichte Welle, volles experimentelles Set)')
+            for mp in maps:
+                for d in ('easy', 'mid', 'hard'):
+                    row = []
+                    for st in (None, 'stu', 'ver'):
+                        await pg.evaluate("s=>{ prog.inv.length=0; prog.eq={}; if(s) for(let i=0;i<3;i++) equip('cmd',addArt(s+i,4).u); }", st)
+                        row.append((await pg.evaluate('o=>BOT.run(o)', {'map': mp, 'diff': d, 'cap': 60, 'plan': MIX}))['wave'])
+                    print(f'{mp:10s} {d:10s}' + ''.join(f'{w:8d}' for w in row), flush=True)
+        elif mode == 'matches':
             maps = (sys.argv[2] if len(sys.argv) > 2 else 'schlange,hufeisen,zickzack,spirale,gabel,feld').split(',')
             print('Karte      Leicht  Mittel  Schwer   (erreichte Welle, Obergrenze 60)')
             for mp in maps:

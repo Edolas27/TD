@@ -65,14 +65,14 @@ const mpName = () => { const v=($('mpName')&&$('mpName').value.trim())||prefs.na
 function mpHost(tries){
   const name=mpName(), code=String(100000+Math.floor(Math.random()*900000));
   openCard(`<h1>Mehrspieler</h1><div class="sub">Raum wird erstellt …</div>`);
-  openHost(code,()=>{ Object.assign(NET,{on:true,host:true,client:false,pid:0,code}); players=[{pid:0,name,heroId:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,gold:0,link:null,rk:rankOf(prog.xp)}]; if(!mapOpen(MAPS.find(m=>m.id===prefs.map))){ const m0=MAPS.find(mapOpen); prefs.map=m0.id; prefs.mode=m0.mode; } showLobby(); },
+  openHost(code,()=>{ Object.assign(NET,{on:true,host:true,client:false,pid:0,code}); players=[{pid:0,name,heroId:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,gold:0,link:null,rk:rankOf(prog.xp),art:artOf(heroOpen(prefs.hero)?prefs.hero:'hunt')}]; if(!mapOpen(MAPS.find(m=>m.id===prefs.map))){ const m0=MAPS.find(mapOpen); prefs.map=m0.id; prefs.mode=m0.mode; } showLobby(); },
     err=>{ if(err==='retry'&&(tries||0)<4) mpHost((tries||0)+1); else { netClose(); showMP(err==='retry'?'Kein freier Code gefunden, bitte nochmal versuchen.':err); } });
 }
 function mpJoin(){
   const name=mpName(), code=($('mpCode').value||'').replace(/\D/g,'');
   if(code.length!==6){ showMP('Der Code hat sechs Ziffern.'); return; }
   openCard(`<h1>Mehrspieler</h1><div class="sub">Verbinde mit Raum ${code.slice(0,3)} ${code.slice(3)} …</div>`);
-  openClient(code,l=>{ Object.assign(NET,{on:true,host:false,client:true,code,link:l}); netSend({t:'hello',name,hero:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,rk:rankOf(prog.xp)}); },
+  openClient(code,l=>{ Object.assign(NET,{on:true,host:false,client:true,code,link:l}); netSend({t:'hello',name,hero:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,rk:rankOf(prog.xp),art:artOf(heroOpen(prefs.hero)?prefs.hero:'hunt')}); },
     err=>{ netClose(); showMP(err); });
 }
 /* --- Lobby --- */
@@ -96,9 +96,9 @@ function showLobby(){
   <button class="go sec" id="lbLeave">Raum verlassen</button>`,true);
 }
 card.addEventListener('change',e=>{ if(!NET.host) return; if(e.target.id==='lbMap'){ prefs.map=e.target.value; prefs.mode=MAPS.find(m=>m.id===prefs.map).mode; } if(e.target.id==='lbDiff') prefs.diff=e.target.value; save(); showLobby(); });
-function lobbyHero(k){ if(!heroOpen(k)) return; prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; showLobby(); } else { netSend({t:'hero',hero:k}); } }
+function lobbyHero(k){ if(!heroOpen(k)) return; prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; players[0].art=artOf(k); showLobby(); } else { netSend({t:'hero',hero:k,art:artOf(k)}); } }
 function lobbyStart(){
-  const cfg={map:prefs.map,diff:prefs.diff,heroes:players.map(p=>({id:p.heroId,auto:p.auto}))};
+  const cfg={map:prefs.map,diff:prefs.diff,heroes:players.map(p=>({id:p.heroId,auto:p.auto,art:artClean(p.art)}))};
   for(const p of players) if(p.link) p.link.send({t:'start',cfg:Object.assign({me:p.pid},cfg),names:players.map(q=>q.name)});
   startMatch(Object.assign({me:0},cfg));
 }
@@ -110,12 +110,12 @@ function hostMsg(l,m){
     const name=String(m.name||'Spieler').slice(0,14), hid=HEROES[m.hero]?m.hero:'cmd';
     if(state.started && !state.menu){ const p=players.find(q=>q.pid&&q.name===name);       // Wiedereinstieg mit gleichem Namen
       if(!p){ l.send({t:'kick',msg:'Das Match läuft bereits.'}); return; }
-      if(p.link&&p.link!==l){ const old=p.link; p.link=null; try{ old.close(); }catch(e){} } p.link=l; l.pid=p.pid; l.send({t:'start',cfg:{map:MAP.id,diff:state.diff,heroes:players.map(q=>({id:q.heroId,auto:q.auto})),me:p.pid},names:players.map(q=>q.name)}); toast(`${name} ist wieder da`); return; }
+      if(p.link&&p.link!==l){ const old=p.link; p.link=null; try{ old.close(); }catch(e){} } p.link=l; l.pid=p.pid; l.send({t:'start',cfg:{map:MAP.id,diff:state.diff,heroes:players.map(q=>({id:q.heroId,auto:q.auto,art:artClean(q.art)})),me:p.pid},names:players.map(q=>q.name)}); toast(`${name} ist wieder da`); return; }
     if(players.length>=4){ l.send({t:'kick',msg:'Der Raum ist voll.'}); return; }
-    const p={pid:players.length,name,heroId:hid,auto:!!m.auto,gold:0,link:l,rk:Math.max(0,Math.min(RANKS.length-1,m.rk|0))}; players.push(p); l.pid=p.pid; showLobby(); return;
+    const p={pid:players.length,name,heroId:hid,auto:!!m.auto,gold:0,link:l,rk:Math.max(0,Math.min(RANKS.length-1,m.rk|0)),art:artClean(m.art)}; players.push(p); l.pid=p.pid; showLobby(); return;
   }
   const P=players.find(p=>p.link===l); if(!P) return;
-  if(m.t==='hero' && state.menu && HEROES[m.hero]){ P.heroId=m.hero; showLobby(); }
+  if(m.t==='hero' && state.menu && HEROES[m.hero]){ P.heroId=m.hero; P.art=artClean(m.art); showLobby(); }
   if(m.t==='cmd' && state.started && !state.over) hostCmd(P.pid,m);
 }
 function hostGone(l){
@@ -179,7 +179,7 @@ function takeOver(){
     for(const t of towers){ if(t.owner===0) t.owner=my; else if(t.owner===my) t.owner=0; } }
   players.forEach((q,i)=>{ q.pid=i; q.link=null; q.off=false; }); heroes.forEach((h,i)=>{ h.pid=i; });
   Object.assign(NET,{host:true,client:false,pid:0,link:null,lost:0,first:false,evq:[],acc:0,rtt:-1}); hero=me=heroes[0];
-  players.forEach(q=>{ q.hero=heroes[q.pid]; q.heroId=q.hero.id; q.auto=q.hero.auto; q.gold=q.gold||0; }); state.gold=players[0].gold;
+  players.forEach(q=>{ q.hero=heroes[q.pid]; q.heroId=q.hero.id; q.auto=q.hero.auto; q.gold=q.gold||0; q.art=q.hero.art; }); state.gold=players[0].gold;
   const running=!!state.netRun || enemies.length>0;
   for(const e of enemies) if(!e.dead) removeEnemy(e); enemies.length=0; spawnQueue.length=0; for(let i=mines.length-1;i>=0;i--) dropMine(i);
   netIdx={T:{},E:{}}; for(const t of towers){ delete t.sig; uid=Math.max(uid,t.id); buildTowerMesh(t); } uid++;

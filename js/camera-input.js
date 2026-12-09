@@ -90,7 +90,7 @@ function updateGhost(){
   ringGhost.position.set(p.x,.03,p.z); ringGhost.scale.setScalar(rng||1);
   ringGhost.userData.edge.material.color.setHex(col); ringGhost.userData.fill.material.color.setHex(col);
 }
-const rangeOf = t => !t ? 0 : t.type==='hero' ? (t.h.id==='eng'?3.2:['cmd','ice','smith','scout'].includes(t.h.id)?HERO_AURA:HERO_RANGE) : t.stats ? t.stats.range : 0;
+const rangeOf = t => !t ? 0 : t.type==='hero' ? (t.h.id==='eng'?3.2*t.h.am:['cmd','ice','smith','scout'].includes(t.h.id)?HERO_AURA*t.h.am:HERO_RANGE) : t.stats ? t.stats.range : 0;
 function showRing(t){ const rng=rangeOf(t); ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); } }
 function showSel(){
   const t=state.sel; selFrame.visible=selArrow.visible=!!t;

@@ -35,7 +35,7 @@ function startWave(){
   const w=makeWave(state.wave); let t=state.time+.4, i=0;
   for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul,sp:i++}); t+=it.gap; }
   spawnQueue.sort((a,b)=>a.at-b.at);
-  state.pendingBonus+=10+state.wave*2; state.hadWave=true; sfx('wave');
+  state.pendingBonus+=10+state.wave*2+(NET.on?0:hero?hero.art.wgold:0); state.hadWave=true; sfx('wave');
   for(const h of heroes) if(heroLvl()>h.lvl){ h.lvl=heroLvl(); if(h===me) toast(`${h.def.name} ist jetzt Stufe ${h.lvl}`);
     if(h.placed){ const p=new THREE.Vector3(h.t.x,0,h.t.z); column(p,THEME.heroes[h.id],1.8); pulse(p,THEME.heroes[h.id],2); floatText(new THREE.Vector3(h.t.x,1.6,h.t.z),'Stufe '+h.lvl,0xffffff,1.5); h.gest=1; sfx('up'); emit({k:'col',x:h.t.x,z:h.t.z,c:THEME.heroes[h.id]}); } }
   if(early){ gain(5); toast('Früh gerufen: +5 Gold'); }
@@ -117,7 +117,7 @@ function update(dt){
       if(s.aura && !e.frostImm){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); } }
     if(s && TOWERS[t.type].mine){ if(!C) mineLayer(t,dt); continue; }
     if(!s || !s.dmg) continue;
-    t.cd-=dt; cand.length=0; const scoutNear=HN('scout',t.x,t.z,HERO_AURA);
+    t.cd-=dt; cand.length=0; const scoutNear=HN('scout',t.x,t.z,HERO_AURA) || heroes.some(h=>h.art.see&&h.placed&&near(h,t.x,t.z,HERO_AURA));
     for(const e of enemies){ if(e.dead) continue;
       const dx=e.pos.x-t.x, dz=e.pos.z-t.z, d2=dx*dx+dz*dz;
       if(s.aura && !e.frostImm && d2<=s.range*s.range*.5){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); }

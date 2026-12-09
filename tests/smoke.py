@@ -33,6 +33,19 @@ async def main():
         await pg.click('#bMenu'); check(await pg.evaluate("document.getElementById('pResume')!==null"), 'Pausenmenü öffnet'); await pg.click('#pMenu'); await pg.wait_for_timeout(300)
         check(await pg.evaluate("TD.state.menu && TD.prog.xp>0"), 'zurück im Startmenü, Erfahrung gutgeschrieben')
 
+        print('Kriegsartefakte:')
+        r = await pg.evaluate("""(()=>{ prog.inv.length=0; prog.eq={}; const a=addArt('stu0',4), b=addArt('stu1',4), c=addArt('stu2',4); equip('cmd',a.u); equip('cmd',b.u); equip('cmd',c.u);
+          for(let i=0;i<3;i++) addArt('pio0',0); const m=mergeArt(prog.inv.find(x=>x.k==='pio0')); const o=artOf('cmd');
+          return {dmg:o.dmg, abil:o.abil, lives:o.lives, merged:m&&m.r, left:prog.inv.filter(x=>x.k==='pio0').length}; })()""")
+        check(abs(r['dmg']-.41) < .001 and abs(r['abil']-.47) < .001 and r['lives'] == 3, 'volles Set zählt Teile und Set-Boni zusammen')
+        check(r['merged'] == 1 and r['left'] == 1, 'drei gleiche verschmelzen zu einem besseren')
+        await pg.click('#mArt'); check(await pg.evaluate("document.querySelectorAll('#card .aslot').length===3 && document.querySelectorAll('#card .art.set').length===5"), 'Ausrüstungs-Bildschirm zeigt drei Plätze und fünf Sets')
+        await pg.click('#aBack'); await pg.evaluate("prefs.hero='cmd'"); await pg.click('#mPlay'); await pg.wait_for_timeout(300)
+        check(await pg.evaluate("hero.art.dmg>0.4 && state.lives===DIFFS[state.diff].lives+3"), 'Ausrüstung wirkt im Match (Schaden, Startleben)')
+        await pg.evaluate("TD.place(3,4); state.wave=9; state.lives=1; prog.pity=4; TD.startWave(); state.speed=3")
+        await pg.wait_for_function('state.over', timeout=90000)
+        check(await pg.evaluate("document.querySelector('#card').innerText.includes('Artefakt gefunden')"), 'Pechschutz: nach vier Matches ohne Fund gibt es sicher ein Artefakt')
+        await pg.click('#gMenu')
         print('Geführte Runde, Handy-Format:')
         pg = await g.page(file=FILE, width=800, height=370, touch=True, prefs={})
         check(await pg.evaluate("TD.PHONE && document.body.classList.contains('phone')"), 'Handy-Layout aktiv')

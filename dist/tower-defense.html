@@ -205,6 +205,20 @@ select.inp{appearance:auto}
  background:linear-gradient(#5a2620,#3a1814);border:2px solid #ff6b5a;box-shadow:0 5px 0 #0b0e08,0 12px 26px #0009}
 #netb[hidden]{display:none}
 .plb.off{opacity:.45} .plb.net{cursor:default;font-size:11.5px;font-weight:700} .plb.net i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+/* ---------- Kriegsartefakte ---------- */
+.aslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.aslot{display:flex;gap:8px;align-items:center;text-align:left;padding:9px 10px;border-radius:12px;background:#ffffff0d;border:2px solid var(--rc);min-height:64px}
+.aslot.on{background:#ffffff1c;box-shadow:0 0 0 2px #ffd23f66} .aslot b{display:block;font-size:13.5px} .aslot small{display:block;font-size:11.5px;color:var(--mut)}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.art{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;background:#ffffff0d;border-left:4px solid var(--rc,#ffffff30)}
+.art>span:first-of-type{flex:1;min-width:0} .art b{display:block;font-size:14px} .art small{display:block;font-size:11.5px;color:var(--mut);line-height:1.3}
+.art .abtn{display:flex;flex-direction:column;gap:5px;align-items:stretch;flex:none} .art .abtn .a{height:32px;font-size:12px} .art .abtn small{text-align:center}
+.art.set.on{border-left-color:#ffd23f} .art small.act{color:#ffe9a8;font-weight:700}
+@media (max-width:560px){.aslots{grid-template-columns:1fr}}
+.ai{flex:none;overflow:visible} .ai3{filter:drop-shadow(0 0 4px var(--rc))} .ai4{filter:drop-shadow(0 0 6px var(--rc));animation:aig 2.4s ease-in-out infinite}
+@keyframes aig{50%{filter:drop-shadow(0 0 11px var(--rc)) brightness(1.12)}} .ai .spk{animation:spk 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center} .ai .spk:nth-of-type(2n){animation-delay:.9s}
+@keyframes spk{0%,100%{opacity:.25;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}
+.lootn{display:flex;gap:10px;align-items:center;text-align:left} .lootn small{display:block;font-weight:600;font-size:11.5px;color:#ffe9a8cc} .lootn b{display:block;font-size:15px}
 /* ---------- Fortschritt ---------- */
 .rank{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#ffffff0d}
 .rank b{font-size:15px;color:#ffd23f;display:flex;align-items:center;gap:6px} .rb{vertical-align:-3px;margin-right:4px;flex:none;overflow:visible} .rb2{filter:drop-shadow(0 1px 0 #0008)} .rb3{filter:drop-shadow(0 0 3px #ffd23faa) drop-shadow(0 1px 0 #0008)} .lockb{opacity:.45} .rank small{grid-column:1/-1;color:var(--mut);font-size:12px}
@@ -333,7 +347,7 @@ body.phone .card li{margin:6px 0}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 11';</script>
+<script>const VERSION='9.12. – 12';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -1257,7 +1271,7 @@ let dist = null, bdist = null, breakWalls = [], hero = null, me = null, heroes =
 /* hero = der Held, der gerade handelt (im Einzelspieler immer der eigene); me = eigener Held; heroes = alle Helden im Match */
 const NET = { on:false, host:false, client:false, pid:0, code:'', link:null, evq:[], acc:0, lobby:null, last:0, rtt:-1, lost:0, lostAt:0, first:false };
 const PCOL = [0xffc23d,0x4da3ff,0x7ddc5a,0xff5a8a];
-const near = (h,x,z,r) => { const dx=x-h.t.x, dz=z-h.t.z; return dx*dx+dz*dz<=r*r; };
+const near = (h,x,z,r) => { const dx=x-h.t.x, dz=z-h.t.z; r*=h.am||1; return dx*dx+dz*dz<=r*r; };      // h.am: Wirkbereich durch Artefakte
 const HG = id => heroes.find(h=>h.id===id);
 const HN = (id,x,z,r) => heroes.some(h=>h.id===id&&h.placed&&near(h,x,z,r));
 /* Gold: im Koop bekommen alle Spieler Abschuss- und Wellengold in voller Höhe, Bank und Verkauf gehören dem Besitzer */
@@ -1289,7 +1303,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden && state.
 const RANKS = ['Rekrut','Soldat','Gefreiter','Korporal','Wachtmeister','Feldweibel','Leutnant','Oberleutnant','Hauptmann','Major','Oberst','Brigadier','General'];
 const RANK_XP = [0,40,100,180,280,400,560,760,1000,1300,1700,2200,3000];
 const HERO_RANK = {smith:3, scout:6, eng:9, trade:12};                // Held ab diesem Rang (Index in RANKS): immer zwei Ränge ohne Held dazwischen
-const RANK_GOLD = 5;                                                   // jeder erreichte Rang ohne Held gibt so viel Startgold (nur Einzelspiel)
+const RANK_GOLD = 10, GOLD_RANKS = [1,4,7,10];                                                  // jeder erreichte Rang ohne Held gibt so viel Startgold (nur Einzelspiel)
 const MAP_MEDALS = {mittel:1, schwer:3};                               // Karten dieser Stufe brauchen so viele Medaillen
 const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f']};
 let prog = null;
@@ -1302,8 +1316,8 @@ const mastery = id => { const x=prog.hero[id]||0; let l=1; while(l<MASTER_XP.len
 const heroOpen = id => rankOf(prog.xp)>=(HERO_RANK[id]||0);
 const mapOpen = m => medals()>=(MAP_MEDALS[m.level]||0) || !!bests[m.id];
 const rankHero = r => HERO_KEYS.find(k=>HERO_RANK[k]===r);
-const rankGold = () => { let n=0; for(let r=1;r<=rankOf(prog.xp);r++) if(!rankHero(r)) n++; return n*RANK_GOLD; };
-const rankGives = r => rankHero(r) ? 'Held '+HEROES[rankHero(r)].name : `+${RANK_GOLD} Startgold`;
+const rankGold = () => GOLD_RANKS.filter(r=>r<=rankOf(prog.xp)).length*RANK_GOLD;
+const rankGives = r => [rankHero(r)?'Held '+HEROES[rankHero(r)].name:'', GOLD_RANKS.includes(r)?`+${RANK_GOLD} Startgold`:'', ART_RANK[r]!==undefined?`Artefakt (${RARITY[ART_RANK[r]].name})`:''].filter(Boolean).join(' und ');
 /* Rangabzeichen, je höher desto prunkvoller:
    Mannschaft = schlichte Winkel · Unteroffiziere = Winkel mit Bogen und Raute · Offiziere = Schulterstück mit Balken ·
    Stabsoffiziere = doppelt gefasstes Schulterstück mit Eichenlaub · Generäle = Sterne im Lorbeerkranz, der General mit Strahlen und Krone */
@@ -1338,10 +1352,12 @@ function rankBadge(r,h){
 }
 function award(win){                                 // Erfahrung für neu geschaffte Wellen dieses Matches; gibt zurück, was dazukam
   const dw=Math.max(0,state.wave-(state.xpW||0)), mul=XP_MUL[state.diff]||1, r0=rankOf(prog.xp), open0=HERO_KEYS.filter(heroOpen), maps0=MAPS.filter(mapOpen), gainX=Math.round(dw*mul+(win?25*mul:0));
-  state.xpW=state.wave; if(!gainX) return null;
+  state.xpW=state.wave; if(!gainX){ const it=lootRoll(win); return it?{gainX:0,news:[lootNews(it,'Artefakt gefunden')]}:null; }
   const hid=me?me.id:prefs.hero, m0=mastery(hid); prog.xp+=gainX; prog.hero[hid]=(prog.hero[hid]||0)+Math.round(dw*mul);
   try{ localStorage.setItem('td_prog',JSON.stringify(prog)); }catch(e){}
-  const news=[]; for(let r=r0+1;r<=rankOf(prog.xp);r++) news.push(`Neuer Rang: ${RANKS[r]}${rankHero(r)?'':` · +${RANK_GOLD} Startgold`}`);
+  const news=[]; for(let r=r0+1;r<=rankOf(prog.xp);r++) news.push(`Neuer Rang: ${RANKS[r]}${GOLD_RANKS.includes(r)?` · +${RANK_GOLD} Startgold`:''}`);
+  for(const it of rankArts()) news.push(lootNews(it,'Artefakt zum Rang'));
+  { const it=lootRoll(win); if(it) news.push(lootNews(it,'Artefakt gefunden')); }
   for(const k of HERO_KEYS) if(heroOpen(k)&&!open0.includes(k)) news.push('Neuer Held: '+HEROES[k].name);
   for(const m of MAPS) if(mapOpen(m)&&!maps0.includes(m)) news.push('Neue Karte: '+m.name);
   if(mastery(hid)>m0) news.push(`${HEROES[hid].name} ist jetzt Meisterstufe ${mastery(hid)}`);
@@ -1410,7 +1426,7 @@ function placeCheck(c,r){
   return null;
 }
 const waveRunning = () => NET.client ? !!state.netRun : spawnQueue.length>0 || enemies.length>0;
-const price = x => hero&&hero.id==='eng' ? Math.max(1,Math.round(x*.88)) : x;
+const price = x => { let f=1; if(hero){ if(hero.id==='eng') f*=.88; if(hero.art.price) f*=1-hero.art.price; } return f<1?Math.max(1,Math.round(x*f)):x; };
 const heroLvl = () => 1+Math.floor(state.wave/5);
 const tierCost = (type,tier) => price(Math.round((TOWERS[type].cost*.85+12)*TIER_COST[tier-1]/5)*5);      // fester Sockel: Ausbauten billiger Waffen sind nicht mehr fast gratis
 
@@ -1691,7 +1707,8 @@ function chainFrom(e,s,mult){
 function fire(t,e){
   const d=TOWERS[t.type], s=t.stats, col=THEME.towers[t.type].shot, from=muzzle(t), big=1+t.mx*.16+(t.members.length-1)*.2;
   let mult=1; flash(from,big); t.kick=1; if(HI&&t.type==='rapid'&&Math.random()<.5) burst(new THREE.Vector3(t.x,t.muzzleY,t.z),THEME.gold,1);
-  { const sm=heroes.find(h=>h.id==='smith'&&h.placed&&near(h,t.x,t.z,HERO_AURA)); if(sm){ mult*=1.15+.02*heroLvl(); if(sm.buffT>state.time) mult*=2; } }      // Waffenmeisterin
+  { const sm=heroes.find(h=>h.id==='smith'&&h.placed&&near(h,t.x,t.z,HERO_AURA)); if(sm){ mult*=1.15+.02*heroLvl(); if(sm.buffT>state.time) mult*=2; } }
+  for(const h of heroes) if(h.art.tdmg && h.placed && near(h,t.x,t.z,HERO_AURA)){ mult*=1+h.art.tdmg; break; }      // Set Artillerist      // Waffenmeisterin
   if(s.ramp){ if(t.rampE===e) t.rampV=Math.min(s.ramp,(t.rampV||0)+s.ramp/12); else { t.rampE=e; t.rampV=0; } mult+=t.rampV; }
   if(d.cone){                                              // Flammenwerfer: trifft alles im Kegel vor der Düse
     const half=d.cone+(s.wide||0), fx_=Math.sin(t.yaw), fz=Math.cos(t.yaw);
@@ -1731,8 +1748,8 @@ function impact(sh,at){
 }
 
 /* ---------- Held ---------- */
-function makeHero(id,pid,auto){
-  const h = { id, pid, def:HEROES[id], placed:false, cd:0, auto:!!auto, buffT:0, gest:0, rec:0, yaw:0, yawT:0, acd:0, lvl:1, rig:null, t:{type:'hero',c:-1,r:-1,x:0,z:0,group:null} };
+function makeHero(id,pid,auto,art){
+  const h = { id, pid, art:art||NO_ART(), am:1+(art?art.aura:0), def:HEROES[id], placed:false, cd:0, auto:!!auto, buffT:0, gest:0, rec:0, yaw:0, yawT:0, acd:0, lvl:1, rig:null, t:{type:'hero',c:-1,r:-1,x:0,z:0,group:null} };
   h.t.h = h; return h;
 }
 function nearHero(x,z,r){ if(!hero||!hero.placed) return false; const dx=x-hero.t.x, dz=z-hero.t.z; return dx*dx+dz*dz<=r*r; }
@@ -1745,15 +1762,15 @@ function heroAttack(dt){
   hero.yawT=Math.atan2(best.pos.x-hero.t.x,best.pos.z-hero.t.z);
   if(hero.acd>0) return;
   const hunt=hero.id==='hunt', ice=hero.id==='ice', col=THEME.heroes[hero.id], from=new THREE.Vector3(hero.t.x,.8,hero.t.z);
-  const s={dmg:(hunt?14:hero.id==='demo'?9:6)*heroPower(),ap:1,see:1,air:1,bounty:0,slow:ice?.2:0,dur:1,frosty:ice,splash:hero.id==='demo'?1:0,cluster:0};
-  hero.acd=hunt?1.6:1.1; hero.rec=.3;
+  const s={dmg:(hunt?14:hero.id==='demo'?9:6)*heroPower()*(1+hero.art.dmg),ap:1,see:1,air:1,bounty:0,slow:ice?.2:0,dur:1,frosty:ice,splash:hero.id==='demo'?1:0,cluster:0};
+  hero.acd=(hunt?1.6:1.1)*(1-hero.art.rate); hero.rec=.3;
   if(hunt){ beam(from,hitPoint(best),THEME.gold,.02); hit(best,s,false,1); sfx('zap'); }
   else { const m=new THREE.Mesh(shotGeo,B(col)); m.position.copy(from); scene.add(m); shots.push({m,s,col,big:1,mult:1,target:best,last:hitPoint(best),speed:11}); sfx('shot'); }
 }
 function useAbility(target){
   if(!hero || hero.cd>0 || state.over) return false;
   if(NET.client){ if(hero.id==='cmd'&&!target) return false; netSend({t:'cmd',a:'abil',x:target?target.x:null,z:target?target.z:null}); return true; }
-  const L=heroLvl(), k=heroPower(), col=THEME.heroes[hero.id];
+  const L=heroLvl(), k=heroPower()*(1+hero.art.abil), col=THEME.heroes[hero.id];
   if(hero.id==='cmd'){
     if(!target) return false;
     for(const e of enemies){ if(e.dead) continue; const dx=e.pos.x-target.x, dz=e.pos.z-target.z; if(dx*dx+dz*dz<=3.6) damage(e,170*k); }
@@ -1789,7 +1806,7 @@ function useAbility(target){
   if(hero.id==='demo') layMines(5+Math.floor(L/2),150*k);
   if(hero.id==='trade'){ const g=40+12*state.wave; gainTo(hero.pid,g);
     floatText(hero.placed?new THREE.Vector3(hero.t.x,1.7,hero.t.z):new THREE.Vector3(camTarget.x,1.5,camTarget.z),'+'+g,THEME.gold,1.9); if(hero.placed) column(new THREE.Vector3(hero.t.x,0,hero.t.z),THEME.gold,1.6); }
-  emit({k:'abil',pid:hero.pid,x:target?target.x:null,z:target?target.z:null}); hero.cd=hero.def.cd*(NET.on?1:1-.04*(mastery(hero.id)-1)); hero.gest=1; sfx('abil'); updateUI(); return true;
+  emit({k:'abil',pid:hero.pid,x:target?target.x:null,z:target?target.z:null}); hero.cd=hero.def.cd*(NET.on?1:1-.04*(mastery(hero.id)-1))*(1-hero.art.cd); hero.gest=1; sfx('abil'); updateUI(); return true;
 }
 function autoAbility(){
   if(!enemies.length) return;
@@ -1874,7 +1891,7 @@ function startWave(){
   const w=makeWave(state.wave); let t=state.time+.4, i=0;
   for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul,sp:i++}); t+=it.gap; }
   spawnQueue.sort((a,b)=>a.at-b.at);
-  state.pendingBonus+=10+state.wave*2; state.hadWave=true; sfx('wave');
+  state.pendingBonus+=10+state.wave*2+(NET.on?0:hero?hero.art.wgold:0); state.hadWave=true; sfx('wave');
   for(const h of heroes) if(heroLvl()>h.lvl){ h.lvl=heroLvl(); if(h===me) toast(`${h.def.name} ist jetzt Stufe ${h.lvl}`);
     if(h.placed){ const p=new THREE.Vector3(h.t.x,0,h.t.z); column(p,THEME.heroes[h.id],1.8); pulse(p,THEME.heroes[h.id],2); floatText(new THREE.Vector3(h.t.x,1.6,h.t.z),'Stufe '+h.lvl,0xffffff,1.5); h.gest=1; sfx('up'); emit({k:'col',x:h.t.x,z:h.t.z,c:THEME.heroes[h.id]}); } }
   if(early){ gain(5); toast('Früh gerufen: +5 Gold'); }
@@ -1956,7 +1973,7 @@ function update(dt){
       if(s.aura && !e.frostImm){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); } }
     if(s && TOWERS[t.type].mine){ if(!C) mineLayer(t,dt); continue; }
     if(!s || !s.dmg) continue;
-    t.cd-=dt; cand.length=0; const scoutNear=HN('scout',t.x,t.z,HERO_AURA);
+    t.cd-=dt; cand.length=0; const scoutNear=HN('scout',t.x,t.z,HERO_AURA) || heroes.some(h=>h.art.see&&h.placed&&near(h,t.x,t.z,HERO_AURA));
     for(const e of enemies){ if(e.dead) continue;
       const dx=e.pos.x-t.x, dz=e.pos.z-t.z, d2=dx*dx+dz*dz;
       if(s.aura && !e.frostImm && d2<=s.range*s.range*.5){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); }
@@ -2109,7 +2126,7 @@ function updateGhost(){
   ringGhost.position.set(p.x,.03,p.z); ringGhost.scale.setScalar(rng||1);
   ringGhost.userData.edge.material.color.setHex(col); ringGhost.userData.fill.material.color.setHex(col);
 }
-const rangeOf = t => !t ? 0 : t.type==='hero' ? (t.h.id==='eng'?3.2:['cmd','ice','smith','scout'].includes(t.h.id)?HERO_AURA:HERO_RANGE) : t.stats ? t.stats.range : 0;
+const rangeOf = t => !t ? 0 : t.type==='hero' ? (t.h.id==='eng'?3.2*t.h.am:['cmd','ice','smith','scout'].includes(t.h.id)?HERO_AURA*t.h.am:HERO_RANGE) : t.stats ? t.stats.range : 0;
 function showRing(t){ const rng=rangeOf(t); ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); } }
 function showSel(){
   const t=state.sel; selFrame.visible=selArrow.visible=!!t;
@@ -2464,6 +2481,7 @@ function showMenu(){
     :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
   <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Held setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>
+  <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})</button>
   <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
   <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
@@ -2583,8 +2601,9 @@ function startMatch(cfg){
   tutEnd0();
   cfg = cfg || {map:prefs.map, diff:prefs.diff, heroes:[{id:prefs.hero,auto:prefs.auto}], me:0}; state.xpW=0;
   state.diff=cfg.diff; clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
-  heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto)); hero = me = heroes[cfg.me];
-  if(NET.host) for(const p of players){ p.gold=DIFFS[cfg.diff].gold; p.hero=heroes[p.pid]; }
+  heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto,NET.on?artClean(h.art):artOf(h.id))); hero = me = heroes[cfg.me]; state.lootDone=false;
+  if(!NET.on){ state.gold+=hero.art.gold; state.lives+=hero.art.lives; } else if(NET.host) state.lives+=heroes.reduce((a,h)=>a+h.art.lives,0);
+  if(NET.host) for(const p of players){ p.hero=heroes[p.pid]; p.gold=DIFFS[cfg.diff].gold+p.hero.art.gold; if(!p.pid) state.gold=p.gold; }
   Object.assign(state,{menu:false,started:true,paused:false,over:false,tab:'w',netRun:0,acting:0});
   ov.classList.add('hide'); recomputePaths(); buildBar(); lastInfo=lastSel=''; resetView(); wake(true); fpsAcc=fpsN=0; updateUI(); fitCamera(); sfx('wave'); drawPlayers();
   setBuild('hero'); toast(`Platziere deinen Helden: ${hero.def.name}`);
@@ -2654,6 +2673,175 @@ function gameOver(){
 </script>
 <script>
 /* =====================================================================
+   KRIEGSARTEFAKTE – Ausrüstung für Helden
+   Fünf Seltenheiten, drei Plätze pro Held (Waffe, Ausrüstung, Abzeichen), fünf Sets mit Bonus bei zwei und drei Teilen.
+   Gefunden werden sie nach dem Match; drei gleiche lassen sich zur nächsten Seltenheit verschmelzen.
+   Gespeichert in prog: inv = [{u, k, r}], eq = {heldId: [u, u, u]}, pity = Matches ohne Fund.
+   ===================================================================== */
+const RARITY = [
+  {name:'Ordonnanz',          col:'#a7afb8'},
+  {name:'Modifiziert',        col:'#6fcf5a'},
+  {name:'Spezialanfertigung', col:'#4da3ff'},
+  {name:'Prototyp',           col:'#b98bff'},
+  {name:'Experimentell',      col:'#ffd23f'},
+];
+const ART_SLOTS = ['Waffe','Ausrüstung','Abzeichen'];
+/* Grundwerte pro Seltenheit: Prozentwerte als Anteil, gold und lives als feste Zahl */
+const ART_STATS = {
+  cd:    {v:[.03,.05,.08,.11,.15], t:v=>`Fähigkeit lädt ${apct(v)} schneller`},
+  aura:  {v:[.04,.07,.10,.14,.18], t:v=>`Wirkbereich des Helden +${apct(v)}`},
+  dmg:   {v:[.06,.10,.15,.20,.26], t:v=>`Schaden des Helden +${apct(v)}`},
+  rate:  {v:[.04,.07,.10,.14,.18], t:v=>`Held feuert ${apct(v)} schneller`},
+  abil:  {v:[.05,.08,.12,.16,.22], t:v=>`Fähigkeit ${apct(v)} stärker`},
+  gold:  {v:[4,7,10,14,20],        t:v=>`+${v} Startgold`},
+  lives: {v:[1,1,2,2,3],           t:v=>`+${v} Leben zum Start`},
+};
+const apct = v => Math.round(v*100)+' %';
+const ART_SETS = {
+  pio:  {name:'Pionier',     two:{gold:15},  twoT:'+15 Startgold',                 three:{price:.06}, threeT:'Bauen und Ausbauen kostet 6 % weniger'},
+  auf:  {name:'Aufklärer',   two:{aura:.10}, twoT:'Wirkbereich des Helden +10 %',  three:{see:1},     threeT:'Türme im Wirkbereich des Helden sehen Getarnte'},
+  stu:  {name:'Sturmtrupp',  two:{dmg:.15},  twoT:'Schaden des Helden +15 %',      three:{abil:.25},  threeT:'Fähigkeit 25 % stärker'},
+  art:  {name:'Artillerist', two:{rate:.12}, twoT:'Held feuert 12 % schneller',    three:{tdmg:.05},  threeT:'Türme im Wirkbereich des Helden machen 5 % mehr Schaden'},
+  ver:  {name:'Versorger',   two:{wgold:3},  twoT:'+3 Gold nach jeder Welle',      three:{cd:.12},    threeT:'Fähigkeit lädt 12 % schneller'},
+};
+/* Schlüssel = Set + Platz. Jedes Teil hat einen festen Grundwert, die Stärke kommt von der Seltenheit. */
+const ARTS = {
+  pio0:{set:'pio',slot:0,name:'Feldspaten',        stat:'gold'},  pio1:{set:'pio',slot:1,name:'Werkzeugtasche',   stat:'cd'},    pio2:{set:'pio',slot:2,name:'Pionierabzeichen',   stat:'lives'},
+  auf0:{set:'auf',slot:0,name:'Zielfernrohr',      stat:'rate'},  auf1:{set:'auf',slot:1,name:'Feldstecher',      stat:'aura'},  auf2:{set:'auf',slot:2,name:'Späherabzeichen',    stat:'cd'},
+  stu0:{set:'stu',slot:0,name:'Sturmgewehr',       stat:'dmg'},   stu1:{set:'stu',slot:1,name:'Splitterweste',    stat:'lives'}, stu2:{set:'stu',slot:2,name:'Tapferkeitsorden',   stat:'abil'},
+  art0:{set:'art',slot:0,name:'Richtaufsatz',      stat:'abil'},  art1:{set:'art',slot:1,name:'Munitionsgurt',    stat:'rate'},  art2:{set:'art',slot:2,name:'Kanonierabzeichen',  stat:'dmg'},
+  ver0:{set:'ver',slot:0,name:'Signalpistole',     stat:'aura'},  ver1:{set:'ver',slot:1,name:'Zahlmeisterkasse', stat:'gold'},  ver2:{set:'ver',slot:2,name:'Logistikabzeichen',  stat:'cd'},
+};
+const ART_KEYS = Object.keys(ARTS);
+const ART_RANK = {2:1, 5:2, 8:2, 11:3, 12:4};                         // Rang (Index) -> Seltenheit des sicheren Artefakts
+const NO_ART = () => ({cd:0,aura:0,dmg:0,rate:0,abil:0,gold:0,lives:0,price:0,see:0,tdmg:0,wgold:0});
+
+prog.inv = prog.inv||[]; prog.eq = prog.eq||{}; prog.pity = prog.pity||0; prog.uid = prog.uid||0; prog.rk = prog.rk||0;
+const saveProg = () => { try{ localStorage.setItem('td_prog',JSON.stringify(prog)); }catch(e){} };
+const artItem = u => prog.inv.find(i=>i.u===u);
+const artText = it => ART_STATS[ARTS[it.k].stat].t(ART_STATS[ARTS[it.k].stat].v[it.r]);
+const artName = it => `<b style="color:${RARITY[it.r].col}">${ARTS[it.k].name}</b>`;
+function addArt(k,r){ const it={u:++prog.uid,k,r}; prog.inv.push(it); return it; }
+/* Summe aller Boni der Ausrüstung eines Helden, inklusive Set-Boni */
+function artOf(hid){
+  const a=NO_ART(), sets={}; a.sets=sets;
+  for(const u of prog.eq[hid]||[]){ const it=u&&artItem(u); if(!it) continue; const d=ARTS[it.k]; a[d.stat]+=ART_STATS[d.stat].v[it.r]; sets[d.set]=(sets[d.set]||0)+1; }
+  for(const s in sets){ const S=ART_SETS[s]; if(sets[s]>=2) for(const k in S.two) a[k]+=S.two[k]; if(sets[s]>=3) for(const k in S.three) a[k]+=S.three[k]; }
+  return a;
+}
+/* fürs Netz: nur die Zahlen, begrenzt auf das, was mit drei experimentellen Teilen und Set höchstens möglich ist */
+const ART_MAX = {cd:.45,aura:.5,dmg:.7,rate:.5,abil:.7,gold:60,lives:8,price:.06,see:1,tdmg:.05,wgold:3};
+function artClean(a){ const o=NO_ART(); if(a) for(const k in ART_MAX) o[k]=Math.max(0,Math.min(ART_MAX[k],+a[k]||0)); return o; }
+function equip(hid,u){
+  const it=artItem(u); if(!it) return; const slot=ARTS[it.k].slot;
+  for(const h in prog.eq) prog.eq[h]=prog.eq[h].map(x=>x===u?0:x);                // ein Teil kann nur ein Held tragen
+  const e=prog.eq[hid]=prog.eq[hid]||[0,0,0]; e[slot]=u; saveProg();
+}
+function unequip(hid,slot){ if(prog.eq[hid]){ prog.eq[hid][slot]=0; saveProg(); } }
+const wornBy = u => { for(const h in prog.eq) if(prog.eq[h].includes(u)) return h; return null; };
+/* drei gleiche (gleiches Teil, gleiche Seltenheit) -> eines der nächsten Seltenheit; getragene Teile werden zuletzt verbraucht */
+function mergeable(it){ return it.r<RARITY.length-1 && prog.inv.filter(x=>x.k===it.k&&x.r===it.r).length>=3; }
+function mergeArt(it){
+  if(!mergeable(it)) return null; const same=prog.inv.filter(x=>x.k===it.k&&x.r===it.r).sort((a,b)=>(wornBy(a.u)?1:0)-(wornBy(b.u)?1:0)).slice(0,3);
+  let hid=null, slot=ARTS[it.k].slot; for(const x of same){ const w=wornBy(x.u); if(w){ hid=w; prog.eq[w][slot]=0; } prog.inv.splice(prog.inv.indexOf(x),1); }
+  const n=addArt(it.k,it.r+1); if(hid) prog.eq[hid][slot]=n.u; saveProg(); return n;
+}
+/* Beute nach dem Match. Chance steigt mit Welle und Schwierigkeit, Sieg ist sicher, Pechschutz: spätestens jedes fünfte Match. */
+function rollRarity(boost){
+  const w=[55,27,12,5,1].map((x,i)=>x*Math.pow(1+boost,i)); let t=w.reduce((a,b)=>a+b,0)*Math.random();
+  for(let i=0;i<w.length;i++){ t-=w[i]; if(t<=0) return i; } return 0;
+}
+function lootRoll(win){
+  if(state.lootDone || state.tut) return null; if(!win && state.wave<5) return null; state.lootDone=true;
+  const mul=XP_MUL[state.diff]||1, chance=Math.min(.6,.08+state.wave*.012*mul), pity=prog.pity>=4;
+  if(!win && !pity && Math.random()>chance){ prog.pity++; saveProg(); return null; }
+  prog.pity=0; let r=rollRarity((mul-1)*.5+Math.min(.5,state.wave/100)); if(win) r=Math.max(r,1);
+  const it=addArt(ART_KEYS[Math.floor(Math.random()*ART_KEYS.length)],r); saveProg(); return it;
+}
+const lootNews = (it,how) => `<span class="lootn">${artIcon(it.k,it.r,46)}<span><small>${how}</small><b style="color:${RARITY[it.r].col}">${ARTS[it.k].name}</b><small>${RARITY[it.r].name} · ${ART_SLOTS[ARTS[it.k].slot]} · ${artText(it)}</small></span></span>`;
+/* sichere Artefakte für erreichte Ränge (auch nachträglich für bestehende Spielstände) */
+function rankArts(){
+  const out=[], r1=rankOf(prog.xp);
+  for(let r=prog.rk+1;r<=r1;r++) if(ART_RANK[r]!==undefined) out.push(addArt(ART_KEYS[Math.floor(Math.random()*ART_KEYS.length)],ART_RANK[r]));
+  if(r1>prog.rk){ prog.rk=r1; saveProg(); } return out;
+}
+const rankArtsNew = rankArts();                                        // beim Laden: was für alte Ränge noch fehlt
+
+/* ---------- Bildschirm «Ausrüstung» ---------- */
+const artUI = {hero:null, slot:0};
+/* Jedes der 15 Artefakte hat ein eigenes Bild. C = Farbe der Seltenheit, L = heller Strich, D = dunkle Details.
+   Der Rahmen wird mit der Seltenheit aufwendiger: Innenlinie, Ecknieten, Doppelrahmen mit Schein, zuletzt Funken. */
+const ART_PIC = {
+  pio0:'<path d="M33 9 L20 24" S/><path d="M29 6 L36 13" S/><path d="M20 24 L14 26 L10 36 Q10 40 14 39 L23 34 L25 28 Z" A/>',
+  pio1:'<path d="M18 20 V16 Q24 9 30 16 V20" S/><rect x="9" y="20" width="30" height="18" rx="3" A/><path d="M9 27 H39" D/><rect x="21" y="24.5" width="6" height="5.5" rx="1" fill="L"/>',
+  pio2:'<path d="M24 6 L38 11 V24 Q38 35 24 42 Q10 35 10 24 V11 Z" A/><path d="M17 17 L31 31 M31 17 L17 31" D/><path d="M14 20 L20 14 M28 14 L34 20" D/>',
+  auf0:'<path d="M6 22 H14 L17 19 H31 L34 16 H43 V34 H34 L31 31 H17 L14 28 H6 Z" A/><path d="M22 19 V14 H27 V19" S/><path d="M38.5 20 V30 M34.5 25 H42.5" D/>',
+  auf1:'<path d="M11 14 V10 H18 V14 M30 14 V10 H37 V14 M21 22 H27" S/><rect x="8" y="14" width="13" height="24" rx="5" A/><rect x="27" y="14" width="13" height="24" rx="5" A/><circle cx="14.5" cy="31" r="3.4" fill="D0"/><circle cx="33.5" cy="31" r="3.4" fill="D0"/>',
+  auf2:'<path d="M24 5 L43 24 L24 43 L5 24 Z" A/><path d="M12 24 Q24 12 36 24 Q24 36 12 24 Z" fill="D0"/><circle cx="24" cy="24" r="4" fill="L"/>',
+  stu0:'<path d="M5 28 L9 22 H30 L32 19 H43 V23 H34 L33 26 H27 L25 35 H20 L21 26 H14 L10 30 Z" A/><path d="M43 21 H46 M17 19 H26" S/>',
+  stu1:'<path d="M15 7 L20 11 H28 L33 7 L39 12 L36 18 V40 H12 V18 L9 12 Z" A/><path d="M17 22 H31 M17 28 H31 M17 34 H31" D/>',
+  stu2:'<path d="M17 5 H31 L27 19 H21 Z" A/><path d="M24 18 L27 28 L37 31 L27 34 L24 44 L21 34 L11 31 L21 28 Z" fill="L" stroke="D0" stroke-width="1.2" stroke-linejoin="round"/><circle cx="24" cy="31" r="3.2" fill="C"/>',
+  art0:'<path d="M8 34 A16 16 0 0 1 40 34 Z" A/><path d="M24 19 V23 M13 24 L16 27 M35 24 L32 27" D/><path d="M24 34 L33 22" S/><rect x="19" y="34" width="10" height="6" rx="1.5" fill="L"/>',
+  art1:[0,1,2,3,4].map(i=>{ const x=6.5+i*7.4; return `<path d="M${x} 37 V21 Q${x+2.8} 11 ${x+5.6} 21 V37 Z" A/>`; }).join('')+'<path d="M4 30 H44" S/>',
+  art2:'<circle cx="24" cy="30" r="11" A/><rect x="21" y="15.5" width="6" height="5" rx="1" fill="L"/><path d="M24 16 Q17 10 24 3 Q22 9 27 8 Q32 12 24 16 Z" fill="#ff8a3d" stroke="L" stroke-width="1.2" stroke-linejoin="round"/><path d="M18 27 Q20 23 24 23" D/>',
+  ver0:'<path d="M8 20 H32 V26 H22 L20 28 H17 L15 40 H8 L10 28 H8 Z" A/><path d="M17 28 Q20 34 23 28" S/><path d="M34 19 L37 15" S/><path d="M41 4 L42.6 9.4 L48 11 L42.6 12.6 L41 18 L39.4 12.6 L34 11 L39.4 9.4 Z" fill="L"/>',
+  ver1:'<path d="M8 20 L12 13 H36 L40 20" S/><rect x="8" y="20" width="32" height="18" rx="2.5" A/><rect x="22" y="25" width="4" height="7" rx="1" fill="D0"/><circle cx="24" cy="11" r="5.5" fill="L" stroke="D0" stroke-width="1.2"/><path d="M24 8.5 V13.5" D/>',
+  ver2:'<path d="M15 23 Q6 19 2 9 Q10 14 17 16 Z" fill="L"/><path d="M33 23 Q42 19 46 9 Q38 14 31 16 Z" fill="L"/><circle cx="24" cy="27" r="11" A/><path d="M24 17 V37 M14 27 H34 M17 20 L31 34 M31 20 L17 34" D/><circle cx="24" cy="27" r="3" fill="L"/>',
+};
+const SLOT_PIC = ['<path d="M11 37 L30 18 M26 14 L34 22 M30 18 L38 9 L36 17 Z" S/>','<rect x="11" y="19" width="26" height="20" rx="4" S/><path d="M17 19 V15 a7 7 0 0 1 14 0 V19 M11 27 H37" S/>','<path d="M17 7 L24 21 L31 7" S/><circle cx="24" cy="30" r="10" S/><circle cx="24" cy="30" r="3" fill="L"/>'];
+let artN = 0;
+function artIcon(key,r,size){                        // key = Artefakt-Schlüssel oder Platznummer (leerer Platz)
+  const s=size||44, empty=typeof key==='number', C=empty?'#ffffff55':RARITY[r].col, L=empty?'#ffffff66':'#f6eed8', D0='#161b12', id='ai'+(++artN);
+  const pic=(empty?SLOT_PIC[key]:ART_PIC[key]).replace(/ S\/>/g,` fill="none" stroke="${L}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`)
+    .replace(/ A\/>/g,` fill="url(#${id}f)" stroke="${L}" stroke-width="1.8" stroke-linejoin="round"/>`).replace(/ D\/>/g,` fill="none" stroke="${D0}" stroke-width="2.4" stroke-linecap="round"/>`)
+    .replace(/"D0"/g,`"${D0}"`).replace(/"L"/g,`"${L}"`).replace(/"C"/g,`"${C}"`);
+  let fr=`<rect x="1.5" y="1.5" width="45" height="45" rx="10" fill="url(#${id}b)" stroke="${C}" stroke-width="${empty?1.5:2.2}" ${empty?'stroke-dasharray="4 4"':''}/>`;
+  if(!empty){
+    if(r>=1) fr+=`<rect x="5" y="5" width="38" height="38" rx="7" fill="none" stroke="${C}" stroke-width="1" opacity=".45"/>`;
+    if(r>=2) for(const [x,y] of [[7,7],[41,7],[7,41],[41,41]]) fr+=`<circle cx="${x}" cy="${y}" r="1.8" fill="${C}"/>`;
+    if(r>=3) fr+=`<rect x="-1" y="-1" width="50" height="50" rx="12" fill="none" stroke="${C}" stroke-width="1.2" opacity=".7"/>`;
+    if(r>=4) for(const [x,y,q] of [[9,3,3.2],[44,10,2.4],[4,38,2.4],[40,45,3.2]]) fr+=`<path class="spk" d="M${x} ${y-q} L${x+q*.3} ${y-q*.3} L${x+q} ${y} L${x+q*.3} ${y+q*.3} L${x} ${y+q} L${x-q*.3} ${y+q*.3} L${x-q} ${y} L${x-q*.3} ${y-q*.3} Z" fill="#fff8d8"/>`;
+  }
+  return `<svg class="ai ${empty?'':'ai'+r}" width="${s}" height="${s}" viewBox="-2 -2 52 52" style="--rc:${C}" aria-hidden="true"><defs>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${empty?'#ffffff10':C}" stop-opacity="${empty?1:.34}"/><stop offset="1" stop-color="#10140c" stop-opacity=".9"/></linearGradient>
+    <linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C}"/><stop offset="1" stop-color="${C}" stop-opacity=".55"/></linearGradient></defs>${fr}${pic}</svg>`;
+}
+function artCard(it,extra){
+  const d=ARTS[it.k], R=RARITY[it.r];
+  return `<div class="art" style="--rc:${R.col}">${artIcon(it.k,it.r,52)}<span><b>${d.name}</b><small style="color:${R.col}">${R.name} · ${ART_SLOTS[d.slot]}</small><small>${artText(it)}</small><small>Set: ${ART_SETS[d.set].name}</small></span>${extra||''}</div>`;
+}
+function showArts(){
+  const open=HERO_KEYS.filter(heroOpen); if(!open.includes(artUI.hero)) artUI.hero=open.includes(prefs.hero)?prefs.hero:open[0];
+  const hid=artUI.hero, eq=prog.eq[hid]||[0,0,0], a=artOf(hid), sc=card.scrollTop;
+  const sum=[]; for(const k in ART_STATS) if(a[k]) sum.push(ART_STATS[k].t(k==='gold'||k==='lives'?a[k]:a[k]));
+  if(a.price) sum.push(ART_SETS.pio.threeT); if(a.see) sum.push(ART_SETS.auf.threeT); if(a.tdmg) sum.push(ART_SETS.art.threeT); if(a.wgold) sum.push(ART_SETS.ver.twoT);
+  const inv=prog.inv.filter(it=>ARTS[it.k].slot===artUI.slot).sort((x,y)=>y.r-x.r||x.k.localeCompare(y.k));
+  let h=`<h1>Ausrüstung</h1><div class="sub">Kriegsartefakte verstärken deinen Helden. Du findest sie nach Matches, bei einem Sieg sicher. ${prog.inv.length} im Besitz.</div>
+  <div class="tabs main">${open.map(k=>`<button class="a ${k===hid?'hot':''}" data-ah="${k}">${HEROES[k].name}</button>`).join('')}</div>
+  <div class="aslots">${[0,1,2].map(s=>{ const it=eq[s]&&artItem(eq[s]);
+    return `<button class="aslot ${s===artUI.slot?'on':''}" data-as="${s}" style="--rc:${it?RARITY[it.r].col:'#ffffff30'}">${it?artIcon(it.k,it.r,46):artIcon(s,0,46)}<span><small>${ART_SLOTS[s]}</small><b>${it?ARTS[it.k].name:'leer'}</b>${it?`<small>${artText(it)}</small>`:''}</span></button>`; }).join('')}</div>
+  <p class="sub" style="margin:8px 0 0">${sum.length?'<b style="color:var(--txt)">Wirkung:</b> '+sum.join(' · '):'Noch nichts angelegt.'}</p>
+  <h2>${ART_SLOTS[artUI.slot]}: deine Teile</h2>`;
+  if(!inv.length) h+=`<p class="sub">Für diesen Platz hast du noch kein Artefakt.</p>`;
+  else h+=`<div class="agrid">${inv.map(it=>{ const w=wornBy(it.u), on=w===hid;
+    return artCard(it,`<span class="abtn"><button class="a ${on?'hot':''}" data-ae="${it.u}">${on?'Ablegen':'Anlegen'}</button>${w&&!on?`<small>trägt ${HEROES[w].name}</small>`:''}${mergeable(it)?`<button class="a" data-am="${it.u}" title="Drei gleiche ergeben eines der nächsten Seltenheit">3 → ${RARITY[it.r+1].name}</button>`:''}</span>`); }).join('')}</div>`;
+  h+=`<h2>Sets</h2><div class="agrid sets">${Object.keys(ART_SETS).map(s=>{ const S=ART_SETS[s], n=a.sets[s]||0;
+    return `<div class="art set ${n>=2?'on':''}"><span><b>${S.name} <small style="display:inline">${n} von 3</small></b><small>${[0,1,2].map(i=>ARTS[s+i].name).join(' · ')}</small><small class="${n>=2?'act':''}">2 Teile: ${S.twoT}</small><small class="${n>=3?'act':''}">3 Teile: ${S.threeT}</small></span></div>`; }).join('')}</div>
+  <h2>Seltenheiten</h2><p class="sub" style="margin:0">${RARITY.map(R=>`<b style="color:${R.col}">${R.name}</b>`).join(' · ')}. Drei gleiche Teile derselben Seltenheit lassen sich zur nächsten verschmelzen.</p>
+  <button class="go stick" id="aBack">Zurück</button>`;
+  openCard(h,true); card.scrollTop=sc;
+}
+card.addEventListener('click',e=>{
+  const b=e.target.closest('[data-ah],[data-as],[data-ae],[data-am]'); if(!b){ if(e.target.id==='aBack') showMenu(); if(e.target.id==='mArt'){ card.scrollTop=0; showArts(); } return; }
+  if(b.dataset.ah) artUI.hero=b.dataset.ah;
+  if(b.dataset.as) artUI.slot=+b.dataset.as;
+  if(b.dataset.ae){ const u=+b.dataset.ae, it=artItem(u); if(it){ if(wornBy(u)===artUI.hero) unequip(artUI.hero,ARTS[it.k].slot); else equip(artUI.hero,u); } }
+  if(b.dataset.am){ const it=artItem(+b.dataset.am); if(it){ mergeArt(it); sfx('fuse'); } }
+  showArts();
+});
+</script>
+<script>
+/* =====================================================================
    MEHRSPIELER (Koop bis 4 Spieler, sechsstelliger Code)
    Der Ersteller rechnet das Spiel. Mitspieler schicken ihre Aktionen als Wunsch ({t:'cmd'})
    und bekommen zehnmal pro Sekunde den Spielstand ({t:'snap'}). Verbindung: WebRTC über PeerJS.
@@ -2720,14 +2908,14 @@ const mpName = () => { const v=($('mpName')&&$('mpName').value.trim())||prefs.na
 function mpHost(tries){
   const name=mpName(), code=String(100000+Math.floor(Math.random()*900000));
   openCard(`<h1>Mehrspieler</h1><div class="sub">Raum wird erstellt …</div>`);
-  openHost(code,()=>{ Object.assign(NET,{on:true,host:true,client:false,pid:0,code}); players=[{pid:0,name,heroId:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,gold:0,link:null,rk:rankOf(prog.xp)}]; if(!mapOpen(MAPS.find(m=>m.id===prefs.map))){ const m0=MAPS.find(mapOpen); prefs.map=m0.id; prefs.mode=m0.mode; } showLobby(); },
+  openHost(code,()=>{ Object.assign(NET,{on:true,host:true,client:false,pid:0,code}); players=[{pid:0,name,heroId:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,gold:0,link:null,rk:rankOf(prog.xp),art:artOf(heroOpen(prefs.hero)?prefs.hero:'hunt')}]; if(!mapOpen(MAPS.find(m=>m.id===prefs.map))){ const m0=MAPS.find(mapOpen); prefs.map=m0.id; prefs.mode=m0.mode; } showLobby(); },
     err=>{ if(err==='retry'&&(tries||0)<4) mpHost((tries||0)+1); else { netClose(); showMP(err==='retry'?'Kein freier Code gefunden, bitte nochmal versuchen.':err); } });
 }
 function mpJoin(){
   const name=mpName(), code=($('mpCode').value||'').replace(/\D/g,'');
   if(code.length!==6){ showMP('Der Code hat sechs Ziffern.'); return; }
   openCard(`<h1>Mehrspieler</h1><div class="sub">Verbinde mit Raum ${code.slice(0,3)} ${code.slice(3)} …</div>`);
-  openClient(code,l=>{ Object.assign(NET,{on:true,host:false,client:true,code,link:l}); netSend({t:'hello',name,hero:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,rk:rankOf(prog.xp)}); },
+  openClient(code,l=>{ Object.assign(NET,{on:true,host:false,client:true,code,link:l}); netSend({t:'hello',name,hero:heroOpen(prefs.hero)?prefs.hero:'hunt',auto:prefs.auto,rk:rankOf(prog.xp),art:artOf(heroOpen(prefs.hero)?prefs.hero:'hunt')}); },
     err=>{ netClose(); showMP(err); });
 }
 /* --- Lobby --- */
@@ -2751,9 +2939,9 @@ function showLobby(){
   <button class="go sec" id="lbLeave">Raum verlassen</button>`,true);
 }
 card.addEventListener('change',e=>{ if(!NET.host) return; if(e.target.id==='lbMap'){ prefs.map=e.target.value; prefs.mode=MAPS.find(m=>m.id===prefs.map).mode; } if(e.target.id==='lbDiff') prefs.diff=e.target.value; save(); showLobby(); });
-function lobbyHero(k){ if(!heroOpen(k)) return; prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; showLobby(); } else { netSend({t:'hero',hero:k}); } }
+function lobbyHero(k){ if(!heroOpen(k)) return; prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; players[0].art=artOf(k); showLobby(); } else { netSend({t:'hero',hero:k,art:artOf(k)}); } }
 function lobbyStart(){
-  const cfg={map:prefs.map,diff:prefs.diff,heroes:players.map(p=>({id:p.heroId,auto:p.auto}))};
+  const cfg={map:prefs.map,diff:prefs.diff,heroes:players.map(p=>({id:p.heroId,auto:p.auto,art:artClean(p.art)}))};
   for(const p of players) if(p.link) p.link.send({t:'start',cfg:Object.assign({me:p.pid},cfg),names:players.map(q=>q.name)});
   startMatch(Object.assign({me:0},cfg));
 }
@@ -2765,12 +2953,12 @@ function hostMsg(l,m){
     const name=String(m.name||'Spieler').slice(0,14), hid=HEROES[m.hero]?m.hero:'cmd';
     if(state.started && !state.menu){ const p=players.find(q=>q.pid&&q.name===name);       // Wiedereinstieg mit gleichem Namen
       if(!p){ l.send({t:'kick',msg:'Das Match läuft bereits.'}); return; }
-      if(p.link&&p.link!==l){ const old=p.link; p.link=null; try{ old.close(); }catch(e){} } p.link=l; l.pid=p.pid; l.send({t:'start',cfg:{map:MAP.id,diff:state.diff,heroes:players.map(q=>({id:q.heroId,auto:q.auto})),me:p.pid},names:players.map(q=>q.name)}); toast(`${name} ist wieder da`); return; }
+      if(p.link&&p.link!==l){ const old=p.link; p.link=null; try{ old.close(); }catch(e){} } p.link=l; l.pid=p.pid; l.send({t:'start',cfg:{map:MAP.id,diff:state.diff,heroes:players.map(q=>({id:q.heroId,auto:q.auto,art:artClean(q.art)})),me:p.pid},names:players.map(q=>q.name)}); toast(`${name} ist wieder da`); return; }
     if(players.length>=4){ l.send({t:'kick',msg:'Der Raum ist voll.'}); return; }
-    const p={pid:players.length,name,heroId:hid,auto:!!m.auto,gold:0,link:l,rk:Math.max(0,Math.min(RANKS.length-1,m.rk|0))}; players.push(p); l.pid=p.pid; showLobby(); return;
+    const p={pid:players.length,name,heroId:hid,auto:!!m.auto,gold:0,link:l,rk:Math.max(0,Math.min(RANKS.length-1,m.rk|0)),art:artClean(m.art)}; players.push(p); l.pid=p.pid; showLobby(); return;
   }
   const P=players.find(p=>p.link===l); if(!P) return;
-  if(m.t==='hero' && state.menu && HEROES[m.hero]){ P.heroId=m.hero; showLobby(); }
+  if(m.t==='hero' && state.menu && HEROES[m.hero]){ P.heroId=m.hero; P.art=artClean(m.art); showLobby(); }
   if(m.t==='cmd' && state.started && !state.over) hostCmd(P.pid,m);
 }
 function hostGone(l){
@@ -2834,7 +3022,7 @@ function takeOver(){
     for(const t of towers){ if(t.owner===0) t.owner=my; else if(t.owner===my) t.owner=0; } }
   players.forEach((q,i)=>{ q.pid=i; q.link=null; q.off=false; }); heroes.forEach((h,i)=>{ h.pid=i; });
   Object.assign(NET,{host:true,client:false,pid:0,link:null,lost:0,first:false,evq:[],acc:0,rtt:-1}); hero=me=heroes[0];
-  players.forEach(q=>{ q.hero=heroes[q.pid]; q.heroId=q.hero.id; q.auto=q.hero.auto; q.gold=q.gold||0; }); state.gold=players[0].gold;
+  players.forEach(q=>{ q.hero=heroes[q.pid]; q.heroId=q.hero.id; q.auto=q.hero.auto; q.gold=q.gold||0; q.art=q.hero.art; }); state.gold=players[0].gold;
   const running=!!state.netRun || enemies.length>0;
   for(const e of enemies) if(!e.dead) removeEnemy(e); enemies.length=0; spawnQueue.length=0; for(let i=mines.length-1;i>=0;i--) dropMine(i);
   netIdx={T:{},E:{}}; for(const t of towers){ delete t.sig; uid=Math.max(uid,t.id); buildTowerMesh(t); } uid++;

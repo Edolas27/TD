@@ -7,7 +7,7 @@ let dist = null, bdist = null, breakWalls = [], hero = null, me = null, heroes =
 /* hero = der Held, der gerade handelt (im Einzelspieler immer der eigene); me = eigener Held; heroes = alle Helden im Match */
 const NET = { on:false, host:false, client:false, pid:0, code:'', link:null, evq:[], acc:0, lobby:null, last:0, rtt:-1, lost:0, lostAt:0, first:false };
 const PCOL = [0xffc23d,0x4da3ff,0x7ddc5a,0xff5a8a];
-const near = (h,x,z,r) => { const dx=x-h.t.x, dz=z-h.t.z; return dx*dx+dz*dz<=r*r; };
+const near = (h,x,z,r) => { const dx=x-h.t.x, dz=z-h.t.z; r*=h.am||1; return dx*dx+dz*dz<=r*r; };      // h.am: Wirkbereich durch Artefakte
 const HG = id => heroes.find(h=>h.id===id);
 const HN = (id,x,z,r) => heroes.some(h=>h.id===id&&h.placed&&near(h,x,z,r));
 /* Gold: im Koop bekommen alle Spieler Abschuss- und Wellengold in voller Höhe, Bank und Verkauf gehören dem Besitzer */
@@ -39,7 +39,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden && state.
 const RANKS = ['Rekrut','Soldat','Gefreiter','Korporal','Wachtmeister','Feldweibel','Leutnant','Oberleutnant','Hauptmann','Major','Oberst','Brigadier','General'];
 const RANK_XP = [0,40,100,180,280,400,560,760,1000,1300,1700,2200,3000];
 const HERO_RANK = {smith:3, scout:6, eng:9, trade:12};                // Held ab diesem Rang (Index in RANKS): immer zwei Ränge ohne Held dazwischen
-const RANK_GOLD = 5;                                                   // jeder erreichte Rang ohne Held gibt so viel Startgold (nur Einzelspiel)
+const RANK_GOLD = 10, GOLD_RANKS = [1,4,7,10];                                                  // jeder erreichte Rang ohne Held gibt so viel Startgold (nur Einzelspiel)
 const MAP_MEDALS = {mittel:1, schwer:3};                               // Karten dieser Stufe brauchen so viele Medaillen
 const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f']};
 let prog = null;
@@ -52,8 +52,8 @@ const mastery = id => { const x=prog.hero[id]||0; let l=1; while(l<MASTER_XP.len
 const heroOpen = id => rankOf(prog.xp)>=(HERO_RANK[id]||0);
 const mapOpen = m => medals()>=(MAP_MEDALS[m.level]||0) || !!bests[m.id];
 const rankHero = r => HERO_KEYS.find(k=>HERO_RANK[k]===r);
-const rankGold = () => { let n=0; for(let r=1;r<=rankOf(prog.xp);r++) if(!rankHero(r)) n++; return n*RANK_GOLD; };
-const rankGives = r => rankHero(r) ? 'Held '+HEROES[rankHero(r)].name : `+${RANK_GOLD} Startgold`;
+const rankGold = () => GOLD_RANKS.filter(r=>r<=rankOf(prog.xp)).length*RANK_GOLD;
+const rankGives = r => [rankHero(r)?'Held '+HEROES[rankHero(r)].name:'', GOLD_RANKS.includes(r)?`+${RANK_GOLD} Startgold`:'', ART_RANK[r]!==undefined?`Artefakt (${RARITY[ART_RANK[r]].name})`:''].filter(Boolean).join(' und ');
 /* Rangabzeichen, je höher desto prunkvoller:
    Mannschaft = schlichte Winkel · Unteroffiziere = Winkel mit Bogen und Raute · Offiziere = Schulterstück mit Balken ·
    Stabsoffiziere = doppelt gefasstes Schulterstück mit Eichenlaub · Generäle = Sterne im Lorbeerkranz, der General mit Strahlen und Krone */
@@ -88,10 +88,12 @@ function rankBadge(r,h){
 }
 function award(win){                                 // Erfahrung für neu geschaffte Wellen dieses Matches; gibt zurück, was dazukam
   const dw=Math.max(0,state.wave-(state.xpW||0)), mul=XP_MUL[state.diff]||1, r0=rankOf(prog.xp), open0=HERO_KEYS.filter(heroOpen), maps0=MAPS.filter(mapOpen), gainX=Math.round(dw*mul+(win?25*mul:0));
-  state.xpW=state.wave; if(!gainX) return null;
+  state.xpW=state.wave; if(!gainX){ const it=lootRoll(win); return it?{gainX:0,news:[lootNews(it,'Artefakt gefunden')]}:null; }
   const hid=me?me.id:prefs.hero, m0=mastery(hid); prog.xp+=gainX; prog.hero[hid]=(prog.hero[hid]||0)+Math.round(dw*mul);
   try{ localStorage.setItem('td_prog',JSON.stringify(prog)); }catch(e){}
-  const news=[]; for(let r=r0+1;r<=rankOf(prog.xp);r++) news.push(`Neuer Rang: ${RANKS[r]}${rankHero(r)?'':` · +${RANK_GOLD} Startgold`}`);
+  const news=[]; for(let r=r0+1;r<=rankOf(prog.xp);r++) news.push(`Neuer Rang: ${RANKS[r]}${GOLD_RANKS.includes(r)?` · +${RANK_GOLD} Startgold`:''}`);
+  for(const it of rankArts()) news.push(lootNews(it,'Artefakt zum Rang'));
+  { const it=lootRoll(win); if(it) news.push(lootNews(it,'Artefakt gefunden')); }
   for(const k of HERO_KEYS) if(heroOpen(k)&&!open0.includes(k)) news.push('Neuer Held: '+HEROES[k].name);
   for(const m of MAPS) if(mapOpen(m)&&!maps0.includes(m)) news.push('Neue Karte: '+m.name);
   if(mastery(hid)>m0) news.push(`${HEROES[hid].name} ist jetzt Meisterstufe ${mastery(hid)}`);
@@ -160,7 +162,7 @@ function placeCheck(c,r){
   return null;
 }
 const waveRunning = () => NET.client ? !!state.netRun : spawnQueue.length>0 || enemies.length>0;
-const price = x => hero&&hero.id==='eng' ? Math.max(1,Math.round(x*.88)) : x;
+const price = x => { let f=1; if(hero){ if(hero.id==='eng') f*=.88; if(hero.art.price) f*=1-hero.art.price; } return f<1?Math.max(1,Math.round(x*f)):x; };
 const heroLvl = () => 1+Math.floor(state.wave/5);
 const tierCost = (type,tier) => price(Math.round((TOWERS[type].cost*.85+12)*TIER_COST[tier-1]/5)*5);      // fester Sockel: Ausbauten billiger Waffen sind nicht mehr fast gratis
 
@@ -441,7 +443,8 @@ function chainFrom(e,s,mult){
 function fire(t,e){
   const d=TOWERS[t.type], s=t.stats, col=THEME.towers[t.type].shot, from=muzzle(t), big=1+t.mx*.16+(t.members.length-1)*.2;
   let mult=1; flash(from,big); t.kick=1; if(HI&&t.type==='rapid'&&Math.random()<.5) burst(new THREE.Vector3(t.x,t.muzzleY,t.z),THEME.gold,1);
-  { const sm=heroes.find(h=>h.id==='smith'&&h.placed&&near(h,t.x,t.z,HERO_AURA)); if(sm){ mult*=1.15+.02*heroLvl(); if(sm.buffT>state.time) mult*=2; } }      // Waffenmeisterin
+  { const sm=heroes.find(h=>h.id==='smith'&&h.placed&&near(h,t.x,t.z,HERO_AURA)); if(sm){ mult*=1.15+.02*heroLvl(); if(sm.buffT>state.time) mult*=2; } }
+  for(const h of heroes) if(h.art.tdmg && h.placed && near(h,t.x,t.z,HERO_AURA)){ mult*=1+h.art.tdmg; break; }      // Set Artillerist      // Waffenmeisterin
   if(s.ramp){ if(t.rampE===e) t.rampV=Math.min(s.ramp,(t.rampV||0)+s.ramp/12); else { t.rampE=e; t.rampV=0; } mult+=t.rampV; }
   if(d.cone){                                              // Flammenwerfer: trifft alles im Kegel vor der Düse
     const half=d.cone+(s.wide||0), fx_=Math.sin(t.yaw), fz=Math.cos(t.yaw);
@@ -481,8 +484,8 @@ function impact(sh,at){
 }
 
 /* ---------- Held ---------- */
-function makeHero(id,pid,auto){
-  const h = { id, pid, def:HEROES[id], placed:false, cd:0, auto:!!auto, buffT:0, gest:0, rec:0, yaw:0, yawT:0, acd:0, lvl:1, rig:null, t:{type:'hero',c:-1,r:-1,x:0,z:0,group:null} };
+function makeHero(id,pid,auto,art){
+  const h = { id, pid, art:art||NO_ART(), am:1+(art?art.aura:0), def:HEROES[id], placed:false, cd:0, auto:!!auto, buffT:0, gest:0, rec:0, yaw:0, yawT:0, acd:0, lvl:1, rig:null, t:{type:'hero',c:-1,r:-1,x:0,z:0,group:null} };
   h.t.h = h; return h;
 }
 function nearHero(x,z,r){ if(!hero||!hero.placed) return false; const dx=x-hero.t.x, dz=z-hero.t.z; return dx*dx+dz*dz<=r*r; }
@@ -495,15 +498,15 @@ function heroAttack(dt){
   hero.yawT=Math.atan2(best.pos.x-hero.t.x,best.pos.z-hero.t.z);
   if(hero.acd>0) return;
   const hunt=hero.id==='hunt', ice=hero.id==='ice', col=THEME.heroes[hero.id], from=new THREE.Vector3(hero.t.x,.8,hero.t.z);
-  const s={dmg:(hunt?14:hero.id==='demo'?9:6)*heroPower(),ap:1,see:1,air:1,bounty:0,slow:ice?.2:0,dur:1,frosty:ice,splash:hero.id==='demo'?1:0,cluster:0};
-  hero.acd=hunt?1.6:1.1; hero.rec=.3;
+  const s={dmg:(hunt?14:hero.id==='demo'?9:6)*heroPower()*(1+hero.art.dmg),ap:1,see:1,air:1,bounty:0,slow:ice?.2:0,dur:1,frosty:ice,splash:hero.id==='demo'?1:0,cluster:0};
+  hero.acd=(hunt?1.6:1.1)*(1-hero.art.rate); hero.rec=.3;
   if(hunt){ beam(from,hitPoint(best),THEME.gold,.02); hit(best,s,false,1); sfx('zap'); }
   else { const m=new THREE.Mesh(shotGeo,B(col)); m.position.copy(from); scene.add(m); shots.push({m,s,col,big:1,mult:1,target:best,last:hitPoint(best),speed:11}); sfx('shot'); }
 }
 function useAbility(target){
   if(!hero || hero.cd>0 || state.over) return false;
   if(NET.client){ if(hero.id==='cmd'&&!target) return false; netSend({t:'cmd',a:'abil',x:target?target.x:null,z:target?target.z:null}); return true; }
-  const L=heroLvl(), k=heroPower(), col=THEME.heroes[hero.id];
+  const L=heroLvl(), k=heroPower()*(1+hero.art.abil), col=THEME.heroes[hero.id];
   if(hero.id==='cmd'){
     if(!target) return false;
     for(const e of enemies){ if(e.dead) continue; const dx=e.pos.x-target.x, dz=e.pos.z-target.z; if(dx*dx+dz*dz<=3.6) damage(e,170*k); }
@@ -539,7 +542,7 @@ function useAbility(target){
   if(hero.id==='demo') layMines(5+Math.floor(L/2),150*k);
   if(hero.id==='trade'){ const g=40+12*state.wave; gainTo(hero.pid,g);
     floatText(hero.placed?new THREE.Vector3(hero.t.x,1.7,hero.t.z):new THREE.Vector3(camTarget.x,1.5,camTarget.z),'+'+g,THEME.gold,1.9); if(hero.placed) column(new THREE.Vector3(hero.t.x,0,hero.t.z),THEME.gold,1.6); }
-  emit({k:'abil',pid:hero.pid,x:target?target.x:null,z:target?target.z:null}); hero.cd=hero.def.cd*(NET.on?1:1-.04*(mastery(hero.id)-1)); hero.gest=1; sfx('abil'); updateUI(); return true;
+  emit({k:'abil',pid:hero.pid,x:target?target.x:null,z:target?target.z:null}); hero.cd=hero.def.cd*(NET.on?1:1-.04*(mastery(hero.id)-1))*(1-hero.art.cd); hero.gest=1; sfx('abil'); updateUI(); return true;
 }
 function autoAbility(){
   if(!enemies.length) return;
