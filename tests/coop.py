@@ -50,7 +50,10 @@ async def main():
         a = await A2.evaluate(INFO); check(a['client'] and a['towers'].count('@') == 5, 'Edo ist als Mitspieler wieder drin')
         await B.evaluate('TD.showMenu()')
         await A2.wait_for_function('TD.NET.host', timeout=40000); check(True, 'Edo übernimmt nach der Übergabe')
-        await C.wait_for_function('!TD.NET.lost && TD.NET.client && TD.NET.rtt>=0', timeout=40000); check((await C.evaluate(INFO))['towers'].count('@') == 5, 'Cara spielt bei Edo weiter')
+        await C.wait_for_function('!TD.NET.lost && TD.NET.client && TD.NET.rtt>=0', timeout=40000)
+        try: await C.wait_for_function('TD.towers.length===5', timeout=15000)
+        except Exception: pass
+        if True: check((await C.evaluate(INFO))['towers'].count('@') == 5, 'Cara spielt bei Edo weiter')
         check(not g.errors, 'keine Skriptfehler' + (': ' + g.errors[0][:300] if g.errors else ''))
     print('FEHLGESCHLAGEN: %d' % check.failed if check.failed else 'Alles in Ordnung.'); sys.exit(1 if check.failed else 0)
 asyncio.run(main())

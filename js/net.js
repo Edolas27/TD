@@ -251,7 +251,7 @@ function netEnemy(e,dt){
   e.group.position.set(e.pos.x,y,e.pos.z); e.group.rotation.y=e.yaw; e.group.scale.setScalar(f&8?.85:f&4?.92:1);
   if(e.hp0!==undefined && e.hp<e.hp0-.5){ const d=e.hp0-e.hp; e.hp0=e.hp; hitFx(e,d,d<e.maxHp*.004); } else if(e.hp0===undefined||e.hp>e.hp0) e.hp0=e.hp;      // Mitspieler sehen Treffer aus dem Lebensverlust
   if(e.wh && performance.now()>e.wh) unflash(e);
-  if(e.group.userData.rotors) for(const rb of e.group.userData.rotors) rb.rotation.y+=dt*38;
+  if(e.group.userData.rotors) for(const rb of e.group.userData.rotors) rb.rotation.y+=dt*38; if(e.group.userData.wheels){ const st=e.def.speed*dt; for(const wl of e.group.userData.wheels) wl.rotation.x+=st/wl.userData.r; for(const tr of e.group.userData.treads||[]){ let z=tr.m.position.z+st; if(z>tr.l/2) z-=tr.l; tr.m.position.z=z; } }
   const c=Math.max(0,Math.min(COLS-1,Math.round(e.pos.x+(COLS-1)/2))), r=Math.max(0,Math.min(ROWS-1,Math.round(e.pos.z+(ROWS-1)/2))), dv=dist[idx(c,r)]; e.remaining=dv===Infinity?50:dv;
   const bar=e.bar, q=Math.max(0,e.hp/e.maxHp); bar.visible=e.hp<e.maxHp; bar.position.set(e.pos.x,y+e.height+.22,e.pos.z); bar.quaternion.copy(camera.quaternion); bar.userData.fg.scale.x=bar.userData.w*q;
   bar.userData.fg.material.color.setHex(f&32?0xff5ad1:f&16?0xff7a2e:f&12?0x7fe3ff:q>.5?THEME.ok:q>.25?0xffc94d:THEME.bad);

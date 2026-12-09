@@ -339,8 +339,8 @@ function spawnEnemy(q){
   e.group.position.copy(e.pos); scene.add(e.group); enemies.push(e);
   if(!seen[q.type]){ seen[q.type]=1; save(); if(state.wave>1 && !state.tut && !q.from) toast(`Neu: ${def.name} – ${def.info}`,5200); }       // erstes Auftreten: kurz vorstellen
 }
-function removeEnemy(e){
-  unflash(e); e.dead=true; scene.remove(e.group); scene.remove(e.bar); disposeGroup(e.group); e.bar.userData.fg.material.dispose();
+function removeEnemy(e,keep){
+  unflash(e); e.dead=true; scene.remove(e.bar); if(!keep){ scene.remove(e.group); disposeGroup(e.group); } e.bar.userData.fg.material.dispose();
 }
 const hitPoint = e => new THREE.Vector3(e.pos.x, (e.air?1.1:0)+e.height*.55, e.pos.z);
 /* Panzerung und Tarnung abreissen */
@@ -380,8 +380,11 @@ function damage(e,dmg,bonusGold,dot){
     { const hh=HG('hunt'); if(hh&&hh.placed) fly(hp,new THREE.Vector3(hh.t.x,.9,hh.t.z)); }
     burst(hp,bonusGold?THEME.gold:THEME.enemies[e.type].color,e.type==='boss'?26:10);
     smoke(hp,e.type==='boss'?2.2:BIGS[e.type]?1.4:.8); if(e.type==='boss'){ sfx('boom'); blast(hp,2.4); shake(13); } else { if(BIGS[e.type]) blast(hp,1); sfx('kill'); }
-    if(HI && !e.air && fx.length<200){ const sz=THEME.enemies[e.type].size, wk=new THREE.Mesh(box(sz*1.4,sz*.7,sz*2.2),new THREE.MeshStandardMaterial({color:0x1a1a18,roughness:1,transparent:true})); wk.position.set(e.pos.x,sz*.4,e.pos.z); wk.rotation.set((Math.random()-.5)*.3,e.yaw+(Math.random()-.5)*.6,(Math.random()-.5)*.3); scene.add(wk); fx.push({m:wk,life:3.2,max:3.2,kind:'wreck'}); }      // ausgebranntes Wrack bleibt kurz liegen
-    removeEnemy(e);
+    const wreck = HI && !e.air && e.type!=='ghost' && fx.length<200;                                     // ausgebranntes Wrack: das Fahrzeug selbst, geschwärzt, bleibt kurz liegen
+    removeEnemy(e,wreck);
+    if(wreck){ const wm=new THREE.MeshStandardMaterial({color:0x1b1a17,roughness:1,transparent:true}), gr=e.group; if(gr.userData.shield) gr.remove(gr.userData.shield);
+      gr.traverse(o=>{ if(o.isMesh){ if(o.userData.own && o.material) o.material.dispose(); o.userData.own=false; o.material=wm; o.castShadow=false; } });
+      gr.rotation.z=(Math.random()-.5)*.25; gr.rotation.x=(Math.random()-.5)*.18; gr.position.y=-THEME.enemies[e.type].size*.12; fx.push({m:gr,mat:wm,life:3.4,max:3.4,kind:'wreck'}); }
     if(e.type==='splitter') for(let i=0;i<3;i++) spawnEnemy({type:'mini',hpMul:e.mul,from:e});
     if(e.def.boom){ const R=e.def.boom; blast(hp,1.6); shake(5); sfx('boom'); for(const o of enemies.slice()){ if(o.dead||o.air) continue; if((o.pos.x-e.pos.x)**2+(o.pos.z-e.pos.z)**2<=R*R) damage(o,e.maxHp*.6,0); } }      // Tankwagen reisst Nachbarn mit
     updateUI();

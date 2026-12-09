@@ -118,7 +118,8 @@ function update(dt){
     const ml=Math.hypot(mx,mz);
     if(ml>1e-4){ e.dx=mx/ml; e.dz=mz/ml; const v=shake||kb?0:spd; e.vx=e.dx*v; e.vz=e.dz*v; e.yaw=lerpAngle(e.yaw,Math.atan2(mx,mz),Math.min(1,dt*12)); } else { e.vx=e.vz=0; }
     if(!stunned) e.bob+=dt*(e.def.speed*6);
-    if(e.group.userData.wheels && step){ for(const wl of e.group.userData.wheels) wl.rotation.x+=step/wl.userData.r; }
+    if(e.group.userData.wheels && spd){ const roll=spd*dt; for(const wl of e.group.userData.wheels) wl.rotation.x+=roll/wl.userData.r;
+      for(const tr of e.group.userData.treads||[]){ let z=tr.m.position.z+roll; if(z>tr.l/2) z-=tr.l; tr.m.position.z=z; } }
     if(HI && !e.air){ if((BIGS[e.type]||e.type==='half'||e.type==='fuel') && Math.random()<dt*2.2) puff(new THREE.Vector3(e.pos.x-e.dx*.3,.45,e.pos.z-e.dz*.3),.55,0x3a3a36);          // Auspuff
       if(e.hp<e.maxHp*.4 && Math.random()<dt*4) puff(new THREE.Vector3(e.pos.x,e.height*.8,e.pos.z),.8,0x242422); }                                                           // angeschlagen: es qualmt
     if(e.group.userData.rotors) for(const rb of e.group.userData.rotors) rb.rotation.y+=dt*(e.def.jam?4:38);
@@ -182,12 +183,13 @@ function update(dt){
     if(f.kind==='boom'){ f.m.scale.setScalar(f.r*(.3+.7*(1-k*k))); f.m.material.opacity=k*.6; }
     if(f.kind==='flash'){ f.m.scale.setScalar(f.k*(1.6+(1-k)*2)); f.m.material.opacity=k; }
     if(f.kind==='flame'){ f.v.multiplyScalar(1-Math.min(.9,dt*3)); f.m.position.addScaledVector(f.v,dt); f.m.scale.setScalar(f.k*(.7+(1-k)*2.6)); f.m.material.color.setRGB(1,.1+.75*k,.28*k*k); f.m.material.opacity=k*.85; }
-    if(f.kind==='wreck'){ f.m.material.opacity=Math.min(1,k*2.2); if(Math.random()<dt*3) puff(new THREE.Vector3(f.m.position.x,.4,f.m.position.z),.8,0x242422); }
+    if(f.kind==='wreck'){ f.mat.opacity=Math.min(1,k*2.2); if(Math.random()<dt*3) puff(new THREE.Vector3(f.m.position.x,.4,f.m.position.z),.8,0x242422); }
     if(f.kind==='aim'){ f.m.material.opacity=(1-k)*.5; f.m.scale.setScalar(f.k*(1.7-.7*(1-k))); }
     if(f.kind==='smoke'){ f.m.position.y+=dt*.7; f.m.scale.setScalar(f.k*(1.4-k*.8)); f.m.material.opacity=k*.5; }
     if(f.kind==='txt'){ f.m.position.y+=dt*.9; f.m.material.opacity=Math.min(1,k*2.5); }
     if(f.kind==='fly'){ const u=1-k; f.m.position.lerpVectors(f.a,f.b,u*u); f.m.position.y+=Math.sin(u*Math.PI)*1.2; f.m.rotation.x+=dt*14; }
     if(f.life<=0){ scene.remove(f.m); if(f.end) f.end();
+      if(f.kind==='wreck'){ disposeGroup(f.m); f.mat.dispose(); fx.splice(i,1); continue; }
       if(f.kind==='txt'||f.kind==='flash'||f.kind==='smoke'||f.kind==='boom'||f.kind==='flame') f.m.material.dispose(); else if(f.kind!=='p'&&f.kind!=='fly'){ f.m.geometry.dispose(); f.m.material.dispose(); }
       fx.splice(i,1); }
   }

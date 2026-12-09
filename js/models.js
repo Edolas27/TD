@@ -401,7 +401,13 @@ const BUILD = {
     const C = M(E.color,{tex:'camo'}), A = M(E.accent,{tex:'metal'}), D = M(0x1c1f1a,{roughness:.9}), St = M(THEME.steel,{metalness:.5,roughness:.35,tex:'metal'}), Gl = M(0x9fd0e8,{roughness:.2,metalness:.4});
     const add = m => { g.add(m); return m; }, LiA2 = () => M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), A2 = () => M(shade(E.color,.72),{tex:'metal'});
     const wheels = (w,l,r) => { for(const sx of [-1,1]) for(const sz of [-1,1]){ const wm=add(mesh(cyl(r,r,r*.7,10),D,sx*w,r,sz*l)); wm.rotation.z=H; } };
-    const tracks = (w,l,hh) => { for(const sx of [-1,1]){ add(mesh(box(s*.42,hh,l),D,sx*w,hh/2,0)); add(mesh(box(s*.44,hh*.3,l*.9),A,sx*w,hh*.95,0)); } };
+    const treadList = [], treads = (x,y,l,wd) => { const n=7; for(let i=0;i<n;i++){ const c=add(mesh(box(wd,s*.05,l/n*.5),St,x,y,-l/2+(i+.5)*l/n)); c.castShadow=false; treadList.push({m:c,l}); } };     // Kettenglieder, laufen beim Fahren
+    const tracks = (w,l,hh) => { for(const sx of [-1,1]){ add(mesh(box(s*.42,hh,l),D,sx*w,hh/2,0)); add(mesh(box(s*.36,hh*.3,l*.9),A,sx*w*.98,hh*.82,0)); treads(sx*w,hh+s*.012,l,s*.43); } };
+    const NUM = n => { const key='num'+n; if(!TEX[key]){ const cv=document.createElement('canvas'); cv.width=96; cv.height=48; const x=cv.getContext('2d'); x.font='900 40px "Saira Stencil One", Impact, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='rgba(240,236,220,.92)'; x.fillText(n,48,26); TEX[key]=new THREE.CanvasTexture(cv); }
+      return matCache[key] || (matCache[key]=new THREE.MeshBasicMaterial({map:TEX[key],transparent:true,depthWrite:false,side:THREE.DoubleSide})); };
+    const number = (x,y,z,w) => { if(!HI) return; const nm=String(100+((type.length*37+type.charCodeAt(0)*13)%900)), mt=NUM(nm); for(const sx of [-1,1]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.5),mt); p.position.set(sx*x,y,z); p.rotation.y=sx*H; p.userData.own=false; g.add(p); } };      // taktische Nummer auf beiden Seiten
+    const stow = (x,y,z,k) => { if(!HI) return; const J=M(0x3d4a30,{roughness:.8}), R=M(THEME.sand,{roughness:1,tex:'fabric'}), W=M(THEME.crate,{roughness:.9,tex:'wood'}); k=k||1;
+      add(mesh(box(s*.16*k,s*.24*k,s*.1*k),J,x,y+s*.12*k,z)); add(mesh(box(s*.16*k,s*.24*k,s*.1*k),J,x+s*.19*k,y+s*.12*k,z)); const rl=add(mesh(cyl(s*.09*k,s*.09*k,s*.5*k,7),R,x+s*.08*k,y+s*.09*k,z-s*.16*k)); rl.rotation.z=H; add(mesh(box(s*.26*k,s*.16*k,s*.2*k),W,x-s*.28*k,y+s*.08*k,z-s*.05*k)); };   // Kanister, Rolle, Kiste
     let h = s*1.6, body = null;
     if(type==='runner'){ body=add(mesh(box(s*1.3,s*.55,s*2.1),C,0,s*.65,0)); add(mesh(box(s*1.15,s*.5,s*.9),A,0,s*1.15,-s*.2)); add(mesh(box(s*1,s*.3,s*.05),Gl,0,s*1.15,s*.27)); add(mesh(box(s*.9,s*.12,s*.3),D,0,s*.5,s*1.1)); wheels(s*.7,s*.7,s*.36); }
     if(type==='mini'){ body=add(mesh(box(s*1.2,s*.6,s*1.8),C,0,s*.7,0)); add(mesh(ball(s*.42),A,0,s*1.25,0)); wheels(s*.65,s*.6,s*.34); }
@@ -451,7 +457,7 @@ const BUILD = {
     if(type==='fog'){ body=add(mesh(box(s*1.3,s*.75,s*2.2),C,0,s*.85,0)); add(mesh(box(s*1.2,s*.5,s*.7),A,0,s*1.4,s*.6)); add(mesh(box(s*1.05,s*.3,s*.05),Gl,0,s*1.42,s*.96));
       for(let i=0;i<6;i++){ const tb=add(mesh(cyl(s*.13,s*.13,s*.55,8),D,(i%3-1)*s*.34,s*1.45+(i>2?s*.24:0),-s*.55)); tb.rotation.x=-.9; } wheels(s*.7,s*.72,s*.38); lamps(s*.42,s*.85,s*1.12); h=s*2; }
     if(type==='half'){ body=add(mesh(box(s*1.3,s*.55,s*2.5),C,0,s*.8,0)); add(mesh(box(s*1.2,s*.55,s*.75),A,0,s*1.32,s*.6)); add(mesh(box(s*1.05,s*.3,s*.05),Gl,0,s*1.36,s*.99));
-      for(const sx of [-1,1]){ const w=add(mesh(cyl(s*.38,s*.38,s*.26,10),D,sx*s*.72,s*.38,s*.95)); w.rotation.z=H; add(mesh(box(s*.36,s*.5,s*1.4),D,sx*s*.72,s*.27,-s*.55)); add(mesh(box(s*.06,s*.5,s*1.5),A,sx*s*.66,s*1.3,-s*.5)); }
+      for(const sx of [-1,1]){ const w=add(mesh(cyl(s*.38,s*.38,s*.26,10),D,sx*s*.72,s*.38,s*.95)); w.rotation.z=H; add(mesh(box(s*.36,s*.5,s*1.4),D,sx*s*.72,s*.27,-s*.55)); treads(sx*s*.72,s*.53,s*1.4,s*.37); add(mesh(box(s*.06,s*.5,s*1.5),A,sx*s*.66,s*1.3,-s*.5)); }
       { const sh=add(mesh(box(s*.9,s*.55,s*.06),St,0,s*1.5,-s*.25)); sh.rotation.x=-.15; } add(mesh(cyl(s*.06,s*.06,s*.8,6),D,0,s*1.5,s*.12,H)); lamps(s*.42,s*.85,s*1.27); h=s*1.9; }
     if(type==='fuel'){ body=add(mesh(box(s*1.3,s*.3,s*2.9),D,0,s*.6,0)); add(mesh(box(s*1.25,s*.85,s*.8),C,0,s*1.15,s*1.05)); add(mesh(box(s*1.08,s*.34,s*.05),Gl,0,s*1.3,s*1.46));
       { const tk=add(mesh(cyl(s*.62,s*.62,s*1.9,12),M(E.accent,{metalness:.6,roughness:.35,tex:'metal'}),0,s*1.3,-s*.45)); tk.rotation.x=H; for(const z of [-1.2,.3]){ const rg=add(mesh(cyl(s*.64,s*.64,s*.1,12),M(0xd9a520,{roughness:.6}),0,s*1.3,z*s)); rg.rotation.x=H; } }
@@ -489,6 +495,22 @@ const BUILD = {
     { const ws=[]; for(const o of g.children.slice()){ const p=o.geometry&&o.geometry.parameters; if(!p || o.geometry.type!=='CylinderGeometry' || Math.abs(o.rotation.z-H)>.01 || Math.abs(o.position.y-p.radiusTop)>p.radiusTop*.2 || p.radiusTop<s*.25) continue;
         if(HI){ const hub=mesh(cyl(p.radiusTop*.45,p.radiusTop*.45,p.height*1.08,6),A); o.add(hub); const lug=mesh(box(p.radiusTop*.5,p.height*1.12,p.radiusTop*.16),St,p.radiusTop*.55,0,0); o.add(lug); } o.userData.r=p.radiusTop; ws.push(o); }
       g.userData.wheels=ws; }
+    if(HI){                                                                      // Gepäck und Nummern, je nach Fahrzeug
+      if(type==='runner'){ stow(-s*.1,s*.92,-s*.85,.9); number(s*.66,s*.7,s*.1,s*.5); }
+      if(type==='suv'){ number(s*.66,s*.78,s*.45,s*.5); }
+      if(type==='tank'){ stow(-s*.1,s*1.1,-s*.95); number(s*.76,s*.85,-s*.2,s*.7); }
+      if(type==='breaker'){ stow(-s*.1,s*1.3,-s*.95); number(s*.76,s*.95,-s*.3,s*.7); }
+      if(type==='splitter'){ number(s*.66,s*.62,-s*.2,s*.6); }
+      if(type==='shell'){ stow(-s*.1,s*1.47,-s*.9); number(s*.92,s*.9,0,s*.7); }
+      if(type==='truck'){ stow(-s*.1,s*.8,-s*1.42,.9); number(s*.66,s*1.15,s*1.05,s*.55); }
+      if(type==='half'){ stow(-s*.1,s*1.08,-s*.75); number(s*.7,s*1.25,-s*.5,s*.6); }
+      if(type==='fog'){ number(s*.66,s*.9,-s*.2,s*.6); }
+      if(type==='jam'){ number(s*.7,s*1.2,s*.55,s*.55); }
+      if(type==='arv'){ stow(-s*.35,s*1.18,-s*1.0); number(s*.76,s*.9,-s*.2,s*.7); }
+      if(type==='heavy'){ stow(-s*.1,s*1.16,-s*1.25,1.1); number(s*.89,s*.95,s*.3,s*.8); }
+      if(type==='boss'){ stow(-s*.1,s*1.1,-s*1.1,1.1); number(s*.87,s*.9,s*.3,s*.8); }
+    }
+    g.userData.treads = treadList;
     g.userData.body = body;
     return {group:g, height:h, barW: type==='boss'?1:(type==='breaker'||type==='heavy')?.8:.55};
   },
