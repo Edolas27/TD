@@ -52,7 +52,11 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <button class="btn" id="bMenu" title="Pause und Menü (P)">❚❚</button>
   <button class="btn" id="bFull" title="Vollbild (F)">⛶</button>
   <button class="btn" id="bHome" title="Zurück ins Startmenü">⌂</button>
+  <button class="btn" id="bMore" title="Mehr" aria-label="Mehr">☰</button>
 </div>
+<div id="more" hidden></div>
+<button class="a" id="bCenter" hidden>⌖ Ganze Karte</button>
+<div id="rot"><div class="ico">📱</div><div>Bitte das Handy quer halten</div><small id="rotS"></small></div>
 
 <style>
 #bottom{position:fixed;z-index:3;left:0;right:0;bottom:0;background:var(--ui);border-top:1px solid var(--line);
@@ -234,9 +238,80 @@ select.inp{appearance:auto}
 .tabsw{display:flex;flex-direction:column;gap:5px;flex:none;justify-content:center} .tabb{height:30px;padding:0 9px;font-size:11.5px;font-weight:800}
 .tb{font-size:11.5px;white-space:nowrap} .tb{width:auto;min-width:70px;padding:0 5px}
 @media (max-height:460px){.tabb{height:23px}}
-@media (max-width:480px){#bAuto{display:none}#top{gap:5px}.btn{min-width:34px;padding:0 8px}}
-@media (max-width:700px){#panel,#panel.left{left:8px;right:8px;width:auto;top:auto;bottom:var(--pb,150px);max-height:36vh} #panel.up{bottom:auto;top:var(--pt,60px)}
- .ph img,.ph .ic{width:60px;height:60px} .ub{min-height:54px;grid-template-columns:44px 1fr auto} .ub img,.ub .ic{width:44px;height:44px}}
+/* ---------- Zoom-Knopf, Mehr-Menü, Dreh-Hinweis ---------- */
+#bMore{display:none}
+#more{position:fixed;z-index:6;right:calc(env(safe-area-inset-right) + 8px);top:var(--pt,56px);display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;min-width:220px;max-height:calc(100vh - var(--pt,56px) - 8px);overflow:auto;
+ background:linear-gradient(#272e20,#1a1f15);border:2px solid #3d4732;box-shadow:0 6px 0 #0b0e08,0 14px 30px #0009;animation:pop .18s ease-out}
+#more[hidden]{display:none} #more .a{height:42px;text-align:left;font-size:14px;flex:none}
+#bCenter{position:fixed;z-index:3;left:calc(env(safe-area-inset-left) + 10px);top:calc(var(--pt,56px) + 2px);height:36px}
+#bCenter[hidden]{display:none}
+#rot{position:fixed;inset:0;z-index:20;background:#141810;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-size:19px;font-weight:600}
+#rot small{color:var(--mut);font-weight:400;font-size:14px}
+#rot .ico{font-size:64px;animation:rot 2.4s ease-in-out infinite} @keyframes rot{0%,25%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
+body.turn #rot{display:flex}
+.grab{display:none} .ptabs{display:none}
+.pgrid{display:grid;gap:8px;margin-top:10px} .pgrid .go{margin:0} .pgrid p{margin:0!important;align-self:center}
+/* ---------- Handy-Layout (body.phone): kleine Höhe oder schmale Breite ---------- */
+body.phone #bAuto,body.phone #bFull,body.phone #bHome{display:none} body.phone #bMore{display:block}
+body.phone #top{gap:5px;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:4px}
+body.phone .btn{min-width:46px;height:38px;padding:0 9px}
+body.phone .chip{padding:5px 8px} body.phone .chip i{display:none}
+body.phone #info{height:32px;font-size:11.5px;line-height:1.2;padding:0 8px}
+body.phone #info .a{height:26px;font-size:12px;padding:0 9px;border-bottom-width:3px;flex:none}
+body.phone #row{padding:5px 8px;gap:6px}
+body.phone .tb{min-width:66px;height:56px;width:auto} body.phone .tb img{width:26px;height:26px} body.phone .tb .x{line-height:26px;font-size:20px}
+body.phone .tabb{height:25px}
+body.phone #abil{width:78px} body.phone #wave{min-width:92px}
+body.phone #bigprev{display:none}
+/* Bauleiste rechts als Schiene (nur Querformat, im Mehr-Menü umschaltbar) */
+body.rail #bottom{left:auto;top:var(--th,46px);width:calc(176px + env(safe-area-inset-right));border-top:0;border-left:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;display:flex;flex-direction:column;box-shadow:-3px 0 0 #0007}
+body.rail #row{flex:1;flex-direction:column;min-height:0;padding:6px}
+body.rail #towers{flex:1 1 0;flex-wrap:wrap;align-content:flex-start;overflow-x:hidden;overflow-y:auto;min-height:0}
+body.rail .tabsw{flex-direction:row;width:100%} body.rail .tabb{flex:1;padding:0 2px}
+body.rail .tb{width:calc(50% - 3px);min-width:0;height:46px;font-size:10.5px;padding:0 1px;letter-spacing:-.2px} body.rail .tb img{width:20px;height:20px} body.rail .tb .x{line-height:20px;font-size:17px}
+body.rail #abil,body.rail #wave{width:100%;height:40px;min-width:0;flex:none}
+body.rail #abil small,body.rail #wave small{display:inline;margin-left:5px}
+body.rail #info{position:fixed;left:0;bottom:0;right:calc(176px + env(safe-area-inset-right));background:#161b12e8;border-top:1px solid var(--line);border-bottom:0;height:calc(30px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 10px)}
+/* Spielerliste: am Handy nur Farbpunkt und Gold, Antippen klappt auf */
+body.phone #plist{top:calc(env(safe-area-inset-top) + 9px);z-index:4;flex-wrap:nowrap}
+body.phone #plist.open{top:var(--pt,56px);flex-wrap:wrap}
+body.phone #plist:not(.open) .nm,body.phone #plist:not(.open) [data-ping]{display:none}
+body.phone #plist.open .plb{height:36px}
+/* Turmfenster als Blatt von unten, ein Pfad pro Reiter */
+body.phone #panel,body.phone #panel.left,body.phone #panel.up{left:0;right:var(--rw,0px);top:auto;bottom:0;width:auto;max-height:64vh;z-index:5;border-radius:16px 16px 0 0;border-width:2px 0 0;
+ padding:0 calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 10px);
+ display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:12px;align-content:start;box-shadow:0 -4px 0 #0b0e08,0 -10px 24px #0008}
+body.phone #panel[hidden]{display:none}
+body.phone #panel.in{animation:sheet .2s ease-out} @keyframes sheet{from{transform:translateY(60%);opacity:.4}}
+body.phone .grab{display:block;grid-column:1/-1;height:14px;position:relative}
+body.phone .grab::after{content:"";position:absolute;left:50%;top:5px;width:46px;height:4px;margin-left:-23px;border-radius:2px;background:#ffffff45}
+body.phone .pL:last-child{grid-column:1/-1}
+body.phone .ph img,body.phone .ph .ic{width:56px;height:56px}
+body.phone .ph b{font-size:15px} body.phone .ph small{font-size:11.5px}
+body.phone .ph .a{height:36px;min-width:40px} body.phone .pa{margin:6px 0 0} body.phone .pa .a{height:34px}
+body.phone .ptabs{display:flex;gap:4px;margin-bottom:6px}
+.pt{flex:1 1 0;height:36px;padding:0 3px;font-size:11px;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--pc)}
+.pt small{display:block;font-size:10px;color:var(--mut);font-weight:600}
+.pt.on{border-color:var(--pc);background:linear-gradient(#ffffff3a,#ffffff18)}
+body.phone .prow{border-top:0;padding:0;grid-template-columns:1fr}
+body.phone .prow .pl{display:flex;align-items:center;gap:10px} body.phone .prow .pips{margin:0} body.phone .pip{width:20px;height:20px;border-radius:6px}
+body.phone .ub{min-height:56px;grid-template-columns:46px 1fr auto} body.phone .ub img,body.phone .ub .ic{width:46px;height:46px}
+body.phone .pinfo{margin:6px 0 0}
+@media (max-width:600px){body.phone #panel{grid-template-columns:1fr}}
+/* Menüs bildschirmfüllend */
+body.phone #ov{padding:0}
+body.phone .card,body.phone .card.wide{width:100%;height:100%;max-height:none;border-radius:0;border-width:0;box-shadow:none;
+ padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 16px)}
+body.phone .card h1{font-size:28px} body.phone .mtitle h1{font-size:36px} body.phone .mtitle p{font-size:14px}
+body.phone .opt{padding:11px 12px} body.phone .opt b{font-size:15.5px} body.phone .opt small{font-size:13px}
+body.phone .grid.heroes{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+body.phone .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px -4px;padding:0 4px 4px} body.phone .tabs::-webkit-scrollbar{display:none}
+body.phone .tabs .a{height:40px;flex:none;font-size:14px}
+body.phone .tabs.main{position:sticky;top:0;z-index:2;background:#232a1c;box-shadow:0 -40px 0 #232a1c,0 6px 8px #0006;margin:0 -16px 6px;padding:6px 16px}
+body.phone .tabs.main .a{flex:1} body.phone .card>h1{position:relative;z-index:3}
+body.phone .lt{font-size:12.5px} body.phone .lhead{font-size:13.5px}
+body.phone .card li{margin:6px 0}
+@media (min-width:600px){body.phone .pgrid{grid-template-columns:1fr 1fr}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -519,7 +594,7 @@ function upgradeText(type,lv,p,tier){
    Jeder Pfad baut eigene Teile an, jede Stufe fügt weitere hinzu. Bei einer
    Fusion sind mehrere Pfade > 0 – das Modell trägt dann die Teile aller Pfade.
    ===================================================================== */
-let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
+let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
 const seg = n => HI ? n : Math.max(6,Math.round(n/2));
 const shade = (c,f) => new THREE.Color(c).multiplyScalar(f).getHex();
 const matCache = {};
@@ -1130,7 +1205,13 @@ let prefs = {mode:'maze', map:'feld', hero:'cmd', auto:false, diff:'mid'}, bests
 try{ Object.assign(prefs,JSON.parse(localStorage.getItem('td_prefs')||'{}')); bests = JSON.parse(localStorage.getItem('td_bests')||'{}');
   wins = JSON.parse(localStorage.getItem('td_wins')||'{}'); seen = JSON.parse(localStorage.getItem('td_seen')||'{}'); }catch(e){}
 if(!DIFFS[prefs.diff]) prefs.diff='mid';
-HI = prefs.detail!=='low';
+const coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+autoDetail = prefs.detail===undefined;      // noch nie gewählt: schwächere Handys starten mit weniger Details
+HI = autoDetail ? !(coarse && ((navigator.hardwareConcurrency||8)<=4 || (navigator.deviceMemory||8)<=3)) : prefs.detail!=='low';
+const buzz = p => { try{ if(state.touch && !state.acting && navigator.vibrate) navigator.vibrate(p); }catch(e){} };
+let wakeL=null;
+async function wake(on){ try{ if(on){ if(!wakeL && navigator.wakeLock && !document.hidden){ wakeL=await navigator.wakeLock.request('screen'); wakeL.addEventListener('release',()=>{ wakeL=null; }); } } else if(wakeL){ const w=wakeL; wakeL=null; w.release(); } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && state.started && !state.over) wake(true); });
 const save = () => { try{ localStorage.setItem('td_prefs',JSON.stringify(prefs)); localStorage.setItem('td_bests',JSON.stringify(bests)); localStorage.setItem('td_wins',JSON.stringify(wins));
   localStorage.setItem('td_seen',JSON.stringify(seen)); localStorage.setItem('td_mute',muted?'1':'0'); }catch(e){} };
 
@@ -1245,18 +1326,18 @@ function place(c,r){
   if(NET.client){                                   // Mitspieler: Wunsch an den Ersteller schicken, der Turm kommt mit dem nächsten Stand
     if(state.build!=='hero' && state.gold<price(TOWERS[state.build].cost)) return 'Nicht genug Gold';
     if(state.build==='hero' && hero.placed && waveRunning()) return 'Versetzen geht nur zwischen den Wellen';
-    netSend({t:'cmd',a:'place',k:state.build,c,r}); sfx('build'); if(state.build==='hero') setBuild(null); return null; }
+    netSend({t:'cmd',a:'place',k:state.build,c,r}); sfx('build'); buzz(12); if(state.build==='hero') setBuild(null); return null; }
   if(state.build==='hero'){
     const ht=hero.t, p=cellPos(c,r);
     if(hero.placed) grid[idx(ht.c,ht.r)]=null;
     Object.assign(ht,{c,r,x:p.x,z:p.z}); grid[idx(c,r)]=ht; hero.placed=true; buildTowerMesh(ht);
-    sfx('build'); column(p,THEME.heroes[hero.id]); if(!state.acting) setBuild(null); recomputePaths(); updateUI(); return null;
+    sfx('build'); buzz(12); column(p,THEME.heroes[hero.id]); if(!state.acting) setBuild(null); recomputePaths(); updateUI(); return null;
   }
   const def=TOWERS[state.build], cost=price(def.cost);
   if(state.gold<cost) return 'Nicht genug Gold';
   state.gold-=cost;
   { const p=cellPos(c,r); for(let i=mines.length-1;i>=0;i--) if(Math.abs(mines[i].x-p.x)<.1&&Math.abs(mines[i].z-p.z)<.1) dropMine(i); }
-  const t=newTower(state.build,c,r,{lv:[0,0,0,0],spent:cost,c,r}); undo.push(t); sfx('build');
+  const t=newTower(state.build,c,r,{lv:[0,0,0,0],spent:cost,c,r}); undo.push(t); sfx('build'); buzz(12);
   recomputePaths(); updateGhost(); updateUI(); return null;
 }
 function tryPlace(c,r){ const why=place(c,r); if(why) toast(why); }
@@ -1271,13 +1352,13 @@ function canUp(t,m,p){
 }
 function upgrade(t,path){
   if(!t.members || TOWERS[t.type].wall) return;
-  if(NET.client){ const m0=t.members.length>1?t.members.find(x=>x.lv[path]>0):t.members[0]; if(m0&&canUp(t,m0,path)){ if(state.gold<tierCost(t.type,m0.lv[path]+1)) toast('Nicht genug Gold'); else netSend({t:'cmd',a:'up',id:t.id,p:path}); } return; }
+  if(NET.client){ const m0=t.members.length>1?t.members.find(x=>x.lv[path]>0):t.members[0]; if(m0&&canUp(t,m0,path)){ if(state.gold<tierCost(t.type,m0.lv[path]+1)) toast('Nicht genug Gold'); else { netSend({t:'cmd',a:'up',id:t.id,p:path}); buzz(20); } } return; }
   const m = t.members.length>1 ? t.members.find(x=>x.lv[path]>0) : t.members[0];
   if(!m || !canUp(t,m,path)) return;
   const cost=tierCost(t.type,m.lv[path]+1); if(state.gold<cost){ toast('Nicht genug Gold'); return; }
   state.gold-=cost; m.spent+=cost; m.lv[path]++; buildTowerMesh(t); recalcAll();
   const col=THEME.pathColors[path], p=new THREE.Vector3(t.x,0,t.z), tier=m.lv[path];
-  emit({k:'col',x:t.x,z:t.z,c:col}); column(p,col,tier>=4?1.5:1); pulse(p,col,1+tier*.25); burst(new THREE.Vector3(t.x,t.topY,t.z),col,10+tier*4); sfx('up');
+  emit({k:'col',x:t.x,z:t.z,c:col}); column(p,col,tier>=4?1.5:1); pulse(p,col,1+tier*.25); burst(new THREE.Vector3(t.x,t.topY,t.z),col,10+tier*4); sfx('up'); buzz(tier>=4?[20,40,30]:20);
   showSel(); updateUI();
 }
 const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*.7):spentOf(t);
@@ -1773,23 +1854,55 @@ function crushWall(t){
    KAMERA – passt das Feld immer zwischen die Leisten ein (Hoch- und Querformat)
    ===================================================================== */
 const $=id=>document.getElementById(id), topEl=$('top'), botEl=$('bottom'), flashEl=$('flash'), infoEl=$('info'), selEl=$('panel');
-const camTarget=new THREE.Vector3(), corners=[];
+const camTarget=new THREE.Vector3(), corners=[], camDir=new THREE.Vector3(0,.88,.47), bnd={hx:9,hz:6};
+const ZMAX=3.2, view={zoom:1,x:0,z:0,to:null,lift:0,liftT:0,ox:0,oy:0}, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function setBounds(left,top,bottom){            // sichtbarer Bereich: Brett plus Rampen der Eingänge
   const x0=-(COLS/2+(left?1.75:.35)), x1=COLS/2+.35, z0=-(ROWS/2+(top?1.75:.35)), z1=ROWS/2+(bottom?1.75:.35);
+  bnd.hx=(x1-x0)/2; bnd.hz=(z1-z0)/2;
   camTarget.set((x0+x1)/2,0,(z0+z1)/2); corners.length=0;
   for(const y of [0,1.3]) for(const x of [x0,x1]) for(const z of [z0,z1]) corners.push(new THREE.Vector3(x,y,z));
 }
+/* Zoom und Verschieben: die Kamera rückt entlang ihrer Blickrichtung näher, das Ziel wandert übers Brett */
+const vT=new THREE.Vector3();
+function applyView(){
+  const k=1-1/view.zoom; view.x=clamp(view.x,-bnd.hx*k,bnd.hx*k); view.z=clamp(view.z,-bnd.hz*k,bnd.hz*k);
+  vT.set(camTarget.x+view.x,0,camTarget.z+view.z);
+  camera.position.copy(camDir).multiplyScalar(state.fitDist/view.zoom).add(vT); camera.lookAt(vT); camera.updateMatrixWorld();
+  const bc=$('bCenter'), hid=view.zoom<1.03||state.menu||!state.started; if(bc.hidden!==hid) bc.hidden=hid;
+}
+function setOffset(){ camera.setViewOffset(innerWidth,innerHeight,view.ox,view.oy+view.lift,innerWidth,innerHeight); camera.updateProjectionMatrix(); }
+function viewTo(zoom,x,z){ view.to={zoom,x,z}; }
+function resetView(){ view.zoom=1; view.x=view.z=0; view.to=null; view.lift=view.liftT=0; }
+function anchorTo(A,x,y){ if(!A) return; const P=pointAt(x,y); if(!P) return; view.x+=A.x-P.x; view.z+=A.z-P.z; applyView(); liftSel(); }
+function liftSel(){               // am Handy: gewählten Turm über das Blatt heben
+  let L=0; const t=state.sel;
+  if(PHONE && t && !selEl.hidden){ const v=new THREE.Vector3(t.x,.5,t.z).project(camera), y=(1-v.y)/2*innerHeight+view.lift;
+    const lim=innerHeight-selEl.offsetHeight-34, topLim=topEl.getBoundingClientRect().bottom+44; L=Math.max(0,Math.min(y-lim,y-topLim)); }
+  view.liftT=L;
+}
+let turnPaused=false;
+function layout(){                // Handy-Layout, Schiene und Dreh-Hinweis an die Fenstergrösse anpassen
+  const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=ph&&!!prefs.rail&&W>Hh*1.3, cl=document.body.classList;
+  const turn=coarse && W<Hh && Math.min(W,Hh)<560 && state.started && !state.menu && !state.over;
+  if(ph!==PHONE || rail!==cl.contains('rail')){ PHONE=ph; cl.toggle('phone',ph); cl.toggle('rail',rail); lastSel=''; lastInfo=''; $('more').hidden=true; if(MAP&&state.started) updateUI(); }
+  if(turn!==cl.contains('turn')){ cl.toggle('turn',turn);
+    if(turn){ $('rotS').textContent=NET.on?'Das Match läuft weiter.':'Das Spiel ist pausiert.'; if(!NET.on&&!state.paused){ state.paused=true; turnPaused=true; } }
+    else if(turnPaused){ turnPaused=false; if(ov.classList.contains('hide')) state.paused=false; } }
+}
 function fitCamera(){
+  layout();
   const W=innerWidth, Hh=innerHeight; renderer.setSize(W,Hh); camera.aspect=W/Hh;
-  const top=topEl.getBoundingClientRect().bottom+8, bot=botEl.getBoundingClientRect().top-8, cy=(top+bot)/2;
-  document.documentElement.style.setProperty('--pt',(top+2)+'px'); document.documentElement.style.setProperty('--pb',(Hh-bot+2)+'px');
-  camera.setViewOffset(W,Hh,0,Hh/2-cy,W,Hh); camera.updateProjectionMatrix();
+  const rail=document.body.classList.contains('rail'), br=botEl.getBoundingClientRect(), tb=topEl.getBoundingClientRect().bottom;
+  const top=tb+8, bot=(rail?infoEl.getBoundingClientRect().top:br.top)-8, cy=(top+bot)/2, x0=6, x1=(rail?br.left:W)-6, cx=(x0+x1)/2, rs=document.documentElement.style;
+  rs.setProperty('--pt',(top+2)+'px'); rs.setProperty('--pb',(Hh-bot+2)+'px'); rs.setProperty('--th',tb+'px'); rs.setProperty('--rw',(rail?W-br.left:0)+'px');
+  view.ox=W/2-cx; view.oy=Hh/2-cy; view.lift=0; setOffset();
   const portrait=W<Hh*.9, a=THREE.MathUtils.degToRad(62);
   const dir=portrait?new THREE.Vector3(Math.cos(a),Math.sin(a),0):new THREE.Vector3(0,Math.sin(a),Math.cos(a));
   const v=new THREE.Vector3();
   const fits=d=>{ camera.position.copy(dir).multiplyScalar(d).add(camTarget); camera.lookAt(camTarget); camera.updateMatrixWorld();
-    for(const c of corners){ v.copy(c).project(camera); const x=(v.x+1)/2*W, y=(1-v.y)/2*Hh; if(x<6||x>W-6||y<top||y>bot) return false; } return true; };
+    for(const c of corners){ v.copy(c).project(camera); const x=(v.x+1)/2*W, y=(1-v.y)/2*Hh; if(x<x0||x>x1||y<top||y>bot) return false; } return true; };
   let lo=3,hi=150; for(let i=0;i<32;i++){ const m=(lo+hi)/2; if(fits(m)) hi=m; else lo=m; } fits(hi); state.fitDist=hi; scene.fog.near=hi*1.25; scene.fog.far=hi*3.4;
+  camDir.copy(dir); applyView(); liftSel(); view.lift=view.liftT; setOffset();
 }
 addEventListener('resize',fitCamera); const fitRO=new ResizeObserver(fitCamera); fitRO.observe(botEl);
 
@@ -1829,13 +1942,15 @@ function updateGhost(){
   ringGhost.position.set(p.x,.03,p.z); ringGhost.scale.setScalar(rng||1);
   ringGhost.userData.edge.material.color.setHex(col); ringGhost.userData.fill.material.color.setHex(col);
 }
+const rangeOf = t => !t ? 0 : t.type==='hero' ? (t.h.id==='eng'?3.2:['cmd','ice','smith','scout'].includes(t.h.id)?HERO_AURA:HERO_RANGE) : t.stats ? t.stats.range : 0;
+function showRing(t){ const rng=rangeOf(t); ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); } }
 function showSel(){
   const t=state.sel; selFrame.visible=selArrow.visible=!!t;
   if(t){ selFrame.position.set(t.x,.02,t.z); selArrow.position.set(t.x,t.topY+.45,t.z); }
-  const rng = !t ? 0 : t.type==='hero' ? (t.h.id==='eng'?3.2:['cmd','ice','smith','scout'].includes(t.h.id)?HERO_AURA:HERO_RANGE) : t.stats ? t.stats.range : 0;
-  ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); }
+  showRing(t);
   if(t){ const v=new THREE.Vector3(t.x,0,t.z).project(camera);          // Fenster weicht dem gewählten Turm aus, wie in Bloons
     selEl.classList.toggle('left',(v.x+1)/2>.55); selEl.classList.toggle('up',(1-v.y)/2>.45); }
+  else view.liftT=0;
   const list = state.fuse ? towers.filter(o=>canFuse(state.fuse,o)) : [];
   fusePool.show(list,(o,x)=>{ o.position.set(x.x,x.topY+.5,x.z); o.userData.t=x; });
 }
@@ -1843,12 +1958,23 @@ function select(t){ if(state.build) setBuild(null); state.fuse=null; state.sel=t
 function deselect(){ state.sel=null; state.fuse=null; showSel(); updateUI(); }
 
 let down=null, drag=null;
+const ptrs=new Map(); let pinch=null, gest=false, pan=null, lastTap=null, peekT=0, peek=false;
+const mid2 = () => { const [a,b]=[...ptrs.values()]; return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}; };
+const endPeek = () => { clearTimeout(peekT); peekT=0; if(peek){ peek=false; showSel(); } };
+canvas.addEventListener('wheel',e=>{ if(!state.started||state.menu||state.over) return; e.preventDefault(); view.to=null;
+  const A=pointAt(e.clientX,e.clientY); view.zoom=clamp(view.zoom*Math.exp(-(e.deltaMode?e.deltaY*30:e.deltaY)*.0016),1,ZMAX); applyView(); anchorTo(A,e.clientX,e.clientY); },{passive:false});
 canvas.addEventListener('pointerdown',e=>{
-  state.touch=e.pointerType!=='mouse'; down={x:e.clientX,y:e.clientY}; drag=null;
+  state.touch=e.pointerType!=='mouse'; down={x:e.clientX,y:e.clientY}; drag=null; ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(!state.started||state.over||state.menu) return;
   try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
-  const c=cellAt(e.clientX,e.clientY), b=state.build; if(!c) return;
+  if(state.touch && ptrs.size>=2){               // zwei Finger: zoomen und verschieben, der Bau-Finger ist damit abgebrochen
+    endPeek(); drag=null; down=null; gest=true; view.to=null; if(ptrs.size===2){ const m=mid2(); pinch={d:m.d,z:view.zoom,A:pointAt(m.x,m.y)}; } return; }
+  const c=cellAt(e.clientX,e.clientY), b=state.build;
   const raze = b==='raze' || (e.button===2 && (b==='wall'||!b) && MAP.mode==='maze');
+  if(e.button===1 || (e.button===2 && !raze)){ if(e.button===1) e.preventDefault(); pan={A:pointAt(e.clientX,e.clientY)}; view.to=null; if(e.button===1) down=null; return; }
+  if(!c) return;
+  if(state.touch && !b && !state.aim && !state.fuse && !state.pingMode){ const o=occAt(c);       // lange drücken: Reichweite und Kurzinfo, ohne das Fenster zu öffnen
+    if(o){ clearTimeout(peekT); peekT=setTimeout(()=>{ peekT=0; if(!down||gest) return; peek=true; showRing(o); buzz(8); toast(peekText(o),2600); },430); } }
   if(e.button===2 && !raze) return;
   if(raze){ drag={mode:'raze',start:c,last:c,n:0,active:!state.touch||false,moved:false,right:e.button===2};
     if(drag.active && !drag.right && razeAt(c)) drag.n++; }
@@ -1856,6 +1982,14 @@ canvas.addEventListener('pointerdown',e=>{
     if(!state.touch){ drag.active=true; drag.why=place(c.c,c.r); if(!drag.why) drag.n++; } }
 });
 canvas.addEventListener('pointermove',e=>{
+  const pp=ptrs.get(e.pointerId); if(pp){ pp.x=e.clientX; pp.y=e.clientY; }
+  if(pinch){ if(ptrs.size>=2){ const m=mid2(); view.zoom=clamp(pinch.z*m.d/pinch.d,1,ZMAX); applyView(); anchorTo(pinch.A,m.x,m.y); } return; }
+  if(gest) return;
+  if(pan){ if(e.buttons) anchorTo(pan.A,e.clientX,e.clientY); else pan=null; return; }
+  if(peekT && down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>10){ clearTimeout(peekT); peekT=0; }
+  if(e.pointerType!=='mouse' && !drag && down && state.build && state.build!=='wall' && state.build!=='raze'){     // Bauvorschau ein Stück über dem Finger, damit der Daumen sie nicht verdeckt
+    if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>12){ const c2=cellAt(e.clientX,e.clientY-Math.min(64,innerHeight*.13)); if(c2 && !same(c2,state.hover)){ state.hover=c2; updateGhost(); updateUI(); } }
+    return; }
   const c=cellAt(e.clientX,e.clientY);
   if(drag){
     if(c && !same(c,drag.last)){
@@ -1871,8 +2005,12 @@ canvas.addEventListener('pointermove',e=>{
   if(state.fuse){ const o=occAt(c); if(o&&o.members&&canFuse(state.fuse,o)){ const lv=lvOf(state.fuse); lvOf(o).forEach((v,i)=>{ if(v) lv[i]=v; }); setBig(state.fuse.type,lv,FUSION[o.type][maskOf(state.fuse)|maskOf(o)]); } else setSel(true); }
 });
 canvas.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!drag){ state.hover=null; updateGhost(); } });
-canvas.addEventListener('pointercancel',()=>{ down=null; drag=null; });
+canvas.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) gest=false; pan=null; endPeek(); down=null; drag=null; });
+canvas.addEventListener('auxclick',e=>e.preventDefault());
 canvas.addEventListener('pointerup',e=>{
+  ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; pan=null;
+  if(gest){ if(!ptrs.size) gest=false; down=null; drag=null; return; }
+  if(peek){ endPeek(); down=null; drag=null; return; } endPeek();
   if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); down=null;
   const dg=drag; drag=null;
   if(dg && dg.active && (dg.moved || !dg.right)){
@@ -1894,8 +2032,17 @@ canvas.addEventListener('pointerup',e=>{
     else { state.hover=cell; updateGhost(); updateUI(); }
     return;
   }
-  const t=occAt(cell); if(t) select(t); else deselect();
+  const t=occAt(cell); if(t){ lastTap=null; select(t); return; }
+  const nowT=performance.now(), hadSel=!!state.sel; deselect();
+  if(lastTap && nowT-lastTap.t<360 && Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<36){ lastTap=null;      // Doppeltipp auf freies Feld: dorthin zoomen, nochmals: ganze Karte
+    const p=pointAt(e.clientX,e.clientY); if(view.zoom>1.35||!p) viewTo(1,0,0); else viewTo(2.2,p.x-camTarget.x,p.z-camTarget.z); }
+  else lastTap=hadSel?null:{t:nowT,x:e.clientX,y:e.clientY};
 });
+function peekText(o){
+  if(o.type==='hero') return `${o.h.def.name} · ${o.h.def.abil}`;
+  const s=o.stats, d=TOWERS[o.type]; if(d.wall||!s) return towerName(o);
+  return `${towerName(o)} · ${s.dmg?`Schaden ${f1(s.dmg)}${d.mine?'':` · ${f1(1/s.rate)}/s`} · `:''}Reichweite ${s.range>15?'ganze Karte':f1(s.range)}`;
+}
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
   if(!state.started||state.menu) return;
@@ -1933,7 +2080,30 @@ $('bAuto').addEventListener('click',()=>{ if(NET.client){ toast('Auto-Wellen ste
 function setSpeed(d){ if(NET.client){ toast('Tempo und Pause steuert der Ersteller des Raums'); return; } const i=SPEEDS.indexOf(state.speed); state.speed=SPEEDS[d===0?(i+1)%SPEEDS.length:Math.max(0,Math.min(SPEEDS.length-1,i+d))]; updateUI(); }
 $('bSpeed').addEventListener('click',()=>setSpeed(0));
 $('bMenu').addEventListener('click',()=>showPause());
-$('plist').addEventListener('click',e=>{ const b=e.target.closest('.plb'); if(!b) return; if(b.dataset.ping){ state.pingMode=!state.pingMode; toast(state.pingMode?'Tippe das Feld an, das du markieren willst':'Ping abgebrochen'); } else giveGold(+b.dataset.pl); });
+$('bCenter').addEventListener('click',()=>viewTo(1,0,0));
+/* Mehr-Menü am Handy: alles, was oben keinen Platz hat */
+function showMore(){
+  const el=$('more'); if(!el.hidden){ el.hidden=true; return; }
+  el.innerHTML=`<button class="a ${state.auto?'hot':''}" data-m="auto">Auto-Wellen: ${state.auto?'an':'aus'}</button>
+    <button class="a" data-m="center">Ganze Karte zeigen</button>
+    ${innerWidth>innerHeight*1.3?`<button class="a" data-m="rail">Bauleiste: ${prefs.rail?'rechts':'unten'}</button>`:''}
+    ${NET.on?'<button class="a" data-m="ping">Ping: Feld markieren</button>':''}
+    ${fsOk&&!standalone?'<button class="a" data-m="full">Vollbild</button>':''}
+    <button class="a" data-m="home">${NET.on?'Raum verlassen':'Startmenü'}</button>`;
+  el.hidden=false;
+}
+$('bMore').addEventListener('click',showMore);
+$('more').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const m=b.dataset.m; $('more').hidden=true;
+  if(m==='auto') $('bAuto').click(); if(m==='center') viewTo(1,0,0); if(m==='full') toggleFull(); if(m==='home') $('bHome').click();
+  if(m==='ping'){ state.pingMode=true; toast('Tippe das Feld an, das du markieren willst'); }
+  if(m==='rail'){ prefs.rail=!prefs.rail; save(); fitCamera(); } });
+addEventListener('pointerdown',e=>{ if(!$('more').hidden && !e.target.closest('#more,#bMore')) $('more').hidden=true; },true);
+let plT=0, swY=null;
+selEl.addEventListener('touchstart',e=>{ swY=PHONE&&selEl.scrollTop<=0?e.touches[0].clientY:null; },{passive:true});
+selEl.addEventListener('touchmove',e=>{ if(swY!==null && e.touches[0].clientY-swY>48){ swY=null; deselect(); } },{passive:true});
+$('plist').addEventListener('click',e=>{ const b=e.target.closest('.plb'); if(!b) return;
+  if(PHONE){ const el=$('plist'), was=el.classList.contains('open'); el.classList.add('open'); clearTimeout(plT); plT=setTimeout(()=>el.classList.remove('open'),5000); if(!was) return; }
+  if(b.dataset.ping){ state.pingMode=!state.pingMode; toast(state.pingMode?'Tippe das Feld an, das du markieren willst':'Ping abgebrochen'); } else giveGold(+b.dataset.pl); });
 const fsOk = !!document.documentElement.requestFullscreen, standalone = navigator.standalone===true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 function toggleFull(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>toast('Vollbild ist hier gesperrt')); }catch(e){ toast('Vollbild ist hier gesperrt'); } }
 if(!fsOk || standalone) $('bFull').style.display='none';
@@ -1947,8 +2117,8 @@ $('bHome').addEventListener('click',()=>{
   openCard(`<h1>${NET.on?'Raum verlassen?':'Match beenden?'}</h1><div class="sub">${MAP.name} · Welle ${state.wave}. Der Spielstand geht verloren.</div>
   <button class="go" id="pResume">Weiterspielen</button><button class="go sec" id="pMenu">Zurück ins Startmenü</button>`);
 });
-function setDetail(hi){            // Detailstufe umschalten: Vorschaubilder und alle Modelle neu aufbauen
-  HI=hi; prefs.detail=hi?'high':'low'; save(); for(const k in thumbs) delete thumbs[k];
+function setDetail(hi,auto){       // Detailstufe umschalten: Vorschaubilder und alle Modelle neu aufbauen
+  HI=hi; autoDetail=false; if(!auto){ prefs.detail=hi?'high':'low'; save(); } for(const k in thumbs) delete thumbs[k];
   for(const t of towers) buildTowerMesh(t); if(hero&&hero.placed) buildTowerMesh(hero.t); recalcAll(); if(MAP&&state.started) buildBar(); lastSel=''; lastInfo='';
 }
 function abilClick(){
@@ -1958,10 +2128,11 @@ function abilClick(){
 }
 $('abil').addEventListener('click',abilClick);
 
-infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
-let pipInfo = null;
+infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='build'&&state.hover){ const hv=state.hover; tryPlace(hv.c,hv.r); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
+let pipInfo = null; const selTab={t:null,p:0};
 selEl.addEventListener('click',e=>{
   const t=state.sel; if(!t) return;
+  const pt=e.target.closest('.pt'); if(pt){ selTab.p=+pt.dataset.pt; pipInfo=null; updateUI(); return; }
   const pip=e.target.closest('.pip'); if(pip){ const v=pip.dataset.pip.split(',').map(Number); pipInfo=pipInfo&&pipInfo[0]===v[0]&&pipInfo[1]===v[1]?null:v; updateUI(); return; }
   const u=e.target.closest('.ub'); if(u&&u.dataset.p!==undefined){ pipInfo=null; upgrade(t,+u.dataset.p); return; }
   const b=e.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act;
@@ -1989,10 +2160,10 @@ function setInfo(){
   let h='';
   const b=state.build;
   if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
-  else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Helden. ${hero.def.passive}</div>${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
+  else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Helden. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
   else if(b){ const d=TOWERS[b], hv=state.hover, bn=hv?bonus[idx(hv.c,hv.r)]:null;
-    h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?' Feld antippen, nochmals tippen zum Bauen.':''}</div><button class="a" data-act="cancel">Abbrechen</button>`; }
+    h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?' Feld antippen, nochmals tippen zum Bauen.':''}</div>${state.touch&&hv&&!d.wall?'<button class="a hot" data-act="build">Bauen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
   else {
     const n=state.wave+1, bw=nextBreakerWave(); let w='';
     if(bw && (bw-state.wave<=2 || enemies.some(e=>e.type==='breaker')))
@@ -2007,7 +2178,7 @@ function setSel(restore){
   const t=state.sel;
   if(!t){ selEl.hidden=true; lastSel=''; pipInfo=null; return; }
   const X='<button class="a" data-act="close" aria-label="Schliessen">✕</button>';
-  let h='';
+  let h='', R='';
   if(t.type==='hero'){
     const hh=t.h, d=hh.def, L=heroLvl();
     h=`<div class="ph">${imgTag(heroThumb(hh.id),THEME.heroes[hh.id])}<div><b>${d.name}</b><small>${NET.on&&players[hh.pid]?'Held von '+esc(players[hh.pid].name)+' · ':''}Stufe ${L} · greift selbst an · wird alle 5 Wellen stärker</small></div>${X}</div>
@@ -2028,25 +2199,28 @@ function setSel(restore){
         +(fused?`<button class="a" data-act="split">Trennen</button>`:'');
       h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?'Fusion · ':''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
       if(state.fuse===t) h+='<div class="msg"><b style="color:var(--txt)">Fusion:</b> Tippe einen grün markierten Turm an. Er verschmilzt mit diesem, sein Feld bleibt als Fundament stehen.</div>';
-      else for(let p=0;p<P.length;p++){
+      else { if(PHONE){ if(selTab.t!==t){ selTab.t=t; selTab.p=Math.max(0,lv.indexOf(Math.max(...lv))); }
+          R+=`<div class="ptabs">${P.map((x,p)=>`<button class="a pt ${p===selTab.p?'on':''}" data-pt="${p}" style="--pc:${hex(PC[p])}">${x.name}<small>${lv[p]?'Stufe '+ROMAN[lv[p]]:'–'}</small></button>`).join('')}</div>`; }
+       for(let p=0;p<P.length;p++){ if(PHONE && p!==selTab.p) continue;
         const m = fused ? t.members.find(x=>x.lv[p]>0) : t.members[0], cur = m?m.lv[p]:0;
         let pips=''; for(let k=1;k<=MAX_TIER;k++) pips+=`<i class="pip ${k<=cur?'on':''} ${pipInfo&&pipInfo[0]===p&&pipInfo[1]===k?'pick':''}" data-pip="${p},${k}" title="${P[p].names[k-1]}"></i>`;
         let right;
         if(m && canUp(t,m,p)){ const tier=cur+1, cost=tierCost(t.type,tier), l2=lv.slice(), nm=P[p].names[tier-1]; l2[p]=tier;
           right=`<button class="ub ${state.gold<cost?'poor':''}" data-p="${p}" data-lv="${l2.join(',')}" data-n="${nm}">${thumbTag(t.type,l2)}<span><b>${nm}</b><small>${upgradeText(t.type,m.lv,p,tier)}</small></span><em>${cost}</em></button>`; }
         else right=`<div class="ub lock">${cur>=MAX_TIER?'Maximal ausgebaut':fused&&!m?'Nicht Teil dieser Fusion':cur===0?'Gesperrt: nur zwei Pfade pro Turm':'Gesperrt: Nebenpfad geht nur bis Stufe II'}</div>`;
-        h+=`<div class="prow" style="--pc:${hex(PC[p])}"><div class="pl"><b>${P[p].name}</b><span class="pips">${pips}</span></div>${right}</div>`;
-        if(pipInfo&&pipInfo[0]===p){ const k=pipInfo[1]; h+=`<div class="pinfo"><b>${ROMAN[k]} · ${P[p].names[k-1]}:</b> ${upgradeText(t.type,[0,0,0,0],p,k)}</div>`; }
-      }
+        R+=`<div class="prow" style="--pc:${hex(PC[p])}"><div class="pl"><b>${P[p].name}</b><span class="pips">${pips}</span></div>${right}</div>`;
+        if(pipInfo&&pipInfo[0]===p){ const k=pipInfo[1]; R+=`<div class="pinfo"><b>${ROMAN[k]} · ${P[p].names[k-1]}:</b> ${upgradeText(t.type,[0,0,0,0],p,k)}</div>`; }
+      } }
     }
   }
+  h=`<div class="grab"></div><div class="pL">${h}</div>${R?`<div class="pR">${R}</div>`:''}`;
   if(h!==lastSel){ const was=selEl.hidden, sc=selEl.scrollTop; selEl.innerHTML=h; lastSel=h; selEl.hidden=false; selEl.scrollTop=was?0:sc;
-    if(was){ selEl.classList.remove('in'); void selEl.offsetWidth; selEl.classList.add('in'); } }
+    if(was){ selEl.classList.remove('in'); void selEl.offsetWidth; selEl.classList.add('in'); } liftSel(); }
   else if(restore && t.members) setBig(t.type,lvOf(t),towerName(t));
 }
 function updateUI(){
   if(!MAP) return;
-  { const ge=$('gold'), old=+ge.textContent; ge.textContent=state.gold; if(state.gold>old){ const ch=ge.parentElement; ch.classList.remove('bump'); void ch.offsetWidth; ch.classList.add('bump'); } } $('lives').textContent=state.lives; $('wavenum').textContent=state.wave;
+  { const ge=$('gold'), old=+ge.textContent; ge.textContent=state.gold; if(state.gold>old){ const ch=ge.parentElement; ch.classList.remove('bump'); void ch.offsetWidth; ch.classList.add('bump'); } } { const le=$('lives'); if(state.lives<+le.textContent && state.started && state.wave>0) buzz([45,35,45]); le.textContent=state.lives; } $('wavenum').textContent=state.wave;
   for(const b of document.querySelectorAll('.tb')){ const k=b.dataset.k; b.classList.toggle('sel',k===state.build); b.classList.toggle('poor',!!TOWERS[k]&&state.gold<price(TOWERS[k].cost)); }
   $('wave').innerHTML = waveRunning()?`Welle ${state.wave+1}<small>früh rufen +5</small>`:`Welle ${state.wave+1}<small>${state.autoTimer>0?'startet gleich':'starten'}</small>`;
   $('wave').classList.toggle('rdy',!waveRunning()); $('bAuto').classList.toggle('on',state.auto); $('bSpeed').textContent=String(state.speed).replace('.',',')+'×';
@@ -2060,11 +2234,11 @@ function updateAbil(force){
   el.innerHTML=`${hero.def.abil}<small>${hero.cd>0?Math.ceil(hero.cd)+' s':hero.auto?'Auto':'bereit · Q'}</small><span class="cdb" style="width:${Math.round((1-hero.cd/hero.def.cd)*100)}%"></span>`;
 }
 let toastT=0;
-function toast(msg){ if(state.acting) return; const t=$('toast'); t.textContent=msg; t.style.top=(topEl.getBoundingClientRect().bottom+10+(NET.on&&state.started?38:0))+'px'; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1900); }
+function toast(msg,ms){ if(state.acting) return; const t=$('toast'); t.textContent=msg; t.style.top=(topEl.getBoundingClientRect().bottom+10+(NET.on&&state.started?38:0))+'px'; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),ms||1900); }
 
 /* ---------- Menüs ---------- */
 const card=$('card'), ov=$('ov');
-function openCard(html,wide){ card.className='card'+(wide?' wide':''); card.innerHTML=html; card.scrollTop=0; ov.classList.remove('hide'); }
+function openCard(html,wide){ if(state.booted) setTimeout(layout,0); card.className='card'+(wide?' wide':''); card.innerHTML=html; card.scrollTop=0; ov.classList.remove('hide'); }
 const mapThumbs={};
 function mapThumb(m){
   if(mapThumbs[m.id]) return mapThumbs[m.id];
@@ -2080,7 +2254,7 @@ function mapThumb(m){
 }
 function showMenu(){
   if(NET.on) netClose();
-  state.menu=true; state.started=false; state.paused=false; state.over=false;
+  state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
   const maps=MAPS.filter(m=>m.mode===prefs.mode); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;
   const m=MAPS.find(x=>x.id===prefs.map); if(MAP!==m || towers.length || enemies.length || hero) { clearField(); loadMap(m); recomputePaths(); if(state.booted) fitCamera(); }
   const won = x => (wins[x.id]||[]).map(d=>DIFFS[d].name).join(', ');
@@ -2107,7 +2281,7 @@ const lex = {tab:'w', w:'gun', back:'menu'};
 const enemyThumb = k => thumbOf('en|'+k,()=>BUILD.enemy(k).group);
 function showLex(back){
   if(back) lex.back=back; const sc=back?0:card.scrollTop, PC=THEME.pathColors;
-  let h=`<h1>Lexikon</h1><div class="tabs">${[['w','Waffen'],['e','Gegner'],['h','Helden']].map(([k,n])=>`<button class="a ${lex.tab===k?'hot':''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
+  let h=`<h1>Lexikon</h1><div class="tabs main">${[['w','Waffen'],['e','Gegner'],['h','Helden']].map(([k,n])=>`<button class="a ${lex.tab===k?'hot':''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
   if(lex.tab==='w'){
     const type=lex.w, d=TOWERS[type], P=PATHS[type], b=d.wall?null:lvStats(type,[0,0,0,0]);
     h+=`<div class="tabs">${TOWER_KEYS.map(k=>`<button class="a ${k===type?'hot':''}" data-lw="${k}">${TOWERS[k].name}</button>`).join('')}</div>
@@ -2181,21 +2355,22 @@ function startMatch(cfg){
   heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto)); hero = me = heroes[cfg.me];
   if(NET.host) for(const p of players){ p.gold=DIFFS[cfg.diff].gold; p.hero=heroes[p.pid]; }
   Object.assign(state,{menu:false,started:true,paused:false,over:false,tab:'w',netRun:0,acting:0});
-  ov.classList.add('hide'); recomputePaths(); buildBar(); lastInfo=lastSel=''; updateUI(); fitCamera(); sfx('wave'); drawPlayers();
+  ov.classList.add('hide'); recomputePaths(); buildBar(); lastInfo=lastSel=''; resetView(); wake(true); fpsAcc=fpsN=0; updateUI(); fitCamera(); sfx('wave'); drawPlayers();
   setBuild('hero'); toast(`Platziere deinen Helden: ${hero.def.name}`);
+  if(PHONE && innerWidth>innerHeight*1.3 && !prefs.rail && !prefs.railTip){ prefs.railTip=1; save(); setTimeout(()=>{ if(state.started&&!state.menu) toast('Tipp: Unter ☰ lässt sich die Bauleiste nach rechts legen, dann ist das Feld grösser',5200); },7000); }
 }
 function showPause(){
   if(!state.started||state.over) return; if(!NET.client) state.paused=true;
   openCard(`<h1>Pause</h1><div class="sub">${MAP.name} · ${DIFFS[state.diff].name} · Welle ${state.wave} von ${DIFFS[state.diff].goal} · ${hero.def.name}</div>
-  <button class="go" id="pResume">Weiter</button>
+  <button class="go" id="pResume">Weiter</button><div class="pgrid">
   <button class="go sec" id="pHelp">Anleitung</button>
   <button class="go sec" id="pLex">Lexikon</button>
   <button class="go sec" id="pSound">Ton: ${muted?'aus':'an'}</button>
   <button class="go sec" id="pAuto">Wellen automatisch starten: ${state.auto?'an':'aus'}</button>
-  <button class="go sec" id="pDetail">Details: ${HI?'hoch':'niedrig'}</button>
+  <button class="go sec" id="pDetail">Grafik-Details: ${HI?'hoch':'niedrig'}</button>
   ${fullHint()}
   ${NET.client?'':`<button class="go sec" id="pRestart">${NET.host?'Zurück in die Lobby':'Neustart'}</button>`}
-  <button class="go sec" id="pMenu">${NET.on?'Raum verlassen':'Zurück zum Hauptmenü'}</button>`);
+  <button class="go sec" id="pMenu">${NET.on?'Raum verlassen':'Zurück zum Hauptmenü'}</button></div>`);
 }
 function resume(){ if(!NET.client) state.paused=false; ov.classList.add('hide'); updateUI(); }
 function showHelp(back){
@@ -2224,7 +2399,8 @@ function showHelp(back){
   <li><b>EKF-Wagen</b> sind abgeschirmt: Störsender wirken nicht auf sie.</li></ul>
   <h2>Steuerung</h2>
   <ul><li><b>PC:</b> Die Zifferntasten wählen Türme, Tab wechselt zwischen Waffen und Bauten, Klick baut. Mauern: gedrückt halten und ziehen. Rechtsklick-Ziehen oder X reisst Mauern ab. Leertaste = Welle, Q = Fähigkeit, M , . - = Upgrade auf Pfad 1 bis 4, Entf = verkaufen, Strg+Z = letzten Bau zurück, + / − = Tempo, P = Pause, F = Vollbild.</li>
-  <li><b>Touch:</b> Turm wählen, Feld antippen = Vorschau, nochmals tippen = bauen. Mauern und Abriss: über die Felder wischen.</li></ul>
+  <li><b>Touch:</b> Turm wählen, Feld antippen = Vorschau, nochmals tippen oder «Bauen» = bauen. Mit dem Finger ziehen schiebt die Vorschau über dem Daumen mit. Mauern und Abriss: über die Felder wischen. Lange auf einen Turm drücken zeigt Reichweite und Kurzinfo.</li>
+  <li><b>Zoom:</b> Zwei Finger auseinanderziehen zoomt, zwei Finger schieben verschiebt die Karte. Doppeltipp auf ein freies Feld zoomt dorthin und wieder zurück. Am PC: Mausrad zoomt, mittlere Maustaste (oder Rechtsklick-Ziehen, wenn gerade kein Mauer-Abriss aktiv ist) verschiebt.</li></ul>
   <button class="go" id="hBack">Zurück</button>`);
   card.dataset.back=back;
 }
@@ -2458,7 +2634,7 @@ function drawPlayers(){
   const el=$('plist'); if(!NET.on || !state.started){ el.hidden=true; plistKey=''; return; }
   if(NET.host) players[0].gold=state.gold;
   const k=players.map(p=>p.name+p.gold+(p.link||!NET.host||!p.pid?1:0)).join('|'); if(k===plistKey) return; plistKey=k; el.hidden=false;
-  el.innerHTML=players.map(p=>`<button class="plb ${p.pid===NET.pid?'me':''}" data-pl="${p.pid}" title="${p.pid===NET.pid?'Das bist du':'Antippen: 25 Gold schicken'}"><i class="dot" style="background:${hex(PCOL[p.pid])}"></i>${esc(p.name)} <b>${p.gold}</b></button>`).join('')
+  el.innerHTML=players.map(p=>`<button class="plb ${p.pid===NET.pid?'me':''}" data-pl="${p.pid}" title="${p.pid===NET.pid?'Das bist du':'Antippen: 25 Gold schicken'}"><i class="dot" style="background:${hex(PCOL[p.pid])}"></i><span class="nm">${esc(p.name)}</span> <b>${p.gold}</b></button>`).join('')
     +`<button class="plb" data-ping="1" title="Markierung setzen (Taste G)">Ping</button>`;
 }
 function giveGold(to){ if(to===NET.pid) return; const g=Math.min(25,state.gold); if(g<=0){ toast('Kein Gold zum Verschicken'); return; }
@@ -2467,11 +2643,11 @@ function giveGold(to){ if(to===NET.pid) return; const g=Math.min(25,state.gold);
 /* =====================================================================
    START
    ===================================================================== */
-window.TD = {THEME,TOWERS,PATHS,FUSION,HEROES,ENEMIES,MAPS,DIFFS,BUILD,NET,state,towers,enemies,mines,grid,prefs,thumb,lvStats,upgradeText,upgrade,sell,select,fuse,split,canFuse,startMatch,startWave,showMenu,showLex,showMP,useAbility,
+window.TD = {cam:camera,view,viewTo,applyView,layout,get PHONE(){return PHONE;},get HI(){return HI;},THEME,TOWERS,PATHS,FUSION,HEROES,ENEMIES,MAPS,DIFFS,BUILD,NET,state,towers,enemies,mines,grid,prefs,thumb,lvStats,upgradeText,upgrade,sell,select,fuse,split,canFuse,startMatch,startWave,showMenu,showLex,showMP,useAbility,
   setBuild,place,get hero(){return hero;},get heroes(){return heroes;},get players(){return players;},get dist(){return dist;},get breakWalls(){return breakWalls;},get map(){return MAP;},loadMap,recomputePaths,spawnEnemy,idx};   // zum Basteln in der Konsole
 showMenu(); fitCamera(); state.booted=true;
 if(document.fonts) document.fonts.ready.then(fitCamera);
-let last=performance.now(), clock=0;
+let last=performance.now(), clock=0, fpsAcc=0, fpsN=0, fpsLast=0;
 function step(dt){                      // ein Spielschritt; läuft auch im Hintergrund weiter, damit ein Raum nicht einfriert
   if(state.started && !state.paused && !state.over){ const n=Math.ceil(state.speed); for(let i=0;i<n;i++) update(dt*state.speed/n); if(hero) updateAbil(); }
   if(NET.host && state.started && !state.menu){ NET.acc+=dt; if(NET.acc>=.1){ NET.acc=0; netAll(snapshot()); drawPlayers(); } }
@@ -2481,6 +2657,12 @@ function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now; clock+=dt;
   step(dt);
+  if(view.to && !state.menu){ const q=Math.min(1,dt*9), o=view.to; view.zoom+=(o.zoom-view.zoom)*q; view.x+=(o.x-view.x)*q; view.z+=(o.z-view.z)*q;
+    if(Math.abs(o.zoom-view.zoom)<.01 && Math.abs(o.x-view.x)+Math.abs(o.z-view.z)<.03){ view.zoom=o.zoom; view.x=o.x; view.z=o.z; view.to=null; } applyView(); liftSel(); }
+  if(view.lift!==view.liftT){ view.lift+=(view.liftT-view.lift)*Math.min(1,dt*10); if(Math.abs(view.liftT-view.lift)<.6) view.lift=view.liftT; setOffset(); }
+  if(autoDetail && HI && state.started && !state.paused && !state.menu && !document.hidden){ fpsAcc+=now-fpsLast<500?now-fpsLast:0; fpsN++;       // ruckelt es dauerhaft, Details automatisch senken
+    if(fpsAcc>5000){ const fps=fpsN/(fpsAcc/1000); fpsAcc=fpsN=0; if(fps<21){ setDetail(false,true); toast('Grafik-Details gesenkt, damit es flüssig läuft',3200); } } }
+  fpsLast=now;
   if(state.menu){ const a=clock*.12, R=state.fitDist*.8; camera.position.set(camTarget.x+Math.sin(a)*R*.75,R*.6,Math.cos(a)*R*.75); camera.lookAt(camTarget); }
   for(const r of portalRings) r.rotation.x+=dt*1.5;
   drawFlow(clock);
