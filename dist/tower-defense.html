@@ -547,7 +547,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 16', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 17', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -1319,7 +1319,7 @@ async function sndTest(k){ const oc=new OfflineAudioContext(1,44100,44100); play
 </script>
 <script>
 /* =====================================================================
-   SPEZIALISTEN – detaillierte Figuren im Militärstil (bei Grafik-Details «hoch»)
+   SPEZIALISTEN – detaillierte Figuren im Militärstil (auf jeder Grafikstufe; «niedrig» nimmt nur weniger Rundungen)
    Ersetzt BUILD.hero aus models.js. Rückgabe wie dort: {group, body, arm}; body dreht sich zum Gegner, arm hebt sich
    beim Schuss und bei der Fähigkeit. Zusätzlich blink = Lämpchen, das in der Hauptschleife blinkt.
    opt: {rank: Rang-Index für die Armbinde, glow: Farbe für den Sockelring (seltene Ausrüstung)}
@@ -1349,7 +1349,7 @@ const V3 = (a,b,c) => Array.isArray(a) ? new THREE.Vector3(a[0],a[1],a[2]) : new
 const heroSimple = BUILD.hero;
 const Ms = (c,e) => M(c,Object.assign({flatShading:false},e||{}));      // Figuren mit weichen Rundungen statt Facetten
 BUILD.hero = function(id,opt){
-  if(!HI || !HERO_POSE[id]) return heroSimple.call(BUILD,id);
+  if(!HERO_POSE[id]) return heroSimple.call(BUILD,id);
   opt=opt||{}; const col=THEME.heroes[id], L=HERO_LOOK[id], P=HERO_POSE[id], g=new THREE.Group(), body=new THREE.Group(), tor=new THREE.Group(), arm=new THREE.Group(), head=new THREE.Group();
   const U=Ms(L.u,{roughness:.92}), U2=Ms(shade(L.u,.72),{roughness:.92}), Sk=Ms(L.s,{roughness:.75}), Hr=Ms(L.h,{roughness:.9}), D=Ms(0x1c1f1a,{roughness:.8}), Lth=Ms(0x5a3d2a,{roughness:.8}),
     St=Ms(THEME.steel,{metalness:.5,roughness:.35,tex:'metal'}), Gd=Ms(THEME.gold,{metalness:.65,roughness:.3}), Ac=Ms(col,{roughness:.8}), Em=Ms(col,{emissive:col,emissiveIntensity:.7}), Sand=Ms(THEME.sand,{roughness:1,tex:'fabric'}), Wh=Ms(0xf4f1e6);
@@ -2286,7 +2286,7 @@ const SKIN = {
   sand:['fabric','#a3966c'], 'sand-d':['fabric','#5a543c'], wood:['wood','#94703d'], 'wood-d':['wood','#4f3b20'], paper:['concrete','#e9dfc2','#3a3320'],
 };
 function applySkin(){
-  const on=HI, rs=document.documentElement.style;
+  const on=true, rs=document.documentElement.style;      // Oberfläche gilt auf jeder Grafikstufe
   if(on && !applySkin.done){ applySkin.done=true; try{ for(const k in SKIN) rs.setProperty('--tx-'+k,uiTex(...SKIN[k])); }catch(e){ applySkin.fail=true; } }
   document.body.classList.toggle('skin',on && !applySkin.fail);
 }
@@ -2935,7 +2935,7 @@ function showMenu(){
   <h2>Schwierigkeit</h2>
   <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
   <h2>Spezialist</h2>
-  <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${k===prefs.hero&&HI&&thumbR?`<canvas class="spin" id="heroSpin" data-h="${k}" width="192" height="192" style="width:96px;height:96px"></canvas>`:imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
+  <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${k===prefs.hero&&thumbR?`<canvas class="spin" id="heroSpin" data-h="${k}" width="192" height="192" style="width:96px;height:96px"></canvas>`:imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
     :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
   <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Spezialist setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>
@@ -2944,7 +2944,7 @@ function showMenu(){
   <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
   ${fsOk||standalone?'':fullHint()}
-  <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
+  <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION} · Grafik ${HI?'hoch':'niedrig'}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
   if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
 }

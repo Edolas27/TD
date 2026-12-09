@@ -1,5 +1,5 @@
 /* =====================================================================
-   SPEZIALISTEN – detaillierte Figuren im Militärstil (bei Grafik-Details «hoch»)
+   SPEZIALISTEN – detaillierte Figuren im Militärstil (auf jeder Grafikstufe; «niedrig» nimmt nur weniger Rundungen)
    Ersetzt BUILD.hero aus models.js. Rückgabe wie dort: {group, body, arm}; body dreht sich zum Gegner, arm hebt sich
    beim Schuss und bei der Fähigkeit. Zusätzlich blink = Lämpchen, das in der Hauptschleife blinkt.
    opt: {rank: Rang-Index für die Armbinde, glow: Farbe für den Sockelring (seltene Ausrüstung)}
@@ -29,7 +29,7 @@ const V3 = (a,b,c) => Array.isArray(a) ? new THREE.Vector3(a[0],a[1],a[2]) : new
 const heroSimple = BUILD.hero;
 const Ms = (c,e) => M(c,Object.assign({flatShading:false},e||{}));      // Figuren mit weichen Rundungen statt Facetten
 BUILD.hero = function(id,opt){
-  if(!HI || !HERO_POSE[id]) return heroSimple.call(BUILD,id);
+  if(!HERO_POSE[id]) return heroSimple.call(BUILD,id);
   opt=opt||{}; const col=THEME.heroes[id], L=HERO_LOOK[id], P=HERO_POSE[id], g=new THREE.Group(), body=new THREE.Group(), tor=new THREE.Group(), arm=new THREE.Group(), head=new THREE.Group();
   const U=Ms(L.u,{roughness:.92}), U2=Ms(shade(L.u,.72),{roughness:.92}), Sk=Ms(L.s,{roughness:.75}), Hr=Ms(L.h,{roughness:.9}), D=Ms(0x1c1f1a,{roughness:.8}), Lth=Ms(0x5a3d2a,{roughness:.8}),
     St=Ms(THEME.steel,{metalness:.5,roughness:.35,tex:'metal'}), Gd=Ms(THEME.gold,{metalness:.65,roughness:.3}), Ac=Ms(col,{roughness:.8}), Em=Ms(col,{emissive:col,emissiveIntensity:.7}), Sand=Ms(THEME.sand,{roughness:1,tex:'fabric'}), Wh=Ms(0xf4f1e6);

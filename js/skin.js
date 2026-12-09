@@ -39,7 +39,7 @@ const SKIN = {
   sand:['fabric','#a3966c'], 'sand-d':['fabric','#5a543c'], wood:['wood','#94703d'], 'wood-d':['wood','#4f3b20'], paper:['concrete','#e9dfc2','#3a3320'],
 };
 function applySkin(){
-  const on=HI, rs=document.documentElement.style;
+  const on=true, rs=document.documentElement.style;      // Oberfläche gilt auf jeder Grafikstufe
   if(on && !applySkin.done){ applySkin.done=true; try{ for(const k in SKIN) rs.setProperty('--tx-'+k,uiTex(...SKIN[k])); }catch(e){ applySkin.fail=true; } }
   document.body.classList.toggle('skin',on && !applySkin.fail);
 }
