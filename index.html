@@ -239,6 +239,14 @@ select.inp{appearance:auto}
 .tabsw{display:flex;flex-direction:column;gap:5px;flex:none;justify-content:center} .tabb{height:30px;padding:0 9px;font-size:11.5px;font-weight:800}
 .tb{font-size:11.5px;white-space:nowrap} .tb{width:auto;min-width:70px;padding:0 5px}
 @media (max-height:460px){.tabb{height:23px}}
+/* ---------- Fortschritt ---------- */
+.rank{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#ffffff0d}
+.rank b{font-size:15px;color:#ffd23f} .rank small{grid-column:1/-1;color:var(--mut);font-size:12px}
+.xpb{height:10px;border-radius:5px;background:#0006;overflow:hidden;box-shadow:inset 0 1px 2px #000a} .xpb i{display:block;height:100%;background:linear-gradient(#ffe07a,#ffb72e);border-radius:5px}
+.med{display:inline-flex;gap:4px;vertical-align:middle;margin-left:4px} .med i{width:11px;height:11px;border-radius:50%;background:#ffffff1c;box-shadow:inset 0 -2px 0 #0005}
+.opt.lock{opacity:.55} .opt.lock img,.opt.lock .ic{filter:grayscale(1)}
+.news{margin:6px 0 0;padding:7px 10px;border-radius:10px;background:#ffd23f22;border:1px solid #ffd23f66;font-weight:700;color:#ffe9a8}
+.stars{color:#ffd23f;letter-spacing:1px}
 /* ---------- Geführte erste Runde ---------- */
 #coach{position:fixed;z-index:4;left:50%;top:var(--pt,56px);transform:translateX(-50%);width:min(580px,calc(100vw - 20px));display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;
  background:linear-gradient(#2e3826,#1b2116);border:2px solid #ffd23f;box-shadow:0 5px 0 #0b0e08,0 12px 26px #0009;font-size:14px;line-height:1.35;animation:pop .2s ease-out}
@@ -603,7 +611,7 @@ function upgradeText(type,lv,p,tier){
    Jeder Pfad baut eigene Teile an, jede Stufe fügt weitere hinzu. Bei einer
    Fusion sind mehrere Pfade > 0 – das Modell trägt dann die Teile aller Pfade.
    ===================================================================== */
-const VERSION='9.12. – 7'; let newVer=''; let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
+const VERSION='9.12. – 8'; let newVer=''; let PHONE = false, autoDetail = false; let HI = true;                 // Detailstufe der Modelle: hoch = mehr Polygone und Kleinteile
 const seg = n => HI ? n : Math.max(6,Math.round(n/2));
 const shade = (c,f) => new THREE.Color(c).multiplyScalar(f).getHex();
 const matCache = {};
@@ -1271,6 +1279,34 @@ const buzz = p => { try{ if(state.touch && !state.acting && navigator.vibrate) n
 let wakeL=null;
 async function wake(on){ try{ if(on){ if(!wakeL && navigator.wakeLock && !document.hidden){ wakeL=await navigator.wakeLock.request('screen'); wakeL.addEventListener('release',()=>{ wakeL=null; }); } } else if(wakeL){ const w=wakeL; wakeL=null; w.release(); } }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && state.started && !state.over) wake(true); });
+/* ---------- Fortschritt über Matches hinweg: Erfahrung und Rang, Medaillen, Freischaltungen, Helden-Meisterschaft ---------- */
+const RANKS = ['Rekrut','Soldat','Gefreiter','Korporal','Wachtmeister','Feldweibel','Leutnant','Oberleutnant','Hauptmann','Major','Oberst','Brigadier'];
+const RANK_XP = [0,40,100,180,280,400,560,760,1000,1300,1700,2200];
+const HERO_RANK = {smith:1, scout:2, demo:3, trade:4};                // Held ab diesem Rang (Index in RANKS)
+const MAP_MEDALS = {mittel:1, schwer:3};                               // Karten dieser Stufe brauchen so viele Medaillen
+const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f']};
+let prog = null;
+try{ prog = JSON.parse(localStorage.getItem('td_prog')||'null'); }catch(e){}
+const medals = () => Object.values(wins).reduce((a,w)=>a+w.length,0);
+if(!prog){ prog = {xp:0, hero:{}}; for(const k in bests) prog.xp+=Math.round(bests[k]*1.5); prog.xp+=25*medals(); }      // bisherige Bestleistungen zählen
+prog.hero = prog.hero||{};
+const rankOf = xp => { let r=0; while(r<RANK_XP.length-1 && xp>=RANK_XP[r+1]) r++; return r; };
+const mastery = id => { const x=prog.hero[id]||0; let l=1; while(l<MASTER_XP.length && x>=MASTER_XP[l]) l++; return l; };
+const heroOpen = id => !!prefs.unlockAll || rankOf(prog.xp)>=(HERO_RANK[id]||0);
+const mapOpen = m => !!prefs.unlockAll || medals()>=(MAP_MEDALS[m.level]||0) || !!bests[m.id];
+function award(win){                                 // Erfahrung für neu geschaffte Wellen dieses Matches; gibt zurück, was dazukam
+  const dw=Math.max(0,state.wave-(state.xpW||0)), mul=XP_MUL[state.diff]||1, r0=rankOf(prog.xp), open0=HERO_KEYS.filter(heroOpen), maps0=MAPS.filter(mapOpen), gainX=Math.round(dw*mul+(win?25*mul:0));
+  state.xpW=state.wave; if(!gainX) return null;
+  const hid=me?me.id:prefs.hero, m0=mastery(hid); prog.xp+=gainX; prog.hero[hid]=(prog.hero[hid]||0)+Math.round(dw*mul);
+  try{ localStorage.setItem('td_prog',JSON.stringify(prog)); }catch(e){}
+  const news=[]; if(rankOf(prog.xp)>r0) news.push('Neuer Rang: '+RANKS[rankOf(prog.xp)]);
+  for(const k of HERO_KEYS) if(heroOpen(k)&&!open0.includes(k)) news.push('Neuer Held: '+HEROES[k].name);
+  for(const m of MAPS) if(mapOpen(m)&&!maps0.includes(m)) news.push('Neue Karte: '+m.name);
+  if(mastery(hid)>m0) news.push(`${HEROES[hid].name} ist jetzt Meisterstufe ${mastery(hid)}`);
+  return {gainX,news};
+}
+function rankBar(){ const r=rankOf(prog.xp), a=RANK_XP[r], b=RANK_XP[r+1]; return `<div class="rank"><b>${RANKS[r]}</b><span class="xpb"><i style="width:${b?Math.round((prog.xp-a)/(b-a)*100):100}%"></i></span><small>${b?`${prog.xp} / ${b} Erfahrung · nächster Rang: ${RANKS[r+1]}`:`${prog.xp} Erfahrung · höchster Rang`} · ${medals()} ${medals()===1?'Medaille':'Medaillen'}</small></div>`; }
+function awardHtml(a){ return a?`<p class="sub" style="margin-top:10px">+${a.gainX} Erfahrung</p>${a.news.map(n=>`<p class="news">${n}</p>`).join('')}${rankBar()}`:rankBar(); }
 const save = () => { try{ localStorage.setItem('td_prefs',JSON.stringify(prefs)); localStorage.setItem('td_bests',JSON.stringify(bests)); localStorage.setItem('td_wins',JSON.stringify(wins));
   localStorage.setItem('td_seen',JSON.stringify(seen)); localStorage.setItem('td_mute',muted?'1':'0'); }catch(e){} };
 
@@ -1711,7 +1747,7 @@ function useAbility(target){
   if(hero.id==='demo') layMines(5+Math.floor(L/2),150*k);
   if(hero.id==='trade'){ const g=40+12*state.wave; gainTo(hero.pid,g);
     floatText(hero.placed?new THREE.Vector3(hero.t.x,1.7,hero.t.z):new THREE.Vector3(camTarget.x,1.5,camTarget.z),'+'+g,THEME.gold,1.9); if(hero.placed) column(new THREE.Vector3(hero.t.x,0,hero.t.z),THEME.gold,1.6); }
-  emit({k:'abil',pid:hero.pid,x:target?target.x:null,z:target?target.z:null}); hero.cd=hero.def.cd; hero.gest=1; sfx('abil'); updateUI(); return true;
+  emit({k:'abil',pid:hero.pid,x:target?target.x:null,z:target?target.z:null}); hero.cd=hero.def.cd*(NET.on?1:1-.04*(mastery(hero.id)-1)); hero.gest=1; sfx('abil'); updateUI(); return true;
 }
 function autoAbility(){
   if(!enemies.length) return;
@@ -2358,29 +2394,37 @@ function mapThumb(m){
 }
 function showMenu(){
   if(NET.on) netClose();
-  if(state.booted) tutEnd0(); state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
+  if(state.booted){ tutEnd0(); if(state.started && !state.over) award(false); } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
   const maps=MAPS.filter(m=>m.mode===prefs.mode); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;
   const m=MAPS.find(x=>x.id===prefs.map); if(MAP!==m || towers.length || enemies.length || hero) { clearField(); loadMap(m); recomputePaths(); if(state.booted) fitCamera(); }
   const won = x => (wins[x.id]||[]).map(d=>DIFFS[d].name).join(', ');
+  if(!heroOpen(prefs.hero)) prefs.hero='cmd'; if(!mapOpen(m)) { prefs.map=maps.find(mapOpen).id; return showMenu(); }
+  const medal = x => `<span class="med">${Object.keys(DIFFS).map(d=>`<i title="${MEDAL[d][0]}: ${DIFFS[d].name}" style="${(wins[x.id]||[]).includes(d)?'background:'+MEDAL[d][1]:''}"></i>`).join('')}</span>`;
+  const stars = k => { const l=mastery(k); return `<small><span class="stars">${'★'.repeat(l)}<span style="opacity:.25">${'★'.repeat(5-l)}</span></span> Meisterstufe ${l}${l>1?` · Fähigkeit lädt ${(l-1)*4} % schneller`:''}</small>`; };
   openCard(`<div class="mtitle"><h1>Tower Defense</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
+  ${rankBar()}
   <h2>Modus</h2>
   <div class="seg">
     <button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze"><b>Labyrinth</b><small>Offenes Feld: Du baust den Weg der Gegner selbst.</small></button>
     <button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track"><b>Strecke</b><small>Fester Weg: Türme stehen daneben.</small></button>
   </div>
   <h2>Karte</h2>
-  <div class="grid">${maps.map(x=>`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level} · ${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}${won(x)?'<br>Geschafft: '+won(x):''}</small></button>`).join('')}</div>
+  <div class="grid">${maps.map(x=>mapOpen(x)?`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}${medal(x)}</b><small>Stufe: ${x.level} · ${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}</small></button>`
+    :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level} · gesperrt<br>Braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}</div>
+  <p class="sub" style="margin:6px 0 0;font-size:12px">Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>
   <h2>Schwierigkeit</h2>
   <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
   <h2>Held</h2>
-  <div class="grid heroes">${HERO_KEYS.map(k=>`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small></span></button>`).join('')}</div>
+  <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
+    :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
   <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Held setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>
   <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
   <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
   ${fsOk||standalone?'':fullHint()}
-  <p class="sub" style="text-align:center;margin:12px 0 0;font-size:12px">Version ${VERSION}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
+  <p class="sub" style="text-align:center;margin:12px 0 0;font-size:12px"><button class="a" id="mUnlock" style="height:28px;font-size:12px">${prefs.unlockAll?'Freischaltungen wieder verdienen':'Alles sofort freischalten'}</button></p>
+  <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
   if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
 }
@@ -2420,6 +2464,7 @@ function showLex(back){
 }
 card.addEventListener('click',e=>{
   const o=e.target.closest('.opt');
+  if(o && o.classList.contains('lock')) return;
   if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; save(); showMenu(); card.scrollTop=sc; return; }
   const lt=e.target.closest('[data-lt],[data-lw]');
   if(lt){ if(lt.dataset.lt) lex.tab=lt.dataset.lt; if(lt.dataset.lw) lex.w=lt.dataset.lw; showLex(); return; }
@@ -2428,6 +2473,7 @@ card.addEventListener('click',e=>{
   if(id==='mUpd'){ location.replace(location.pathname+'?v='+Date.now()); return; }
   if(id==='mPlay') startMatch();
   if(id==='mTut') startTut();
+  if(id==='mUnlock'){ const sc=card.scrollTop; prefs.unlockAll=!prefs.unlockAll; save(); showMenu(); card.scrollTop=sc; }
   if(id==='pRestart'||id==='gAgain'){ if(NET.host) backToLobby(); else if(!NET.on) startMatch(); }
   if(id==='mMP') showMP();
   if(id==='mpHost') mpHost();
@@ -2492,7 +2538,7 @@ function startTut(){
 $('coach').addEventListener('click',e=>{ const b=e.target.closest('[data-tut]'); if(b) tutEnd(); });
 function startMatch(cfg){
   tutEnd0();
-  cfg = cfg || {map:prefs.map, diff:prefs.diff, heroes:[{id:prefs.hero,auto:prefs.auto}], me:0};
+  cfg = cfg || {map:prefs.map, diff:prefs.diff, heroes:[{id:prefs.hero,auto:prefs.auto}], me:0}; state.xpW=0;
   state.diff=cfg.diff; clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
   heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto)); hero = me = heroes[cfg.me];
   if(NET.host) for(const p of players){ p.gold=DIFFS[cfg.diff].gold; p.hero=heroes[p.pid]; }
@@ -2550,15 +2596,16 @@ function showHelp(back){
 }
 function showWin(){
   state.paused=true; netAll({t:'end',kind:'win',wave:state.wave}); const id=MAP.id, d=state.diff;
-  if(!(wins[id]||[]).includes(d)) wins[id]=(wins[id]||[]).concat(d); if(state.wave>(bests[id]||0)) bests[id]=state.wave; save(); sfx('abil');
-  openCard(`<h1>Gewonnen!</h1><div class="sub">${MAP.name} · ${DIFFS[d].name} · Welle ${state.wave} geschafft</div><div class="big">${state.lives} Leben übrig</div>
+  const newMed=!(wins[id]||[]).includes(d), aw0=newMed?null:0, aw=(()=>{ const m0=MAPS.filter(mapOpen); if(newMed) wins[id]=(wins[id]||[]).concat(d); const a=award(true)||{gainX:0,news:[]}; for(const m of MAPS) if(mapOpen(m)&&!m0.includes(m)&&!a.news.includes('Neue Karte: '+m.name)) a.news.push('Neue Karte: '+m.name); if(newMed) a.news.unshift(`Medaille: ${MEDAL[d][0]} auf ${MAP.name}`); return a; })();
+  if(state.wave>(bests[id]||0)) bests[id]=state.wave; save(); sfx('abil');
+  openCard(`<h1>Gewonnen!</h1><div class="sub">${MAP.name} · ${DIFFS[d].name} · Welle ${state.wave} geschafft</div><div class="big">${state.lives} Leben übrig</div>${awardHtml(aw)}
   <button class="go" id="wGo">Endlos weiterspielen</button><button class="go sec" id="gMenu">Zurück zum Hauptmenü</button>`);
 }
 function gameOver(){
   state.over=true; netAll({t:'end',kind:'over',wave:state.wave}); const w=state.wave, old=bests[MAP.id]||0;
-  if(w>old){ bests[MAP.id]=w; save(); }
+  if(w>old){ bests[MAP.id]=w; save(); } const aw=award(false);
   openCard(`<h1>Basis gefallen</h1><div class="sub">${MAP.name} · du hast durchgehalten bis Welle</div><div class="big">${w}</div>
-  <p class="sub" style="margin-top:10px">${w>old?'Neue Bestleistung!':'Bestleistung: Welle '+old}</p>
+  <p class="sub" style="margin-top:10px">${w>old?'Neue Bestleistung!':'Bestleistung: Welle '+old}</p>${awardHtml(aw)}
   <button class="go" id="gAgain">${NET.host?'Zurück in die Lobby':'Nochmal spielen'}</button><button class="go sec" id="gMenu">Zurück zum Hauptmenü</button>`);
 }
 
@@ -2720,7 +2767,7 @@ function clientMsg(m){
   if(m.t==='tolobby'){ if(NET.lobby) showLobby(); return; }
   if(m.t==='start'){ NET.pid=m.cfg.me; players=m.names.map((n,i)=>({pid:i,name:n,heroId:m.cfg.heroes[i].id,gold:0})); netIdx={T:{},E:{}}; startMatch(m.cfg); return; }
   if(m.t==='snap' && state.started) applySnap(m);
-  if(m.t==='end'){ state.over=true; openCard(`<h1>${m.kind==='win'?'Gewonnen!':'Basis gefallen'}</h1><div class="sub">${MAP.name} · Welle ${m.wave}</div>
+  if(m.t==='end'){ state.over=true; state.wave=Math.max(state.wave,m.wave||0); const aw=award(m.kind==='win'); openCard(`<h1>${m.kind==='win'?'Gewonnen!':'Basis gefallen'}</h1><div class="sub">${MAP.name} · Welle ${m.wave}</div>${awardHtml(aw)}
     <p class="sub">Der Ersteller entscheidet, wie es weitergeht.</p><button class="go sec" id="gMenu">Raum verlassen</button>`); }
 }
 let netIdx = {T:{},E:{}};
@@ -2789,7 +2836,7 @@ function giveGold(to){ if(to===NET.pid) return; const g=Math.min(25,state.gold);
 /* =====================================================================
    START
    ===================================================================== */
-window.TD = {dev:{CURVE,lenMul,update,waveRunning,tierCost,canUp,placeCheck,makeWave,spawnQueue,idx,COLS,ROWS,fx,shots,get walk(){return walk;},get dist(){return dist;},get SPAWNS(){return SPAWNS;},get GOAL(){return GOAL;},get heroes(){return heroes;},get MAP(){return MAP;}},thumb,sndTest,SND,cam:camera,view,viewTo,applyView,layout,get PHONE(){return PHONE;},get HI(){return HI;},THEME,TOWERS,PATHS,FUSION,HEROES,ENEMIES,MAPS,DIFFS,BUILD,NET,state,towers,enemies,mines,grid,prefs,thumb,lvStats,upgradeText,upgrade,sell,select,fuse,split,canFuse,startMatch,startWave,showMenu,showLex,showMP,useAbility,
+window.TD = {get prog(){return prog;},award,rankOf,mastery,dev:{CURVE,lenMul,update,waveRunning,tierCost,canUp,placeCheck,makeWave,spawnQueue,idx,COLS,ROWS,fx,shots,get walk(){return walk;},get dist(){return dist;},get SPAWNS(){return SPAWNS;},get GOAL(){return GOAL;},get heroes(){return heroes;},get MAP(){return MAP;}},thumb,sndTest,SND,cam:camera,view,viewTo,applyView,layout,get PHONE(){return PHONE;},get HI(){return HI;},THEME,TOWERS,PATHS,FUSION,HEROES,ENEMIES,MAPS,DIFFS,BUILD,NET,state,towers,enemies,mines,grid,prefs,thumb,lvStats,upgradeText,upgrade,sell,select,fuse,split,canFuse,startMatch,startWave,showMenu,showLex,showMP,useAbility,
   setBuild,place,get hero(){return hero;},get heroes(){return heroes;},get players(){return players;},get dist(){return dist;},get breakWalls(){return breakWalls;},get map(){return MAP;},loadMap,recomputePaths,spawnEnemy,idx};   // zum Basteln in der Konsole
 showMenu(); fitCamera(); state.booted=true;
 if(document.fonts) document.fonts.ready.then(fitCamera);
