@@ -50,7 +50,7 @@ function openClient(code,ready,fail){
 }
 /* --- Menü: Name, erstellen oder beitreten --- */
 function showMP(msg){
-  openCard(`<h1>Mehrspieler</h1><div class="sub">Koop für bis zu vier Spieler. Jeder hat sein eigenes Gold, seinen Helden und seine Türme.</div>
+  openCard(`<h1>Mehrspieler</h1><div class="sub">Koop für bis zu vier Spieler. Jeder hat sein eigenes Gold, seinen Spezialisten und seine Türme.</div>
   ${msg?`<p class="sub" style="color:#ffb3a8">${esc(msg)}</p>`:''}
   <h2>Dein Name</h2><input class="inp" id="mpName" maxlength="14" value="${esc(prefs.name||'')}" placeholder="Name">
   <h2>Raum erstellen</h2><p class="sub" style="margin:0 0 6px">Karte und Schwierigkeit stellst du danach in der Lobby ein. Du bekommst einen sechsstelligen Code für deine Mitspieler.</p>
@@ -86,7 +86,7 @@ function showLobby(){
   openCard(`<h1>Lobby</h1><div class="sub">Gib diesen Code deinen Mitspielern:</div><div class="big" style="letter-spacing:4px">${L.code.slice(0,3)} ${L.code.slice(3)}</div>
   <h2>Spieler (${L.ps.length} von 4)</h2>
   <div class="grid heroes">${L.ps.map((p,i)=>`<div class="opt ${i===L.you?'on':''}" style="cursor:default">${imgTag(heroThumb(p.hero),THEME.heroes[p.hero])}<span><b><i class="dot" style="display:inline-block;background:${hex(PCOL[i])};margin-right:6px"></i>${esc(p.name)}${i===0?' · Ersteller':''}</b><small>${rankBadge(p.rk|0,13)}${RANKS[p.rk|0]||RANKS[0]}</small><small>${HEROES[p.hero].name}</small></span></div>`).join('')}</div>
-  <h2>Dein Held</h2><div class="tabs">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="a ${k===myHero?'hot':''}" data-lh="${k}">${HEROES[k].name}</button>`:`<button class="a lockb" disabled title="Ab Rang ${RANKS[HERO_RANK[k]]}">${HEROES[k].name} · ab ${RANKS[HERO_RANK[k]]}</button>`).join('')}</div>
+  <h2>Dein Spezialist</h2><div class="tabs">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="a ${k===myHero?'hot':''}" data-lh="${k}">${HEROES[k].name}</button>`:`<button class="a lockb" disabled title="Ab Rang ${RANKS[HERO_RANK[k]]}">${HEROES[k].name} · ab ${RANKS[HERO_RANK[k]]}</button>`).join('')}</div>
   <p class="sub" style="margin:0"><b style="color:var(--txt)">${HEROES[myHero].abil}:</b> ${HEROES[myHero].active} ${HEROES[myHero].passive}</p>
   <h2>Karte und Schwierigkeit</h2>
   ${NET.host?`<div class="seg"><select class="inp" id="lbMap">${MAPS.map(x=>mapOpen(x)?`<option value="${x.id}" ${x.id===L.map?'selected':''}>${x.mode==='maze'?'Labyrinth':'Strecke'}: ${x.name} (${x.level})</option>`:`<option disabled>${x.name}: gesperrt, braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'}</option>`).join('')}</select>
@@ -218,7 +218,7 @@ function applySnap(S){
     const p=cellPos(a[2],a[3]); t={id,type:a[1],c:a[2],r:a[3],x:p.x,z:p.z,owner:a[4],mode:a[5],cd:0,yaw,buffed:0,sig,members:a[6].map(m=>({lv:m[0].split('').map(Number),c:m[1],r:m[2],spent:m[3]}))};
     buildTowerMesh(t); grid[idx(t.c,t.r)]=t; towers.push(t); for(const m of t.members.slice(1)) addBase(t,m); netIdx.T[id]=t; changed=true; }
   for(const id in netIdx.T) if(!seenT[id]){ removeTower(netIdx.T[id]); delete netIdx.T[id]; changed=true; }
-  /* Helden */
+  /* Spezialisten */
   S.H.forEach((a,i)=>{ const h=heroes[i]; if(!h) return; h.cd=a[4]; if(h!==me) h.auto=!!a[5]; h.yawT=a[6];
     if(a[1] && (!h.placed || h.t.c!==a[2] || h.t.r!==a[3])){ if(h.placed && grid[idx(h.t.c,h.t.r)]===h.t) grid[idx(h.t.c,h.t.r)]=null;
       const p=cellPos(a[2],a[3]); Object.assign(h.t,{c:a[2],r:a[3],x:p.x,z:p.z}); grid[idx(a[2],a[3])]=h.t; h.placed=true; buildTowerMesh(h.t); changed=true; } });

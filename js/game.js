@@ -4,7 +4,7 @@
 const grid = new Array(N).fill(null);
 const towers = [], enemies = [], shots = [], fx = [], spawnQueue = [], undo = [], mines = [];
 let dist = null, bdist = null, breakWalls = [], hero = null, me = null, heroes = [], players = [], uid = 0;
-/* hero = der Held, der gerade handelt (im Einzelspieler immer der eigene); me = eigener Held; heroes = alle Helden im Match */
+/* hero = der Spezialist, der gerade handelt (im Einzelspieler immer der eigene); me = eigener Spezialist; heroes = alle Spezialisten im Match */
 const NET = { on:false, host:false, client:false, pid:0, code:'', link:null, evq:[], acc:0, lobby:null, last:0, rtt:-1, lost:0, lostAt:0, first:false };
 const PCOL = [0xffc23d,0x4da3ff,0x7ddc5a,0xff5a8a];
 const near = (h,x,z,r) => { const dx=x-h.t.x, dz=z-h.t.z; r*=h.am||1; return dx*dx+dz*dz<=r*r; };      // h.am: Wirkbereich durch Artefakte
@@ -14,7 +14,7 @@ const HN = (id,x,z,r) => heroes.some(h=>h.id===id&&h.placed&&near(h,x,z,r));
 const gain = g => { if(NET.host){ players[0].gold=state.gold; for(const p of players) p.gold+=g; state.gold=players[0].gold; } else state.gold+=g; };
 const gainTo = (pid,g) => { if(NET.host && pid){ if(players[pid]) players[pid].gold+=g; } else state.gold+=g; };
 const goldOf = pid => NET.host && pid ? (players[pid]?players[pid].gold:0) : state.gold;
-function asPlayer(pid,fn){          // Ersteller führt die Aktion eines Mitspielers mit dessen Gold und Held aus
+function asPlayer(pid,fn){          // Ersteller führt die Aktion eines Mitspielers mit dessen Gold und Spezialist aus
   if(!pid) return fn();
   const P=players[pid], g0=state.gold, b0=state.build, h0=hero;
   state.gold=P.gold; hero=P.hero; state.acting=pid;
@@ -35,11 +35,11 @@ const buzz = p => { try{ if(state.touch && !state.acting && navigator.vibrate) n
 let wakeL=null;
 async function wake(on){ try{ if(on){ if(!wakeL && navigator.wakeLock && !document.hidden){ wakeL=await navigator.wakeLock.request('screen'); wakeL.addEventListener('release',()=>{ wakeL=null; }); } } else if(wakeL){ const w=wakeL; wakeL=null; w.release(); } }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && state.started && !state.over) wake(true); });
-/* ---------- Fortschritt über Matches hinweg: Erfahrung und Rang, Medaillen, Freischaltungen, Helden-Meisterschaft ---------- */
+/* ---------- Fortschritt über Matches hinweg: Erfahrung und Rang, Medaillen, Freischaltungen, Spezialisten-Meisterschaft ---------- */
 const RANKS = ['Rekrut','Soldat','Gefreiter','Korporal','Wachtmeister','Feldweibel','Leutnant','Oberleutnant','Hauptmann','Major','Oberst','Brigadier','General'];
 const RANK_XP = [0,40,100,180,280,400,560,760,1000,1300,1700,2200,3000];
-const HERO_RANK = {smith:3, scout:6, eng:9, trade:12};                // Held ab diesem Rang (Index in RANKS): immer zwei Ränge ohne Held dazwischen
-const RANK_GOLD = 10, GOLD_RANKS = [1,4,7,10];                                                  // jeder erreichte Rang ohne Held gibt so viel Startgold (nur Einzelspiel)
+const HERO_RANK = {smith:3, scout:6, eng:9, trade:12};                // Spezialist ab diesem Rang (Index in RANKS): immer zwei Ränge ohne Spezialist dazwischen
+const RANK_GOLD = 10, GOLD_RANKS = [1,4,7,10];                                                  // jeder erreichte Rang ohne Spezialist gibt so viel Startgold (nur Einzelspiel)
 const MAP_MEDALS = {mittel:1, schwer:3};                               // Karten dieser Stufe brauchen so viele Medaillen
 const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f']};
 let prog = null;
@@ -53,7 +53,7 @@ const heroOpen = id => rankOf(prog.xp)>=(HERO_RANK[id]||0);
 const mapOpen = m => medals()>=(MAP_MEDALS[m.level]||0) || !!bests[m.id];
 const rankHero = r => HERO_KEYS.find(k=>HERO_RANK[k]===r);
 const rankGold = () => GOLD_RANKS.filter(r=>r<=rankOf(prog.xp)).length*RANK_GOLD;
-const rankGives = r => [rankHero(r)?'Held '+HEROES[rankHero(r)].name:'', GOLD_RANKS.includes(r)?`+${RANK_GOLD} Startgold`:'', ART_RANK[r]!==undefined?`Artefakt (${RARITY[ART_RANK[r]].name})`:''].filter(Boolean).join(' und ');
+const rankGives = r => [rankHero(r)?'Spezialist '+HEROES[rankHero(r)].name:'', GOLD_RANKS.includes(r)?`+${RANK_GOLD} Startgold`:'', ART_RANK[r]!==undefined?`Artefakt (${RARITY[ART_RANK[r]].name})`:''].filter(Boolean).join(' und ');
 /* Rangabzeichen, je höher desto prunkvoller:
    Mannschaft = schlichte Winkel · Unteroffiziere = Winkel mit Bogen und Raute · Offiziere = Schulterstück mit Balken ·
    Stabsoffiziere = doppelt gefasstes Schulterstück mit Eichenlaub · Generäle = Sterne im Lorbeerkranz, der General mit Strahlen und Krone */
@@ -94,7 +94,7 @@ function award(win){                                 // Erfahrung für neu gesch
   const news=[]; for(let r=r0+1;r<=rankOf(prog.xp);r++) news.push(`Neuer Rang: ${RANKS[r]}${GOLD_RANKS.includes(r)?` · +${RANK_GOLD} Startgold`:''}`);
   for(const it of rankArts()) news.push(lootNews(it,'Artefakt zum Rang'));
   { const it=lootRoll(win); if(it) news.push(lootNews(it,'Artefakt gefunden')); }
-  for(const k of HERO_KEYS) if(heroOpen(k)&&!open0.includes(k)) news.push('Neuer Held: '+HEROES[k].name);
+  for(const k of HERO_KEYS) if(heroOpen(k)&&!open0.includes(k)) news.push('Neuer Spezialist: '+HEROES[k].name);
   for(const m of MAPS) if(mapOpen(m)&&!maps0.includes(m)) news.push('Neue Karte: '+m.name);
   if(mastery(hid)>m0) news.push(`${HEROES[hid].name} ist jetzt Meisterstufe ${mastery(hid)}`);
   return {gainX,news};
@@ -483,14 +483,14 @@ function impact(sh,at){
   } else if(sh.target && !sh.target.dead){ hit(sh.target,s,false,sh.mult); if(s.chain) chainFrom(sh.target,s,sh.mult); }
 }
 
-/* ---------- Held ---------- */
+/* ---------- Spezialist ---------- */
 function makeHero(id,pid,auto,art){
   const h = { id, pid, art:art||NO_ART(), am:1+(art?art.aura:0), def:HEROES[id], placed:false, cd:0, auto:!!auto, buffT:0, gest:0, rec:0, yaw:0, yawT:0, acd:0, lvl:1, rig:null, t:{type:'hero',c:-1,r:-1,x:0,z:0,group:null} };
   h.t.h = h; return h;
 }
 function nearHero(x,z,r){ if(!hero||!hero.placed) return false; const dx=x-hero.t.x, dz=z-hero.t.z; return dx*dx+dz*dz<=r*r; }
 const heroPower = () => 1+.35*(heroLvl()-1);
-/* Der Held greift selbst an: schwach, aber er sieht Getarnte und durchschlägt Panzerung */
+/* Der Spezialist greift selbst an: schwach, aber er sieht Getarnte und durchschlägt Panzerung */
 function heroAttack(dt){
   if(!hero.placed) return; hero.acd-=dt;
   let best=null; for(const e of enemies){ if(e.dead||!nearHero(e.pos.x,e.pos.z,HERO_RANGE)) continue; if(!best||e.remaining<best.remaining) best=e; }

@@ -45,7 +45,7 @@ function applySkin(){
 }
 applySkin();
 
-/* ---------- Held im Startmenü als drehendes Modell ---------- */
+/* ---------- Spezialist im Startmenü als drehendes Modell ---------- */
 const spin = {id:null, grp:null, a:0, ctr:new THREE.Vector3(), d:1, skip:0};
 function heroSpin(dt){
   const cv=document.getElementById('heroSpin');

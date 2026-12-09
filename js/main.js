@@ -40,7 +40,7 @@ function loop(now){
     if(t.head){ for(const s of t.head.userData.spins||[]) s.rotation.y+=dt*2; if(t.firing>0) t.firing-=dt;
       if(t.kick>0){ t.kick=Math.max(0,t.kick-dt*7); if(t.head.userData.recoil) t.head.userData.recoil.position.z=-t.kick*.09; }
       if(t.head.userData.spinZ) t.head.userData.spinZ.rotation.z+=dt*(t.firing>0?18:1.5); } }
-  for(const hero of heroes) if(hero.placed&&hero.rig){ const t=hero.t, rg=hero.rig;           // Helden-Animation: atmen, zum Gegner drehen, Geste bei Fähigkeit
+  for(const hero of heroes) if(hero.placed&&hero.rig){ const t=hero.t, rg=hero.rig;           // Spezialisten-Animation: atmen, zum Gegner drehen, Geste bei Fähigkeit
     if(t.pop<1){ t.pop=Math.min(1,t.pop+dt*5); t.group.scale.setScalar(.4+.6*t.pop); }
     hero.yaw=lerpAngle(hero.yaw,hero.yawT,Math.min(1,dt*8)); rg.body.rotation.y=hero.yaw;
     const sw=hero.gest>0?Math.sin((1-hero.gest)*Math.PI):0, br=Math.sin(clock*2.2);

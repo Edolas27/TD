@@ -15,11 +15,11 @@ Am PC ohne Internet: `index.html` doppelklicken (der Mehrspieler braucht Interne
 | `css/style.css` | Anordnung und schlichtes Aussehen der Oberfläche, inklusive Handy-Layout |
 | `css/skin.css` | Oberfläche im Spielstil: Stahl, Tarnanstrich, Beton, Holz, Papier. Jedes Fenster hat sein eigenes Material. |
 | `js/theme.js` | Farben und Look an einer Stelle |
-| `js/data.js` | Spieldaten: Türme, Pfade, Fusionen, Helden, Gegner, Karten, Schwierigkeiten |
+| `js/data.js` | Spieldaten: Türme, Pfade, Fusionen, Spezialisten, Gegner, Karten, Schwierigkeiten |
 | `js/models.js` | 3D-Modelle aus Code, Vorschaubilder, Ton |
 | `js/scene.js` | Renderer, Licht, Spielfeld, Karten laden |
-| `js/game.js` | Spielzustand, Fortschritt, Bauen, Ausbauen, Gegner, Effekte, Schiessen, Helden |
-| `js/skin.js` | Nahtlose Texturen für die Oberfläche, drehender Held im Startmenü, Tasten-Ton |
+| `js/game.js` | Spielzustand, Fortschritt, Bauen, Ausbauen, Gegner, Effekte, Schiessen, Spezialisten |
+| `js/skin.js` | Nahtlose Texturen für die Oberfläche, drehender Spezialist im Startmenü, Tasten-Ton |
 | `js/waves.js` | Wellen, Lebenskurve, Update-Schleife |
 | `js/camera-input.js` | Kamera, Zoom, Maus und Touch, Tastatur |
 | `js/ui.js` | Leisten, Turmfenster, Menüs, Lexikon, geführte Runde |

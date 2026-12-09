@@ -1,6 +1,6 @@
 /* =====================================================================
-   KRIEGSARTEFAKTE – Ausrüstung für Helden
-   Fünf Seltenheiten, drei Plätze pro Held (Waffe, Ausrüstung, Abzeichen), fünf Sets mit Bonus bei zwei und drei Teilen.
+   KRIEGSARTEFAKTE – Ausrüstung für Spezialisten
+   Fünf Seltenheiten, drei Plätze pro Spezialist (Waffe, Ausrüstung, Abzeichen), fünf Sets mit Bonus bei zwei und drei Teilen.
    Gefunden werden sie nach dem Match; drei gleiche lassen sich zur nächsten Seltenheit verschmelzen.
    Gespeichert in prog: inv = [{u, k, r}], eq = {heldId: [u, u, u]}, pity = Matches ohne Fund.
    ===================================================================== */
@@ -15,9 +15,9 @@ const ART_SLOTS = ['Waffe','Ausrüstung','Abzeichen'];
 /* Grundwerte pro Seltenheit: Prozentwerte als Anteil, gold und lives als feste Zahl */
 const ART_STATS = {
   cd:    {v:[.03,.05,.08,.11,.15], t:v=>`Fähigkeit lädt ${apct(v)} schneller`},
-  aura:  {v:[.04,.07,.10,.14,.18], t:v=>`Wirkbereich des Helden +${apct(v)}`},
-  dmg:   {v:[.06,.10,.15,.20,.26], t:v=>`Schaden des Helden +${apct(v)}`},
-  rate:  {v:[.04,.07,.10,.14,.18], t:v=>`Held feuert ${apct(v)} schneller`},
+  aura:  {v:[.04,.07,.10,.14,.18], t:v=>`Wirkbereich des Spezialisten +${apct(v)}`},
+  dmg:   {v:[.06,.10,.15,.20,.26], t:v=>`Schaden des Spezialisten +${apct(v)}`},
+  rate:  {v:[.04,.07,.10,.14,.18], t:v=>`Spezialist feuert ${apct(v)} schneller`},
   abil:  {v:[.05,.08,.12,.16,.22], t:v=>`Fähigkeit ${apct(v)} stärker`},
   gold:  {v:[4,7,10,14,20],        t:v=>`+${v} Startgold`},
   lives: {v:[1,1,2,2,3],           t:v=>`+${v} Leben zum Start`},
@@ -25,9 +25,9 @@ const ART_STATS = {
 const apct = v => Math.round(v*100)+' %';
 const ART_SETS = {
   pio:  {name:'Pionier',     two:{gold:15},  twoT:'+15 Startgold',                 three:{price:.06}, threeT:'Bauen und Ausbauen kostet 6 % weniger'},
-  auf:  {name:'Aufklärer',   two:{aura:.10}, twoT:'Wirkbereich des Helden +10 %',  three:{see:1},     threeT:'Türme im Wirkbereich des Helden sehen Getarnte'},
-  stu:  {name:'Sturmtrupp',  two:{dmg:.15},  twoT:'Schaden des Helden +15 %',      three:{abil:.25},  threeT:'Fähigkeit 25 % stärker'},
-  art:  {name:'Artillerist', two:{rate:.12}, twoT:'Held feuert 12 % schneller',    three:{tdmg:.05},  threeT:'Türme im Wirkbereich des Helden machen 5 % mehr Schaden'},
+  auf:  {name:'Aufklärer',   two:{aura:.10}, twoT:'Wirkbereich des Spezialisten +10 %',  three:{see:1},     threeT:'Türme im Wirkbereich des Spezialisten sehen Getarnte'},
+  stu:  {name:'Sturmtrupp',  two:{dmg:.15},  twoT:'Schaden des Spezialisten +15 %',      three:{abil:.25},  threeT:'Fähigkeit 25 % stärker'},
+  art:  {name:'Artillerist', two:{rate:.12}, twoT:'Spezialist feuert 12 % schneller',    three:{tdmg:.05},  threeT:'Türme im Wirkbereich des Spezialisten machen 5 % mehr Schaden'},
   ver:  {name:'Versorger',   two:{wgold:3},  twoT:'+3 Gold nach jeder Welle',      three:{cd:.12},    threeT:'Fähigkeit lädt 12 % schneller'},
 };
 /* Schlüssel = Set + Platz. Jedes Teil hat einen festen Grundwert, die Stärke kommt von der Seltenheit. */
@@ -48,7 +48,7 @@ const artItem = u => prog.inv.find(i=>i.u===u);
 const artText = it => ART_STATS[ARTS[it.k].stat].t(ART_STATS[ARTS[it.k].stat].v[it.r]);
 const artName = it => `<b style="color:${RARITY[it.r].col}">${ARTS[it.k].name}</b>`;
 function addArt(k,r){ const it={u:++prog.uid,k,r}; prog.inv.push(it); return it; }
-/* Summe aller Boni der Ausrüstung eines Helden, inklusive Set-Boni */
+/* Summe aller Boni der Ausrüstung eines Spezialisten, inklusive Set-Boni */
 function artOf(hid){
   const a=NO_ART(), sets={}; a.sets=sets;
   for(const u of prog.eq[hid]||[]){ const it=u&&artItem(u); if(!it) continue; const d=ARTS[it.k]; a[d.stat]+=ART_STATS[d.stat].v[it.r]; sets[d.set]=(sets[d.set]||0)+1; }
@@ -60,7 +60,7 @@ const ART_MAX = {cd:.45,aura:.5,dmg:.7,rate:.5,abil:.7,gold:60,lives:8,price:.06
 function artClean(a){ const o=NO_ART(); if(a) for(const k in ART_MAX) o[k]=Math.max(0,Math.min(ART_MAX[k],+a[k]||0)); return o; }
 function equip(hid,u){
   const it=artItem(u); if(!it) return; const slot=ARTS[it.k].slot;
-  for(const h in prog.eq) prog.eq[h]=prog.eq[h].map(x=>x===u?0:x);                // ein Teil kann nur ein Held tragen
+  for(const h in prog.eq) prog.eq[h]=prog.eq[h].map(x=>x===u?0:x);                // ein Teil kann nur ein Spezialist tragen
   const e=prog.eq[hid]=prog.eq[hid]||[0,0,0]; e[slot]=u; saveProg();
 }
 function unequip(hid,slot){ if(prog.eq[hid]){ prog.eq[hid][slot]=0; saveProg(); } }
@@ -142,7 +142,7 @@ function showArts(){
   const sum=[]; for(const k in ART_STATS) if(a[k]) sum.push(ART_STATS[k].t(k==='gold'||k==='lives'?a[k]:a[k]));
   if(a.price) sum.push(ART_SETS.pio.threeT); if(a.see) sum.push(ART_SETS.auf.threeT); if(a.tdmg) sum.push(ART_SETS.art.threeT); if(a.wgold) sum.push(ART_SETS.ver.twoT);
   const inv=prog.inv.filter(it=>ARTS[it.k].slot===artUI.slot).sort((x,y)=>y.r-x.r||x.k.localeCompare(y.k));
-  let h=`<h1>Ausrüstung</h1><div class="sub">Kriegsartefakte verstärken deinen Helden. Du findest sie nach Matches, bei einem Sieg sicher. ${prog.inv.length} im Besitz.</div>
+  let h=`<h1>Ausrüstung</h1><div class="sub">Kriegsartefakte verstärken deinen Spezialisten. Du findest sie nach Matches, bei einem Sieg sicher. ${prog.inv.length} im Besitz.</div>
   <div class="tabs main">${open.map(k=>`<button class="a ${k===hid?'hot':''}" data-ah="${k}">${HEROES[k].name}</button>`).join('')}</div>
   <div class="aslots">${[0,1,2].map(s=>{ const it=eq[s]&&artItem(eq[s]);
     return `<button class="aslot ${s===artUI.slot?'on':''}" data-as="${s}" style="--rc:${it?RARITY[it.r].col:'#ffffff30'}">${it?artIcon(it.k,it.r,46):artIcon(s,0,46)}<span><small>${ART_SLOTS[s]}</small><b>${it?ARTS[it.k].name:'leer'}</b>${it?`<small>${artText(it)}</small>`:''}</span></button>`; }).join('')}</div>

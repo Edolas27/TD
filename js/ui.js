@@ -95,7 +95,7 @@ function setInfo(){
   let h='';
   const b=state.build;
   if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
-  else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Helden. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
+  else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
   else if(b){ const d=TOWERS[b], hv=state.hover, bn=hv?bonus[idx(hv.c,hv.r)]:null;
     h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?' Feld antippen, nochmals tippen zum Bauen.':''}</div>${state.touch&&hv&&!d.wall?'<button class="a hot" data-act="build">Bauen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
@@ -104,7 +104,7 @@ function setInfo(){
     if(bw && (bw-state.wave<=2 || enemies.some(e=>e.type==='breaker')))
       w=` <span class="w">⚠ Räumpanzer ${bw===n&&!enemies.some(e=>e.type==='breaker')?'in dieser Welle':enemies.some(e=>e.type==='breaker')?'unterwegs':'in Welle '+bw}: ${breakWalls.length?`reisst ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} ein (rot markiert)`:'findet keinen Grund, Mauern einzureissen'}.</span>`;
     else if(breakWalls.length) w=` <span class="w">⚠ Räumpanzer (Welle ${bw}) würde ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} einreissen.</span>`;
-    h=`<div class="t"><b>Welle ${n}:</b> ${describeWave(n)}${state.wave===0&&MAP.mode==='maze'?' · Baue zuerst ein Labyrinth!':''}${w}</div>${hero&&!hero.placed?'<button class="a hot" data-act="hero">Held platzieren</button>':''}`;
+    h=`<div class="t"><b>Welle ${n}:</b> ${describeWave(n)}${state.wave===0&&MAP.mode==='maze'?' · Baue zuerst ein Labyrinth!':''}${w}</div>${hero&&!hero.placed?'<button class="a hot" data-act="hero">Spezialist platzieren</button>':''}`;
   }
   if(h!==lastInfo){ infoEl.innerHTML=h; lastInfo=h; }
 }
@@ -116,7 +116,7 @@ function setSel(restore){
   let h='', R='';
   if(t.type==='hero'){
     const hh=t.h, d=hh.def, L=heroLvl();
-    h=`<div class="ph">${imgTag(heroThumb(hh.id),THEME.heroes[hh.id])}<div><b>${d.name}</b><small>${NET.on&&players[hh.pid]?'Held von '+esc(players[hh.pid].name)+' · ':''}Stufe ${L} · greift selbst an · wird alle 5 Wellen stärker</small></div>${X}</div>
+    h=`<div class="ph">${imgTag(heroThumb(hh.id),THEME.heroes[hh.id])}<div><b>${d.name}</b><small>${NET.on&&players[hh.pid]?'Spezialist von '+esc(players[hh.pid].name)+' · ':''}Stufe ${L} · greift selbst an · wird alle 5 Wellen stärker</small></div>${X}</div>
       ${hh===me?`<div class="pa"><button class="a ${hh.auto?'hot':''}" data-act="hauto">Auto-Fähigkeit: ${hh.auto?'an':'aus'}</button><button class="a" data-act="hmove">Versetzen</button></div>`:''}
       <div class="msg"><b style="color:var(--txt)">Passiv:</b> ${d.passive}<br><b style="color:var(--txt)">${d.abil}</b> (Taste Q, alle ${d.cd} s): ${d.active}</div>`;
   } else {
@@ -210,10 +210,10 @@ function showMenu(){
   <p class="sub" style="margin:6px 0 0;font-size:12px">Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>
   <h2>Schwierigkeit</h2>
   <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
-  <h2>Held</h2>
+  <h2>Spezialist</h2>
   <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${k===prefs.hero&&HI&&thumbR?`<canvas class="spin" id="heroSpin" data-h="${k}" width="144" height="144" style="width:72px;height:72px"></canvas>`:imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
     :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
-  <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Held setzt seine Fähigkeit automatisch ein</label>
+  <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Spezialist setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>
   <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})</button>
   <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
@@ -225,12 +225,12 @@ function showMenu(){
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
 }
 let verAsked=false;
-/* ---------- Lexikon: alle Waffen mit Stufen und Fusionen, Gegner, Helden ---------- */
+/* ---------- Lexikon: alle Waffen mit Stufen und Fusionen, Gegner, Spezialisten ---------- */
 const lex = {tab:'w', w:'gun', back:'menu'};
 const enemyThumb = k => thumbOf('en|'+k,()=>BUILD.enemy(k).group);
 function showLex(back){
   if(back) lex.back=back; const sc=back?0:card.scrollTop, PC=THEME.pathColors;
-  let h=`<h1>Lexikon</h1><div class="tabs main">${[['w','Waffen'],['e','Gegner'],['h','Helden']].map(([k,n])=>`<button class="a ${lex.tab===k?'hot':''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
+  let h=`<h1>Lexikon</h1><div class="tabs main">${[['w','Waffen'],['e','Gegner'],['h','Spezialisten']].map(([k,n])=>`<button class="a ${lex.tab===k?'hot':''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
   if(lex.tab==='w'){
     const type=lex.w, d=TOWERS[type], P=PATHS[type], b=d.wall?null:lvStats(type,[0,0,0,0]);
     h+=`<div class="tabs">${TOWER_KEYS.map(k=>`<button class="a ${k===type?'hot':''}" data-lw="${k}">${TOWERS[k].name}</button>`).join('')}</div>
@@ -251,7 +251,7 @@ function showLex(back){
     h+='</div>';
   }
   if(lex.tab==='h'){
-    h+=`<p class="sub">Ein Held pro Match. Er greift selbst an (sieht Getarnte, durchschlägt Panzerung) und steigt alle 5 Wellen eine Stufe: Angriff und Fähigkeit werden je +35 % stärker.</p><div class="lgrid wide">`;
+    h+=`<p class="sub">Ein Spezialist pro Match. Er greift selbst an (sieht Getarnte, durchschlägt Panzerung) und steigt alle 5 Wellen eine Stufe: Angriff und Fähigkeit werden je +35 % stärker.</p><div class="lgrid wide">`;
     for(const k of HERO_KEYS){ const d=HEROES[k];
       h+=`<div class="lt">${imgTag(heroThumb(k),THEME.heroes[k])}<b>${d.name}</b><b style="font-size:12px">Passiv</b>${d.passive}<b style="font-size:12px;margin-top:4px">${d.abil} · alle ${d.cd} s</b>${d.active}</div>`; }
     h+='</div>';
@@ -305,14 +305,14 @@ function clearField(){
 /* cfg: {map, diff, heroes:[{id,auto}], me} – im Einzelspieler aus den eigenen Einstellungen */
 /* ---------- Geführte erste Runde: ein Schritt nach dem anderen, jeder wartet auf die passende Handlung ---------- */
 const TUT = [
-  {t:'Gegner kommen links bei <b>FEIND</b> und wollen rechts zu deiner <b>Basis</b>. Setze zuerst deinen Helden: Tippe ein Feld direkt neben dem Weg an.', ok:()=>hero&&hero.placed},
+  {t:'Gegner kommen links bei <b>FEIND</b> und wollen rechts zu deiner <b>Basis</b>. Setze zuerst deinen Spezialisten: Tippe ein Feld direkt neben dem Weg an.', ok:()=>hero&&hero.placed},
   {t:'Wähle unten das <b>MG-Nest</b> und baue es neben den Weg. Die Pfeile zeigen, wo die Gegner laufen.', hl:'.tb[data-k="mg"]', ok:()=>towers.some(t=>t.type==='mg')},
   {t:'Starte die erste Welle mit dem gelben Knopf.', hl:'#wave', pre:()=>setBuild(null), ok:()=>state.wave>=1},
-  {t:'Türme und Held schiessen von selbst. Jeder Abschuss bringt Gold, jeder Gegner, der durchkommt, kostet Leben.', ok:()=>state.wave>=1&&!waveRunning()},
+  {t:'Türme und Spezialist schiessen von selbst. Jeder Abschuss bringt Gold, jeder Gegner, der durchkommt, kostet Leben.', ok:()=>state.wave>=1&&!waveRunning()},
   {t:'Jetzt das Labyrinth: Öffne <b>Bauten</b>, wähle die <b>Mauer</b> und ziehe eine Reihe quer über den Weg. Die Gegner müssen aussen herum, ihr Weg wird länger. Ganz zumauern geht nicht.',
     hl:()=>state.tab==='b'?'.tb[data-k="wall"]':'.tabb[data-tab="b"]', pre:()=>gain(40), ok:()=>towers.filter(t=>t.type==='wall').length>=4},
   {t:'Tippe dein MG-Nest an und kaufe einen <b>Ausbau</b>. Jeder Turm hat vier Pfade: einer geht bis Stufe V, ein zweiter bis Stufe II.', pre:()=>{ gain(40); setBuild(null); }, ok:()=>towers.some(t=>t.members&&t.members.some(m=>m.lv&&m.lv.some(v=>v>0)))},
-  {t:'Baue mit deinem Gold noch ein oder zwei Türme und starte dann Welle 2. Die Fähigkeit deines Helden lädt sich auf, ihr Knopf sitzt neben «Welle starten».', hl:'#wave', pre:()=>deselect(), ok:()=>state.wave>=2&&!waveRunning()},
+  {t:'Baue mit deinem Gold noch ein oder zwei Türme und starte dann Welle 2. Die Fähigkeit deines Spezialisten lädt sich auf, ihr Knopf sitzt neben «Welle starten».', hl:'#wave', pre:()=>deselect(), ok:()=>state.wave>=2&&!waveRunning()},
   {t:'Geschafft! Zwei gleiche Türme nebeneinander lassen sich später <b>fusionieren</b>, eine <b>Bank</b> bringt laufend Gold, und im <b>Lexikon</b> (Pausenmenü) stehen alle Waffen und Gegner.', end:true},
 ];
 function tutShow(){
@@ -340,7 +340,7 @@ function startMatch(cfg){
   if(NET.host) for(const p of players){ p.hero=heroes[p.pid]; p.gold=DIFFS[cfg.diff].gold+p.hero.art.gold; if(!p.pid) state.gold=p.gold; }
   Object.assign(state,{menu:false,started:true,paused:false,over:false,tab:'w',netRun:0,acting:0});
   ov.classList.add('hide'); recomputePaths(); buildBar(); lastInfo=lastSel=''; resetView(); wake(true); fpsAcc=fpsN=0; updateUI(); fitCamera(); sfx('wave'); drawPlayers();
-  setBuild('hero'); toast(`Platziere deinen Helden: ${hero.def.name}`);
+  setBuild('hero'); toast(`Platziere deinen Spezialisten: ${hero.def.name}`);
   if(PHONE && innerWidth>innerHeight*1.3 && !prefs.rail && !prefs.railTip){ prefs.railTip=1; save(); setTimeout(()=>{ if(state.started&&!state.menu) toast('Tipp: Unter ☰ lässt sich die Bauleiste nach rechts legen, dann ist das Feld grösser',5200); },7000); }
 }
 function showPause(){
@@ -369,12 +369,12 @@ function showHelp(back){
   <h2>Upgrades und Fusion</h2>
   <ul><li>Jede Waffe hat <b>vier Pfade mit fünf Stufen</b>, jede Stufe bringt eine neue Fähigkeit. Ein Turm darf <b>einen Hauptpfad bis Stufe V und einen Nebenpfad bis Stufe II</b> haben.</li>
   <li>Die <b>Bank</b> greift nicht an, zahlt aber während jeder Welle laufend Gold aus.</li>
-  <li>Alle Stufen, Gegner und Helden findest du im <b>Lexikon</b>.</li>
-  <li><b>Mehrspieler:</b> Einer erstellt einen Raum und gibt den sechsstelligen Code weiter. Jeder hat eigenes Gold, einen eigenen Helden und eigene Türme. Abschuss- und Wellengold bekommen alle. In der Spielerliste oben links schickst du per Antippen 25 Gold, «Ping» (Taste G) markiert ein Feld für alle.</li>
+  <li>Alle Stufen, Gegner und Spezialisten findest du im <b>Lexikon</b>.</li>
+  <li><b>Mehrspieler:</b> Einer erstellt einen Raum und gibt den sechsstelligen Code weiter. Jeder hat eigenes Gold, einen eigenen Spezialisten und eigene Türme. Abschuss- und Wellengold bekommen alle. In der Spielerliste oben links schickst du per Antippen 25 Gold, «Ping» (Taste G) markiert ein Feld für alle.</li>
   <li><b>Fusion:</b> Stehen alle vier Pfade einer Waffe auf dem Feld, kannst du zwei, drei oder alle vier Türme verschmelzen. Der neue Turm hat alle Effekte und +15 % Schaden pro zusätzlichem Turm. Die alten Felder bleiben als Fundament stehen. <b>Trennen</b> stellt alle Türme wieder hin. Beides ist gratis.</li>
   <li>Verkaufen: zwischen den Wellen 100 % zurück, während einer Welle 70 %.</li></ul>
-  <h2>Held</h2>
-  <ul><li>Du wählst einen Helden pro Match und stellst ihn aufs Feld. Zwischen den Wellen kannst du ihn gratis versetzen.</li>
+  <h2>Spezialist</h2>
+  <ul><li>Du wählst einen Spezialisten pro Match und stellst ihn aufs Feld. Zwischen den Wellen kannst du ihn gratis versetzen.</li>
   <li>Er hat eine passive Wirkung und eine Fähigkeit mit Abklingzeit. Mit «Auto» setzt er sie selbst ein.</li></ul>
   <h2>Besondere Gegner</h2>
   <ul><li><b>Drohnen</b> fliegen direkt zur Basis. Der Mörser trifft sie nur mit dem Flak-Pfad.</li>

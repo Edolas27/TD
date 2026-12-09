@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Crossfire</title>
-<meta name="claude:search" content="Ein 3D-Tower-Defense-Browserspiel mit Startmenü, zwei Modi (Labyrinth mit freiem Bauen und feste Strecke), mehreren Karten, drei Schwierigkeitsgraden und vier animierten Helden. Fünf Waffentürme mit je vier Upgradepfaden über fünf Stufen, Fusionen, eine Bank und ein Lexikon aller Waffen, Gegner und Helden. Gegnerwellen mit getarnten, gepanzerten und frostimmunen Gegnern, Brechern und Bossen. Läuft mit Maus und Touch im Low-Poly-Spielbrett-Stil.">
+<meta name="claude:search" content="Ein 3D-Tower-Defense-Browserspiel mit Startmenü, zwei Modi (Labyrinth mit freiem Bauen und feste Strecke), mehreren Karten, drei Schwierigkeitsgraden und vier animierten Spezialisten. Fünf Waffentürme mit je vier Upgradepfaden über fünf Stufen, Fusionen, eine Bank und ein Lexikon aller Waffen, Gegner und Spezialisten. Gegnerwellen mit getarnten, gepanzerten und frostimmunen Gegnern, Brechern und Bossen. Läuft mit Maus und Touch im Low-Poly-Spielbrett-Stil.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -495,7 +495,7 @@ body.skin .news{border-radius:5px;background:linear-gradient(#3a2c0699,#1a140399
 /* Titelschild: feine Kratzer im Lack */
 body.skin .card[data-w=menu] .mtitle::after{content:"";position:absolute;inset:4px;border-radius:6px;pointer-events:none;opacity:.5;
   background:linear-gradient(115deg,transparent 0 21%,#ffffff8c 21.2% 21.5%,transparent 21.7% 100%),linear-gradient(98deg,transparent 0 63%,#00000073 63.1% 63.5%,transparent 63.7% 100%),linear-gradient(160deg,transparent 0 78%,#ffffff73 78.1% 78.3%,transparent 78.5% 100%),linear-gradient(72deg,transparent 0 9%,#00000066 9.1% 9.4%,transparent 9.6% 100%)}
-/* Held im Startmenü als drehendes Modell */
+/* Spezialist im Startmenü als drehendes Modell */
 .opt canvas.spin{position:static;inset:auto;display:block;flex:none;touch-action:auto;filter:drop-shadow(0 4px 3px #000b)}
 /* Handy: Fenster füllen den Bildschirm, darum ohne Schieflage und mit schmalerem Rand */
 body.skin.phone .card{padding:calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 18px);border-radius:0}
@@ -544,7 +544,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 13', GAME_NAME='Crossfire';</script>
+<script>const VERSION='9.12. – 14', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -603,7 +603,7 @@ const THEME = {
 </script>
 <script>
 /* =====================================================================
-   SPIELDATEN – Türme, Upgradepfade, Fusionen, Helden, Gegner, Karten
+   SPIELDATEN – Türme, Upgradepfade, Fusionen, Spezialisten, Gegner, Karten
    ===================================================================== */
 const TOWERS = {            // cat: 'w' = Reiter Waffen, 'b' = Reiter Bauten
   mg:     { name:'MG-Nest',       cost:15,  dmg:3,  range:2.2, rate:.24, speed:18, air:1, cat:'w', desc:'Billig und schnell. Die Einstiegswaffe.' },
@@ -1465,7 +1465,7 @@ const fusePool = pool(()=>{ const m=new THREE.Mesh(cone(.2,.4,4),new THREE.MeshB
 const grid = new Array(N).fill(null);
 const towers = [], enemies = [], shots = [], fx = [], spawnQueue = [], undo = [], mines = [];
 let dist = null, bdist = null, breakWalls = [], hero = null, me = null, heroes = [], players = [], uid = 0;
-/* hero = der Held, der gerade handelt (im Einzelspieler immer der eigene); me = eigener Held; heroes = alle Helden im Match */
+/* hero = der Spezialist, der gerade handelt (im Einzelspieler immer der eigene); me = eigener Spezialist; heroes = alle Spezialisten im Match */
 const NET = { on:false, host:false, client:false, pid:0, code:'', link:null, evq:[], acc:0, lobby:null, last:0, rtt:-1, lost:0, lostAt:0, first:false };
 const PCOL = [0xffc23d,0x4da3ff,0x7ddc5a,0xff5a8a];
 const near = (h,x,z,r) => { const dx=x-h.t.x, dz=z-h.t.z; r*=h.am||1; return dx*dx+dz*dz<=r*r; };      // h.am: Wirkbereich durch Artefakte
@@ -1475,7 +1475,7 @@ const HN = (id,x,z,r) => heroes.some(h=>h.id===id&&h.placed&&near(h,x,z,r));
 const gain = g => { if(NET.host){ players[0].gold=state.gold; for(const p of players) p.gold+=g; state.gold=players[0].gold; } else state.gold+=g; };
 const gainTo = (pid,g) => { if(NET.host && pid){ if(players[pid]) players[pid].gold+=g; } else state.gold+=g; };
 const goldOf = pid => NET.host && pid ? (players[pid]?players[pid].gold:0) : state.gold;
-function asPlayer(pid,fn){          // Ersteller führt die Aktion eines Mitspielers mit dessen Gold und Held aus
+function asPlayer(pid,fn){          // Ersteller führt die Aktion eines Mitspielers mit dessen Gold und Spezialist aus
   if(!pid) return fn();
   const P=players[pid], g0=state.gold, b0=state.build, h0=hero;
   state.gold=P.gold; hero=P.hero; state.acting=pid;
@@ -1496,11 +1496,11 @@ const buzz = p => { try{ if(state.touch && !state.acting && navigator.vibrate) n
 let wakeL=null;
 async function wake(on){ try{ if(on){ if(!wakeL && navigator.wakeLock && !document.hidden){ wakeL=await navigator.wakeLock.request('screen'); wakeL.addEventListener('release',()=>{ wakeL=null; }); } } else if(wakeL){ const w=wakeL; wakeL=null; w.release(); } }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && state.started && !state.over) wake(true); });
-/* ---------- Fortschritt über Matches hinweg: Erfahrung und Rang, Medaillen, Freischaltungen, Helden-Meisterschaft ---------- */
+/* ---------- Fortschritt über Matches hinweg: Erfahrung und Rang, Medaillen, Freischaltungen, Spezialisten-Meisterschaft ---------- */
 const RANKS = ['Rekrut','Soldat','Gefreiter','Korporal','Wachtmeister','Feldweibel','Leutnant','Oberleutnant','Hauptmann','Major','Oberst','Brigadier','General'];
 const RANK_XP = [0,40,100,180,280,400,560,760,1000,1300,1700,2200,3000];
-const HERO_RANK = {smith:3, scout:6, eng:9, trade:12};                // Held ab diesem Rang (Index in RANKS): immer zwei Ränge ohne Held dazwischen
-const RANK_GOLD = 10, GOLD_RANKS = [1,4,7,10];                                                  // jeder erreichte Rang ohne Held gibt so viel Startgold (nur Einzelspiel)
+const HERO_RANK = {smith:3, scout:6, eng:9, trade:12};                // Spezialist ab diesem Rang (Index in RANKS): immer zwei Ränge ohne Spezialist dazwischen
+const RANK_GOLD = 10, GOLD_RANKS = [1,4,7,10];                                                  // jeder erreichte Rang ohne Spezialist gibt so viel Startgold (nur Einzelspiel)
 const MAP_MEDALS = {mittel:1, schwer:3};                               // Karten dieser Stufe brauchen so viele Medaillen
 const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f']};
 let prog = null;
@@ -1514,7 +1514,7 @@ const heroOpen = id => rankOf(prog.xp)>=(HERO_RANK[id]||0);
 const mapOpen = m => medals()>=(MAP_MEDALS[m.level]||0) || !!bests[m.id];
 const rankHero = r => HERO_KEYS.find(k=>HERO_RANK[k]===r);
 const rankGold = () => GOLD_RANKS.filter(r=>r<=rankOf(prog.xp)).length*RANK_GOLD;
-const rankGives = r => [rankHero(r)?'Held '+HEROES[rankHero(r)].name:'', GOLD_RANKS.includes(r)?`+${RANK_GOLD} Startgold`:'', ART_RANK[r]!==undefined?`Artefakt (${RARITY[ART_RANK[r]].name})`:''].filter(Boolean).join(' und ');
+const rankGives = r => [rankHero(r)?'Spezialist '+HEROES[rankHero(r)].name:'', GOLD_RANKS.includes(r)?`+${RANK_GOLD} Startgold`:'', ART_RANK[r]!==undefined?`Artefakt (${RARITY[ART_RANK[r]].name})`:''].filter(Boolean).join(' und ');
 /* Rangabzeichen, je höher desto prunkvoller:
    Mannschaft = schlichte Winkel · Unteroffiziere = Winkel mit Bogen und Raute · Offiziere = Schulterstück mit Balken ·
    Stabsoffiziere = doppelt gefasstes Schulterstück mit Eichenlaub · Generäle = Sterne im Lorbeerkranz, der General mit Strahlen und Krone */
@@ -1555,7 +1555,7 @@ function award(win){                                 // Erfahrung für neu gesch
   const news=[]; for(let r=r0+1;r<=rankOf(prog.xp);r++) news.push(`Neuer Rang: ${RANKS[r]}${GOLD_RANKS.includes(r)?` · +${RANK_GOLD} Startgold`:''}`);
   for(const it of rankArts()) news.push(lootNews(it,'Artefakt zum Rang'));
   { const it=lootRoll(win); if(it) news.push(lootNews(it,'Artefakt gefunden')); }
-  for(const k of HERO_KEYS) if(heroOpen(k)&&!open0.includes(k)) news.push('Neuer Held: '+HEROES[k].name);
+  for(const k of HERO_KEYS) if(heroOpen(k)&&!open0.includes(k)) news.push('Neuer Spezialist: '+HEROES[k].name);
   for(const m of MAPS) if(mapOpen(m)&&!maps0.includes(m)) news.push('Neue Karte: '+m.name);
   if(mastery(hid)>m0) news.push(`${HEROES[hid].name} ist jetzt Meisterstufe ${mastery(hid)}`);
   return {gainX,news};
@@ -1944,14 +1944,14 @@ function impact(sh,at){
   } else if(sh.target && !sh.target.dead){ hit(sh.target,s,false,sh.mult); if(s.chain) chainFrom(sh.target,s,sh.mult); }
 }
 
-/* ---------- Held ---------- */
+/* ---------- Spezialist ---------- */
 function makeHero(id,pid,auto,art){
   const h = { id, pid, art:art||NO_ART(), am:1+(art?art.aura:0), def:HEROES[id], placed:false, cd:0, auto:!!auto, buffT:0, gest:0, rec:0, yaw:0, yawT:0, acd:0, lvl:1, rig:null, t:{type:'hero',c:-1,r:-1,x:0,z:0,group:null} };
   h.t.h = h; return h;
 }
 function nearHero(x,z,r){ if(!hero||!hero.placed) return false; const dx=x-hero.t.x, dz=z-hero.t.z; return dx*dx+dz*dz<=r*r; }
 const heroPower = () => 1+.35*(heroLvl()-1);
-/* Der Held greift selbst an: schwach, aber er sieht Getarnte und durchschlägt Panzerung */
+/* Der Spezialist greift selbst an: schwach, aber er sieht Getarnte und durchschlägt Panzerung */
 function heroAttack(dt){
   if(!hero.placed) return; hero.acd-=dt;
   let best=null; for(const e of enemies){ if(e.dead||!nearHero(e.pos.x,e.pos.z,HERO_RANGE)) continue; if(!best||e.remaining<best.remaining) best=e; }
@@ -2098,7 +2098,7 @@ function applySkin(){
 }
 applySkin();
 
-/* ---------- Held im Startmenü als drehendes Modell ---------- */
+/* ---------- Spezialist im Startmenü als drehendes Modell ---------- */
 const spin = {id:null, grp:null, a:0, ctr:new THREE.Vector3(), d:1, skip:0};
 function heroSpin(dt){
   const cv=document.getElementById('heroSpin');
@@ -2624,7 +2624,7 @@ function setInfo(){
   let h='';
   const b=state.build;
   if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
-  else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Helden. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
+  else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
   else if(b){ const d=TOWERS[b], hv=state.hover, bn=hv?bonus[idx(hv.c,hv.r)]:null;
     h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?' Feld antippen, nochmals tippen zum Bauen.':''}</div>${state.touch&&hv&&!d.wall?'<button class="a hot" data-act="build">Bauen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
@@ -2633,7 +2633,7 @@ function setInfo(){
     if(bw && (bw-state.wave<=2 || enemies.some(e=>e.type==='breaker')))
       w=` <span class="w">⚠ Räumpanzer ${bw===n&&!enemies.some(e=>e.type==='breaker')?'in dieser Welle':enemies.some(e=>e.type==='breaker')?'unterwegs':'in Welle '+bw}: ${breakWalls.length?`reisst ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} ein (rot markiert)`:'findet keinen Grund, Mauern einzureissen'}.</span>`;
     else if(breakWalls.length) w=` <span class="w">⚠ Räumpanzer (Welle ${bw}) würde ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} einreissen.</span>`;
-    h=`<div class="t"><b>Welle ${n}:</b> ${describeWave(n)}${state.wave===0&&MAP.mode==='maze'?' · Baue zuerst ein Labyrinth!':''}${w}</div>${hero&&!hero.placed?'<button class="a hot" data-act="hero">Held platzieren</button>':''}`;
+    h=`<div class="t"><b>Welle ${n}:</b> ${describeWave(n)}${state.wave===0&&MAP.mode==='maze'?' · Baue zuerst ein Labyrinth!':''}${w}</div>${hero&&!hero.placed?'<button class="a hot" data-act="hero">Spezialist platzieren</button>':''}`;
   }
   if(h!==lastInfo){ infoEl.innerHTML=h; lastInfo=h; }
 }
@@ -2645,7 +2645,7 @@ function setSel(restore){
   let h='', R='';
   if(t.type==='hero'){
     const hh=t.h, d=hh.def, L=heroLvl();
-    h=`<div class="ph">${imgTag(heroThumb(hh.id),THEME.heroes[hh.id])}<div><b>${d.name}</b><small>${NET.on&&players[hh.pid]?'Held von '+esc(players[hh.pid].name)+' · ':''}Stufe ${L} · greift selbst an · wird alle 5 Wellen stärker</small></div>${X}</div>
+    h=`<div class="ph">${imgTag(heroThumb(hh.id),THEME.heroes[hh.id])}<div><b>${d.name}</b><small>${NET.on&&players[hh.pid]?'Spezialist von '+esc(players[hh.pid].name)+' · ':''}Stufe ${L} · greift selbst an · wird alle 5 Wellen stärker</small></div>${X}</div>
       ${hh===me?`<div class="pa"><button class="a ${hh.auto?'hot':''}" data-act="hauto">Auto-Fähigkeit: ${hh.auto?'an':'aus'}</button><button class="a" data-act="hmove">Versetzen</button></div>`:''}
       <div class="msg"><b style="color:var(--txt)">Passiv:</b> ${d.passive}<br><b style="color:var(--txt)">${d.abil}</b> (Taste Q, alle ${d.cd} s): ${d.active}</div>`;
   } else {
@@ -2739,10 +2739,10 @@ function showMenu(){
   <p class="sub" style="margin:6px 0 0;font-size:12px">Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>
   <h2>Schwierigkeit</h2>
   <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
-  <h2>Held</h2>
+  <h2>Spezialist</h2>
   <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${k===prefs.hero&&HI&&thumbR?`<canvas class="spin" id="heroSpin" data-h="${k}" width="144" height="144" style="width:72px;height:72px"></canvas>`:imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
     :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
-  <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Held setzt seine Fähigkeit automatisch ein</label>
+  <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Spezialist setzt seine Fähigkeit automatisch ein</label>
   <button class="go" id="mPlay">Spielen</button>
   <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})</button>
   <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
@@ -2754,12 +2754,12 @@ function showMenu(){
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
 }
 let verAsked=false;
-/* ---------- Lexikon: alle Waffen mit Stufen und Fusionen, Gegner, Helden ---------- */
+/* ---------- Lexikon: alle Waffen mit Stufen und Fusionen, Gegner, Spezialisten ---------- */
 const lex = {tab:'w', w:'gun', back:'menu'};
 const enemyThumb = k => thumbOf('en|'+k,()=>BUILD.enemy(k).group);
 function showLex(back){
   if(back) lex.back=back; const sc=back?0:card.scrollTop, PC=THEME.pathColors;
-  let h=`<h1>Lexikon</h1><div class="tabs main">${[['w','Waffen'],['e','Gegner'],['h','Helden']].map(([k,n])=>`<button class="a ${lex.tab===k?'hot':''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
+  let h=`<h1>Lexikon</h1><div class="tabs main">${[['w','Waffen'],['e','Gegner'],['h','Spezialisten']].map(([k,n])=>`<button class="a ${lex.tab===k?'hot':''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
   if(lex.tab==='w'){
     const type=lex.w, d=TOWERS[type], P=PATHS[type], b=d.wall?null:lvStats(type,[0,0,0,0]);
     h+=`<div class="tabs">${TOWER_KEYS.map(k=>`<button class="a ${k===type?'hot':''}" data-lw="${k}">${TOWERS[k].name}</button>`).join('')}</div>
@@ -2780,7 +2780,7 @@ function showLex(back){
     h+='</div>';
   }
   if(lex.tab==='h'){
-    h+=`<p class="sub">Ein Held pro Match. Er greift selbst an (sieht Getarnte, durchschlägt Panzerung) und steigt alle 5 Wellen eine Stufe: Angriff und Fähigkeit werden je +35 % stärker.</p><div class="lgrid wide">`;
+    h+=`<p class="sub">Ein Spezialist pro Match. Er greift selbst an (sieht Getarnte, durchschlägt Panzerung) und steigt alle 5 Wellen eine Stufe: Angriff und Fähigkeit werden je +35 % stärker.</p><div class="lgrid wide">`;
     for(const k of HERO_KEYS){ const d=HEROES[k];
       h+=`<div class="lt">${imgTag(heroThumb(k),THEME.heroes[k])}<b>${d.name}</b><b style="font-size:12px">Passiv</b>${d.passive}<b style="font-size:12px;margin-top:4px">${d.abil} · alle ${d.cd} s</b>${d.active}</div>`; }
     h+='</div>';
@@ -2834,14 +2834,14 @@ function clearField(){
 /* cfg: {map, diff, heroes:[{id,auto}], me} – im Einzelspieler aus den eigenen Einstellungen */
 /* ---------- Geführte erste Runde: ein Schritt nach dem anderen, jeder wartet auf die passende Handlung ---------- */
 const TUT = [
-  {t:'Gegner kommen links bei <b>FEIND</b> und wollen rechts zu deiner <b>Basis</b>. Setze zuerst deinen Helden: Tippe ein Feld direkt neben dem Weg an.', ok:()=>hero&&hero.placed},
+  {t:'Gegner kommen links bei <b>FEIND</b> und wollen rechts zu deiner <b>Basis</b>. Setze zuerst deinen Spezialisten: Tippe ein Feld direkt neben dem Weg an.', ok:()=>hero&&hero.placed},
   {t:'Wähle unten das <b>MG-Nest</b> und baue es neben den Weg. Die Pfeile zeigen, wo die Gegner laufen.', hl:'.tb[data-k="mg"]', ok:()=>towers.some(t=>t.type==='mg')},
   {t:'Starte die erste Welle mit dem gelben Knopf.', hl:'#wave', pre:()=>setBuild(null), ok:()=>state.wave>=1},
-  {t:'Türme und Held schiessen von selbst. Jeder Abschuss bringt Gold, jeder Gegner, der durchkommt, kostet Leben.', ok:()=>state.wave>=1&&!waveRunning()},
+  {t:'Türme und Spezialist schiessen von selbst. Jeder Abschuss bringt Gold, jeder Gegner, der durchkommt, kostet Leben.', ok:()=>state.wave>=1&&!waveRunning()},
   {t:'Jetzt das Labyrinth: Öffne <b>Bauten</b>, wähle die <b>Mauer</b> und ziehe eine Reihe quer über den Weg. Die Gegner müssen aussen herum, ihr Weg wird länger. Ganz zumauern geht nicht.',
     hl:()=>state.tab==='b'?'.tb[data-k="wall"]':'.tabb[data-tab="b"]', pre:()=>gain(40), ok:()=>towers.filter(t=>t.type==='wall').length>=4},
   {t:'Tippe dein MG-Nest an und kaufe einen <b>Ausbau</b>. Jeder Turm hat vier Pfade: einer geht bis Stufe V, ein zweiter bis Stufe II.', pre:()=>{ gain(40); setBuild(null); }, ok:()=>towers.some(t=>t.members&&t.members.some(m=>m.lv&&m.lv.some(v=>v>0)))},
-  {t:'Baue mit deinem Gold noch ein oder zwei Türme und starte dann Welle 2. Die Fähigkeit deines Helden lädt sich auf, ihr Knopf sitzt neben «Welle starten».', hl:'#wave', pre:()=>deselect(), ok:()=>state.wave>=2&&!waveRunning()},
+  {t:'Baue mit deinem Gold noch ein oder zwei Türme und starte dann Welle 2. Die Fähigkeit deines Spezialisten lädt sich auf, ihr Knopf sitzt neben «Welle starten».', hl:'#wave', pre:()=>deselect(), ok:()=>state.wave>=2&&!waveRunning()},
   {t:'Geschafft! Zwei gleiche Türme nebeneinander lassen sich später <b>fusionieren</b>, eine <b>Bank</b> bringt laufend Gold, und im <b>Lexikon</b> (Pausenmenü) stehen alle Waffen und Gegner.', end:true},
 ];
 function tutShow(){
@@ -2869,7 +2869,7 @@ function startMatch(cfg){
   if(NET.host) for(const p of players){ p.hero=heroes[p.pid]; p.gold=DIFFS[cfg.diff].gold+p.hero.art.gold; if(!p.pid) state.gold=p.gold; }
   Object.assign(state,{menu:false,started:true,paused:false,over:false,tab:'w',netRun:0,acting:0});
   ov.classList.add('hide'); recomputePaths(); buildBar(); lastInfo=lastSel=''; resetView(); wake(true); fpsAcc=fpsN=0; updateUI(); fitCamera(); sfx('wave'); drawPlayers();
-  setBuild('hero'); toast(`Platziere deinen Helden: ${hero.def.name}`);
+  setBuild('hero'); toast(`Platziere deinen Spezialisten: ${hero.def.name}`);
   if(PHONE && innerWidth>innerHeight*1.3 && !prefs.rail && !prefs.railTip){ prefs.railTip=1; save(); setTimeout(()=>{ if(state.started&&!state.menu) toast('Tipp: Unter ☰ lässt sich die Bauleiste nach rechts legen, dann ist das Feld grösser',5200); },7000); }
 }
 function showPause(){
@@ -2898,12 +2898,12 @@ function showHelp(back){
   <h2>Upgrades und Fusion</h2>
   <ul><li>Jede Waffe hat <b>vier Pfade mit fünf Stufen</b>, jede Stufe bringt eine neue Fähigkeit. Ein Turm darf <b>einen Hauptpfad bis Stufe V und einen Nebenpfad bis Stufe II</b> haben.</li>
   <li>Die <b>Bank</b> greift nicht an, zahlt aber während jeder Welle laufend Gold aus.</li>
-  <li>Alle Stufen, Gegner und Helden findest du im <b>Lexikon</b>.</li>
-  <li><b>Mehrspieler:</b> Einer erstellt einen Raum und gibt den sechsstelligen Code weiter. Jeder hat eigenes Gold, einen eigenen Helden und eigene Türme. Abschuss- und Wellengold bekommen alle. In der Spielerliste oben links schickst du per Antippen 25 Gold, «Ping» (Taste G) markiert ein Feld für alle.</li>
+  <li>Alle Stufen, Gegner und Spezialisten findest du im <b>Lexikon</b>.</li>
+  <li><b>Mehrspieler:</b> Einer erstellt einen Raum und gibt den sechsstelligen Code weiter. Jeder hat eigenes Gold, einen eigenen Spezialisten und eigene Türme. Abschuss- und Wellengold bekommen alle. In der Spielerliste oben links schickst du per Antippen 25 Gold, «Ping» (Taste G) markiert ein Feld für alle.</li>
   <li><b>Fusion:</b> Stehen alle vier Pfade einer Waffe auf dem Feld, kannst du zwei, drei oder alle vier Türme verschmelzen. Der neue Turm hat alle Effekte und +15 % Schaden pro zusätzlichem Turm. Die alten Felder bleiben als Fundament stehen. <b>Trennen</b> stellt alle Türme wieder hin. Beides ist gratis.</li>
   <li>Verkaufen: zwischen den Wellen 100 % zurück, während einer Welle 70 %.</li></ul>
-  <h2>Held</h2>
-  <ul><li>Du wählst einen Helden pro Match und stellst ihn aufs Feld. Zwischen den Wellen kannst du ihn gratis versetzen.</li>
+  <h2>Spezialist</h2>
+  <ul><li>Du wählst einen Spezialisten pro Match und stellst ihn aufs Feld. Zwischen den Wellen kannst du ihn gratis versetzen.</li>
   <li>Er hat eine passive Wirkung und eine Fähigkeit mit Abklingzeit. Mit «Auto» setzt er sie selbst ein.</li></ul>
   <h2>Besondere Gegner</h2>
   <ul><li><b>Drohnen</b> fliegen direkt zur Basis. Der Mörser trifft sie nur mit dem Flak-Pfad.</li>
@@ -2936,8 +2936,8 @@ function gameOver(){
 </script>
 <script>
 /* =====================================================================
-   KRIEGSARTEFAKTE – Ausrüstung für Helden
-   Fünf Seltenheiten, drei Plätze pro Held (Waffe, Ausrüstung, Abzeichen), fünf Sets mit Bonus bei zwei und drei Teilen.
+   KRIEGSARTEFAKTE – Ausrüstung für Spezialisten
+   Fünf Seltenheiten, drei Plätze pro Spezialist (Waffe, Ausrüstung, Abzeichen), fünf Sets mit Bonus bei zwei und drei Teilen.
    Gefunden werden sie nach dem Match; drei gleiche lassen sich zur nächsten Seltenheit verschmelzen.
    Gespeichert in prog: inv = [{u, k, r}], eq = {heldId: [u, u, u]}, pity = Matches ohne Fund.
    ===================================================================== */
@@ -2952,9 +2952,9 @@ const ART_SLOTS = ['Waffe','Ausrüstung','Abzeichen'];
 /* Grundwerte pro Seltenheit: Prozentwerte als Anteil, gold und lives als feste Zahl */
 const ART_STATS = {
   cd:    {v:[.03,.05,.08,.11,.15], t:v=>`Fähigkeit lädt ${apct(v)} schneller`},
-  aura:  {v:[.04,.07,.10,.14,.18], t:v=>`Wirkbereich des Helden +${apct(v)}`},
-  dmg:   {v:[.06,.10,.15,.20,.26], t:v=>`Schaden des Helden +${apct(v)}`},
-  rate:  {v:[.04,.07,.10,.14,.18], t:v=>`Held feuert ${apct(v)} schneller`},
+  aura:  {v:[.04,.07,.10,.14,.18], t:v=>`Wirkbereich des Spezialisten +${apct(v)}`},
+  dmg:   {v:[.06,.10,.15,.20,.26], t:v=>`Schaden des Spezialisten +${apct(v)}`},
+  rate:  {v:[.04,.07,.10,.14,.18], t:v=>`Spezialist feuert ${apct(v)} schneller`},
   abil:  {v:[.05,.08,.12,.16,.22], t:v=>`Fähigkeit ${apct(v)} stärker`},
   gold:  {v:[4,7,10,14,20],        t:v=>`+${v} Startgold`},
   lives: {v:[1,1,2,2,3],           t:v=>`+${v} Leben zum Start`},
@@ -2962,9 +2962,9 @@ const ART_STATS = {
 const apct = v => Math.round(v*100)+' %';
 const ART_SETS = {
   pio:  {name:'Pionier',     two:{gold:15},  twoT:'+15 Startgold',                 three:{price:.06}, threeT:'Bauen und Ausbauen kostet 6 % weniger'},
-  auf:  {name:'Aufklärer',   two:{aura:.10}, twoT:'Wirkbereich des Helden +10 %',  three:{see:1},     threeT:'Türme im Wirkbereich des Helden sehen Getarnte'},
-  stu:  {name:'Sturmtrupp',  two:{dmg:.15},  twoT:'Schaden des Helden +15 %',      three:{abil:.25},  threeT:'Fähigkeit 25 % stärker'},
-  art:  {name:'Artillerist', two:{rate:.12}, twoT:'Held feuert 12 % schneller',    three:{tdmg:.05},  threeT:'Türme im Wirkbereich des Helden machen 5 % mehr Schaden'},
+  auf:  {name:'Aufklärer',   two:{aura:.10}, twoT:'Wirkbereich des Spezialisten +10 %',  three:{see:1},     threeT:'Türme im Wirkbereich des Spezialisten sehen Getarnte'},
+  stu:  {name:'Sturmtrupp',  two:{dmg:.15},  twoT:'Schaden des Spezialisten +15 %',      three:{abil:.25},  threeT:'Fähigkeit 25 % stärker'},
+  art:  {name:'Artillerist', two:{rate:.12}, twoT:'Spezialist feuert 12 % schneller',    three:{tdmg:.05},  threeT:'Türme im Wirkbereich des Spezialisten machen 5 % mehr Schaden'},
   ver:  {name:'Versorger',   two:{wgold:3},  twoT:'+3 Gold nach jeder Welle',      three:{cd:.12},    threeT:'Fähigkeit lädt 12 % schneller'},
 };
 /* Schlüssel = Set + Platz. Jedes Teil hat einen festen Grundwert, die Stärke kommt von der Seltenheit. */
@@ -2985,7 +2985,7 @@ const artItem = u => prog.inv.find(i=>i.u===u);
 const artText = it => ART_STATS[ARTS[it.k].stat].t(ART_STATS[ARTS[it.k].stat].v[it.r]);
 const artName = it => `<b style="color:${RARITY[it.r].col}">${ARTS[it.k].name}</b>`;
 function addArt(k,r){ const it={u:++prog.uid,k,r}; prog.inv.push(it); return it; }
-/* Summe aller Boni der Ausrüstung eines Helden, inklusive Set-Boni */
+/* Summe aller Boni der Ausrüstung eines Spezialisten, inklusive Set-Boni */
 function artOf(hid){
   const a=NO_ART(), sets={}; a.sets=sets;
   for(const u of prog.eq[hid]||[]){ const it=u&&artItem(u); if(!it) continue; const d=ARTS[it.k]; a[d.stat]+=ART_STATS[d.stat].v[it.r]; sets[d.set]=(sets[d.set]||0)+1; }
@@ -2997,7 +2997,7 @@ const ART_MAX = {cd:.45,aura:.5,dmg:.7,rate:.5,abil:.7,gold:60,lives:8,price:.06
 function artClean(a){ const o=NO_ART(); if(a) for(const k in ART_MAX) o[k]=Math.max(0,Math.min(ART_MAX[k],+a[k]||0)); return o; }
 function equip(hid,u){
   const it=artItem(u); if(!it) return; const slot=ARTS[it.k].slot;
-  for(const h in prog.eq) prog.eq[h]=prog.eq[h].map(x=>x===u?0:x);                // ein Teil kann nur ein Held tragen
+  for(const h in prog.eq) prog.eq[h]=prog.eq[h].map(x=>x===u?0:x);                // ein Teil kann nur ein Spezialist tragen
   const e=prog.eq[hid]=prog.eq[hid]||[0,0,0]; e[slot]=u; saveProg();
 }
 function unequip(hid,slot){ if(prog.eq[hid]){ prog.eq[hid][slot]=0; saveProg(); } }
@@ -3079,7 +3079,7 @@ function showArts(){
   const sum=[]; for(const k in ART_STATS) if(a[k]) sum.push(ART_STATS[k].t(k==='gold'||k==='lives'?a[k]:a[k]));
   if(a.price) sum.push(ART_SETS.pio.threeT); if(a.see) sum.push(ART_SETS.auf.threeT); if(a.tdmg) sum.push(ART_SETS.art.threeT); if(a.wgold) sum.push(ART_SETS.ver.twoT);
   const inv=prog.inv.filter(it=>ARTS[it.k].slot===artUI.slot).sort((x,y)=>y.r-x.r||x.k.localeCompare(y.k));
-  let h=`<h1>Ausrüstung</h1><div class="sub">Kriegsartefakte verstärken deinen Helden. Du findest sie nach Matches, bei einem Sieg sicher. ${prog.inv.length} im Besitz.</div>
+  let h=`<h1>Ausrüstung</h1><div class="sub">Kriegsartefakte verstärken deinen Spezialisten. Du findest sie nach Matches, bei einem Sieg sicher. ${prog.inv.length} im Besitz.</div>
   <div class="tabs main">${open.map(k=>`<button class="a ${k===hid?'hot':''}" data-ah="${k}">${HEROES[k].name}</button>`).join('')}</div>
   <div class="aslots">${[0,1,2].map(s=>{ const it=eq[s]&&artItem(eq[s]);
     return `<button class="aslot ${s===artUI.slot?'on':''}" data-as="${s}" style="--rc:${it?RARITY[it.r].col:'#ffffff30'}">${it?artIcon(it.k,it.r,46):artIcon(s,0,46)}<span><small>${ART_SLOTS[s]}</small><b>${it?ARTS[it.k].name:'leer'}</b>${it?`<small>${artText(it)}</small>`:''}</span></button>`; }).join('')}</div>
@@ -3156,7 +3156,7 @@ function openClient(code,ready,fail){
 }
 /* --- Menü: Name, erstellen oder beitreten --- */
 function showMP(msg){
-  openCard(`<h1>Mehrspieler</h1><div class="sub">Koop für bis zu vier Spieler. Jeder hat sein eigenes Gold, seinen Helden und seine Türme.</div>
+  openCard(`<h1>Mehrspieler</h1><div class="sub">Koop für bis zu vier Spieler. Jeder hat sein eigenes Gold, seinen Spezialisten und seine Türme.</div>
   ${msg?`<p class="sub" style="color:#ffb3a8">${esc(msg)}</p>`:''}
   <h2>Dein Name</h2><input class="inp" id="mpName" maxlength="14" value="${esc(prefs.name||'')}" placeholder="Name">
   <h2>Raum erstellen</h2><p class="sub" style="margin:0 0 6px">Karte und Schwierigkeit stellst du danach in der Lobby ein. Du bekommst einen sechsstelligen Code für deine Mitspieler.</p>
@@ -3192,7 +3192,7 @@ function showLobby(){
   openCard(`<h1>Lobby</h1><div class="sub">Gib diesen Code deinen Mitspielern:</div><div class="big" style="letter-spacing:4px">${L.code.slice(0,3)} ${L.code.slice(3)}</div>
   <h2>Spieler (${L.ps.length} von 4)</h2>
   <div class="grid heroes">${L.ps.map((p,i)=>`<div class="opt ${i===L.you?'on':''}" style="cursor:default">${imgTag(heroThumb(p.hero),THEME.heroes[p.hero])}<span><b><i class="dot" style="display:inline-block;background:${hex(PCOL[i])};margin-right:6px"></i>${esc(p.name)}${i===0?' · Ersteller':''}</b><small>${rankBadge(p.rk|0,13)}${RANKS[p.rk|0]||RANKS[0]}</small><small>${HEROES[p.hero].name}</small></span></div>`).join('')}</div>
-  <h2>Dein Held</h2><div class="tabs">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="a ${k===myHero?'hot':''}" data-lh="${k}">${HEROES[k].name}</button>`:`<button class="a lockb" disabled title="Ab Rang ${RANKS[HERO_RANK[k]]}">${HEROES[k].name} · ab ${RANKS[HERO_RANK[k]]}</button>`).join('')}</div>
+  <h2>Dein Spezialist</h2><div class="tabs">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="a ${k===myHero?'hot':''}" data-lh="${k}">${HEROES[k].name}</button>`:`<button class="a lockb" disabled title="Ab Rang ${RANKS[HERO_RANK[k]]}">${HEROES[k].name} · ab ${RANKS[HERO_RANK[k]]}</button>`).join('')}</div>
   <p class="sub" style="margin:0"><b style="color:var(--txt)">${HEROES[myHero].abil}:</b> ${HEROES[myHero].active} ${HEROES[myHero].passive}</p>
   <h2>Karte und Schwierigkeit</h2>
   ${NET.host?`<div class="seg"><select class="inp" id="lbMap">${MAPS.map(x=>mapOpen(x)?`<option value="${x.id}" ${x.id===L.map?'selected':''}>${x.mode==='maze'?'Labyrinth':'Strecke'}: ${x.name} (${x.level})</option>`:`<option disabled>${x.name}: gesperrt, braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'}</option>`).join('')}</select>
@@ -3324,7 +3324,7 @@ function applySnap(S){
     const p=cellPos(a[2],a[3]); t={id,type:a[1],c:a[2],r:a[3],x:p.x,z:p.z,owner:a[4],mode:a[5],cd:0,yaw,buffed:0,sig,members:a[6].map(m=>({lv:m[0].split('').map(Number),c:m[1],r:m[2],spent:m[3]}))};
     buildTowerMesh(t); grid[idx(t.c,t.r)]=t; towers.push(t); for(const m of t.members.slice(1)) addBase(t,m); netIdx.T[id]=t; changed=true; }
   for(const id in netIdx.T) if(!seenT[id]){ removeTower(netIdx.T[id]); delete netIdx.T[id]; changed=true; }
-  /* Helden */
+  /* Spezialisten */
   S.H.forEach((a,i)=>{ const h=heroes[i]; if(!h) return; h.cd=a[4]; if(h!==me) h.auto=!!a[5]; h.yawT=a[6];
     if(a[1] && (!h.placed || h.t.c!==a[2] || h.t.r!==a[3])){ if(h.placed && grid[idx(h.t.c,h.t.r)]===h.t) grid[idx(h.t.c,h.t.r)]=null;
       const p=cellPos(a[2],a[3]); Object.assign(h.t,{c:a[2],r:a[3],x:p.x,z:p.z}); grid[idx(a[2],a[3])]=h.t; h.placed=true; buildTowerMesh(h.t); changed=true; } });
@@ -3420,7 +3420,7 @@ function loop(now){
     if(t.head){ for(const s of t.head.userData.spins||[]) s.rotation.y+=dt*2; if(t.firing>0) t.firing-=dt;
       if(t.kick>0){ t.kick=Math.max(0,t.kick-dt*7); if(t.head.userData.recoil) t.head.userData.recoil.position.z=-t.kick*.09; }
       if(t.head.userData.spinZ) t.head.userData.spinZ.rotation.z+=dt*(t.firing>0?18:1.5); } }
-  for(const hero of heroes) if(hero.placed&&hero.rig){ const t=hero.t, rg=hero.rig;           // Helden-Animation: atmen, zum Gegner drehen, Geste bei Fähigkeit
+  for(const hero of heroes) if(hero.placed&&hero.rig){ const t=hero.t, rg=hero.rig;           // Spezialisten-Animation: atmen, zum Gegner drehen, Geste bei Fähigkeit
     if(t.pop<1){ t.pop=Math.min(1,t.pop+dt*5); t.group.scale.setScalar(.4+.6*t.pop); }
     hero.yaw=lerpAngle(hero.yaw,hero.yawT,Math.min(1,dt*8)); rg.body.rotation.y=hero.yaw;
     const sw=hero.gest>0?Math.sin((1-hero.gest)*Math.PI):0, br=Math.sin(clock*2.2);

@@ -1,5 +1,5 @@
 /* =====================================================================
-   SPIELDATEN – Türme, Upgradepfade, Fusionen, Helden, Gegner, Karten
+   SPIELDATEN – Türme, Upgradepfade, Fusionen, Spezialisten, Gegner, Karten
    ===================================================================== */
 const TOWERS = {            // cat: 'w' = Reiter Waffen, 'b' = Reiter Bauten
   mg:     { name:'MG-Nest',       cost:15,  dmg:3,  range:2.2, rate:.24, speed:18, air:1, cat:'w', desc:'Billig und schnell. Die Einstiegswaffe.' },

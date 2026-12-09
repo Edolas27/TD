@@ -182,7 +182,7 @@ body.skin .news{border-radius:5px;background:linear-gradient(#3a2c0699,#1a140399
 /* Titelschild: feine Kratzer im Lack */
 body.skin .card[data-w=menu] .mtitle::after{content:"";position:absolute;inset:4px;border-radius:6px;pointer-events:none;opacity:.5;
   background:linear-gradient(115deg,transparent 0 21%,#ffffff8c 21.2% 21.5%,transparent 21.7% 100%),linear-gradient(98deg,transparent 0 63%,#00000073 63.1% 63.5%,transparent 63.7% 100%),linear-gradient(160deg,transparent 0 78%,#ffffff73 78.1% 78.3%,transparent 78.5% 100%),linear-gradient(72deg,transparent 0 9%,#00000066 9.1% 9.4%,transparent 9.6% 100%)}
-/* Held im Startmenü als drehendes Modell */
+/* Spezialist im Startmenü als drehendes Modell */
 .opt canvas.spin{position:static;inset:auto;display:block;flex:none;touch-action:auto;filter:drop-shadow(0 4px 3px #000b)}
 /* Handy: Fenster füllen den Bildschirm, darum ohne Schieflage und mit schmalerem Rand */
 body.skin.phone .card{padding:calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 18px);border-radius:0}
