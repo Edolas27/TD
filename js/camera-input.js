@@ -171,6 +171,10 @@ canvas.addEventListener('pointerdown',e=>{
   const raze = b==='raze' || (e.button===2 && (b==='wall'||!b) && MAP.mode==='maze');
   if(e.button===1 || (e.button===2 && !raze)){ if(e.button===1) e.preventDefault(); pan={A:pointAt(e.clientX,e.clientY)}; view.to=null; if(e.button===1) down=null; return; }
   glide=null;
+  if(state.touch && b && b!=='raze' && b!=='wall' && b!=='wire'){       // Bauen am Handy: die Vorschau bleibt stehen. Nur wer sie selbst anfasst, verschiebt sie, sonst wandert die Karte
+    const g=ghostScr(); if(g && (Math.hypot(g.x-e.clientX,g.y-e.clientY)<40 || nearCell(state.hover,c))){ drag={mode:'ghost',ox:g.x-e.clientX,oy:g.y-e.clientY,moved:false}; return; }
+    if(view.zoom>1.02){ pan={A:pointAt(e.clientX,e.clientY),one:true,active:false,vx:0,vz:0,t:performance.now()}; view.to=null; }
+    return; }
   if(e.button===0 && !b && view.zoom>1.02){ pan={A:pointAt(e.clientX,e.clientY),one:true,active:false,vx:0,vz:0,t:performance.now()}; view.to=null; }     // ein Finger (oder linke Maustaste) verschiebt, solange gezoomt ist und nichts gebaut wird
   if(!c) return;
   if(state.touch && !b && !state.aim && !state.fuse && !state.pingMode){ const o=occAt(c);       // lange drücken: Reichweite und Kurzinfo, ohne das Fenster zu öffnen
@@ -183,8 +187,15 @@ canvas.addEventListener('pointerdown',e=>{
     if(!state.touch){ drag.active=true; drag.why=place(c.c,c.r); if(!drag.why) drag.n++; } }
 });
 let glide=null, edge=null;
+function ghostScr(){ const h=state.hover; if(!h||!state.build) return null; const v=cellPos(h.c,h.r).clone().project(camera); return {x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight}; }
+function ghostTo(x,y){ const c2=cellAt(x+drag.ox,y+drag.oy); if(c2 && !same(c2,state.hover)){ state.hover=c2; updateGhost(); updateUI(); } }
+function ghostFetch(){ const a=view.area, c=a?cellAt((a.x0+a.x1)/2,(a.y0+a.y1)/2):cellAt(innerWidth/2,innerHeight/2); if(c){ state.hover=c; updateGhost(); updateUI(); buzz(8); } }
+/* Bauen per Fingertipp: danach rückt die Vorschau auf ein freies Nachbarfeld, damit man gleich weiterbauen kann */
+function touchPlace(){ const h=state.hover, b=state.build; if(!h||!b) return; const why=place(h.c,h.r); if(why){ toast(why); return; }
+  if(state.build===b && b!=='hero'){ for(const [dc,dr] of [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){ const c=h.c+dc, r=h.r+dr; if(!placeCheck(c,r)){ state.hover={c,r}; break; } } updateGhost(); updateUI(); } }
 function previewTo(x,y){ const c2=cellAt(x,y-Math.min(64,innerHeight*.13)); if(c2 && !same(c2,state.hover)){ state.hover=c2; updateGhost(); updateUI(); } }
 function dragTo(c){
+  if(drag.mode==='ghost'){ if(edge) ghostTo(edge.x,edge.y); return; }
   if(drag.mode==='draft'){ if(!c) return; if(!drag.active){ drag.active=true; drag.op=draftOp(drag.start,null); } else if(nearCell(c,drag.last)&&same(c,drag.last)) return;
     for(const k of lineCells(drag.last,c)) draftOp(k,drag.op); drag.last=c; drag.moved=true; draftEval(); updateUI(); return; }
   if(c && !same(c,drag.last)){
@@ -212,9 +223,7 @@ canvas.addEventListener('pointermove',e=>{
     if(pan.one && !pan.active){ if(down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>10 && !peek) pan.active=true; else return; }
     const x0=view.x, z0=view.z, nowT=performance.now(), dtp=Math.max(.008,(nowT-pan.t)/1000); pan.t=nowT;
     anchorTo(pan.A,e.clientX,e.clientY); pan.vx=pan.vx*.5+(view.x-x0)/dtp*.5; pan.vz=pan.vz*.5+(view.z-z0)/dtp*.5; return; }
-  if(e.pointerType!=='mouse' && !drag && down && state.build && state.build!=='wall' && state.build!=='raze'){     // Bauvorschau ein Stück über dem Finger, damit der Daumen sie nicht verdeckt
-    if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>12){ edge={x:e.clientX,y:e.clientY}; previewTo(e.clientX,e.clientY); }
-    return; }
+  if(drag && drag.mode==='ghost'){ if(drag.moved || (down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)){ drag.moved=true; edge={x:e.clientX,y:e.clientY}; ghostTo(e.clientX,e.clientY); } return; }
   const c=cellAt(e.clientX,e.clientY);
   if(drag){ if(drag.mode==='draft' && !drag.active && down && Math.hypot(e.clientX-down.x,e.clientY-down.y)<12) return; edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
   if(e.pointerType!=='mouse') return;
@@ -231,6 +240,7 @@ canvas.addEventListener('pointerup',e=>{
   if(peek){ endPeek(); down=null; drag=null; return; } endPeek();
   if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); down=null;
   const dg=drag; drag=null;
+  if(dg && dg.mode==='ghost'){ if(!dg.moved && moved<=14) touchPlace(); return; }
   if(dg && dg.mode==='draft'){ if(!dg.active && moved<=14) draftOp(dg.start,null,true); draftEval(); updateUI(); return; }
   if(dg && dg.active && (dg.moved || !dg.right)){
     if(dg.mode==='raze'){ if(dg.n) sfx('sell'); }
@@ -247,9 +257,9 @@ canvas.addEventListener('pointerup',e=>{
   if(state.fuse){ const o=occAt(cell); if(o&&canFuse(state.fuse,o)){ const a=state.fuse; fuse(a,o); if(!towers.some(x=>canFuse(a,x))) state.fuse=null; showSel(); updateUI(); } else { state.fuse=null; showSel(); updateUI(); } return; }
   if(b==='raze'){ if(!cell) setBuild(null); else if(razeAt(cell)) sfx('sell'); return; }
   if(b){
+    if(e.pointerType!=='mouse'){ if(!state.hover && cell){ state.hover=cell; updateGhost(); updateUI(); } return; }      // Touch: nur der erste Tipp setzt die Vorschau, danach bleibt sie stehen
     if(!cell){ setBuild(null); return; }
-    if(e.pointerType==='mouse') tryPlace(cell.c,cell.r); else if(nearCell(state.hover,cell)) tryPlace(state.hover.c,state.hover.r);      // Touch: zweiter Tipp bestätigt die Vorschau
-    else { state.hover=cell; updateGhost(); updateUI(); }
+    tryPlace(cell.c,cell.r);
     return;
   }
   const t=occAt(cell); if(t){ lastTap=null; select(t); return; }

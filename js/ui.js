@@ -64,7 +64,7 @@ function abilClick(){
 }
 $('abil').addEventListener('click',abilClick);
 
-infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ const hv=state.hover; tryPlace(hv.c,hv.r); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; state.setPt=null; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
+infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ touchPlace(); return; } if(b&&b.dataset.act==='fetch'){ ghostFetch(); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; state.setPt=null; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
 let pipInfo = null; const selTab={t:null,p:0};
 selEl.addEventListener('click',e=>{
   const t=state.sel; if(!t) return;
@@ -100,13 +100,13 @@ function setInfo(){
   const b=state.build;
   if(state.setPt) h=`<div class="t"><b>${state.setPt.type==='heli'?'Schwebepunkt':'Flugstrecke'}:</b> Tippe auf die Karte. Der Punkt darf höchstens 7 Felder von der Basis entfernt sein.</div><button class="a" data-act="cancel">Abbrechen</button>`;
   else if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
-  else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
+  else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${state.touch?'<button class="a" data-act="fetch">Hierher holen</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
   else if(b && draftOn()){ const d=TOWERS[b], n=draft.add.length, m=draft.del.length, good=n-draft.bad;
     h = n||m ? `<div class="t"><b>Entwurf:</b> ${good?`${good}× ${d.name} für ${draft.cost} Gold`:''}${good&&m?' · ':''}${m?`${m} abreissen (+${draft.back})`:''}${draft.bad?` · <span class="w">${draft.bad} rot: ${(draft.add.find(k=>!k.ok)||{}).why||'geht nicht'}</span>`:''}</div>${good||m?`<button class="a hot" data-act="dbuild">${good?'Bauen':'Abreissen'}</button>`:''}<button class="a" data-act="ddrop">Verwerfen</button>`
       : `<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – mit dem Finger über das Feld ziehen. Nochmals tippen oder ziehen nimmt Stücke wieder weg${b==='wall'?', auf gebauten Mauern markiert es sie zum Abriss':''}.</div><button class="a" data-act="cancel">Fertig</button>`; }
   else if(b){ const d=TOWERS[b], hv=state.hover, bn=hv?bonusAt(hv.c,hv.r):null;
-    h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?' Feld antippen, nochmals tippen zum Bauen.':''}</div>${state.touch&&hv&&!d.wall?'<button class="a hot" data-act="build">Bauen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
+    h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?(hv?' Daran ziehen verschiebt, darauf tippen baut.':' Tippe ein Feld an.'):''}</div>${state.touch&&hv&&!d.wall?'<button class="a hot" data-act="build">Bauen</button>':''}${state.touch&&!d.wall?'<button class="a" data-act="fetch">Hierher holen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
   else {
     const n=state.wave+1, bw=nextBreakerWave(); let w='';
     if(bw && (bw-state.wave<=2 || enemies.some(e=>e.type==='breaker')))
