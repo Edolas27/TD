@@ -21,6 +21,7 @@ function showMore(){
   const el=$('more'); if(!el.hidden){ el.hidden=true; return; }
   el.innerHTML=`<button class="a ${state.auto?'hot':''}" data-m="auto">Auto-Wellen: ${state.auto?'an':'aus'}</button>
     <button class="a" data-m="center">Ganze Karte zeigen</button>
+    <button class="a" data-m="sound">Ton einstellen</button>
     ${innerWidth>innerHeight*1.3?`<button class="a" data-m="rail">Bauleiste: ${prefs.rail?'rechts':'unten'}</button>`:''}
     ${NET.on?'<button class="a" data-m="ping">Ping: Feld markieren</button>':''}
     ${fsOk&&!standalone?'<button class="a" data-m="full">Vollbild</button>':''}
@@ -29,7 +30,7 @@ function showMore(){
 }
 $('bMore').addEventListener('click',showMore);
 $('more').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const m=b.dataset.m; $('more').hidden=true;
-  if(m==='auto') $('bAuto').click(); if(m==='center') viewTo(1,0,0); if(m==='full') toggleFull(); if(m==='home') $('bHome').click();
+  if(m==='auto') $('bAuto').click(); if(m==='center') viewTo(1,0,0); if(m==='sound') showSound('game'); if(m==='full') toggleFull(); if(m==='home') $('bHome').click();
   if(m==='ping'){ state.pingMode=true; toast('Tippe das Feld an, das du markieren willst'); }
   if(m==='rail'){ prefs.rail=!prefs.rail; save(); fitCamera(); } });
 addEventListener('pointerdown',e=>{ if(!$('more').hidden && !e.target.closest('#more,#bMore')) $('more').hidden=true; },true);
@@ -316,7 +317,7 @@ card.addEventListener('click',e=>{
   if(id==='mSound') showSound('menu');
   if(id==='sMute'){ muted=!muted; save(); showSound(card.dataset.sback); if(!muted) sfx('build'); }
   if(id==='sReset'){ prefs.vol=Object.assign({},VOL0); muted=false; save(); volApply(); showSound(card.dataset.sback); sfx('build'); }
-  if(id==='sBack'){ if(card.dataset.sback==='pause') showPause(); else showMenu(); }
+  if(id==='sBack'){ if(card.dataset.sback==='pause') showPause(); else if(card.dataset.sback==='game') ov.classList.add('hide'); else showMenu(); }
   if(id==='pFull'||id==='mFull') toggleFull();
   if(id==='pDetail'){ setDetail(!HI); showPause(); }
   if(id==='pNum'){ prefs.dmgNum=prefs.dmgNum===false; save(); showPause(); }
