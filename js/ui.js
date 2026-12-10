@@ -64,7 +64,7 @@ function abilClick(){
 }
 $('abil').addEventListener('click',abilClick);
 
-infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ const hv=state.hover; tryPlace(hv.c,hv.r); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
+infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ const hv=state.hover; tryPlace(hv.c,hv.r); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; state.setPt=null; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
 let pipInfo = null; const selTab={t:null,p:0};
 selEl.addEventListener('click',e=>{
   const t=state.sel; if(!t) return;
@@ -77,6 +77,8 @@ selEl.addEventListener('click',e=>{
   if(a==='close') deselect();
   if(a==='mode'){ const i=MODES.findIndex(m=>m[0]===t.mode); t.mode=MODES[(i+1)%MODES.length][0]; if(NET.client) netSend({t:'cmd',a:'mode',id:t.id,m:t.mode}); updateUI(); }
   if(a==='split') split(t);
+  if(a==='route'){ const rs=routesOf(t); if(rs.length<2) toast('Weitere Flugbahnen kommen mit den Ausbauten: Jagdflieger II, Bomber II, Aufklärer II',3600); else { const nx=rs[(rs.indexOf(t.route||'circle')+1)%rs.length]; if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:nx}); t.route=nx; } else setRoute(t,nx); if(nx==='line' && t.rx===undefined){ state.setPt=t; toast('Tippe auf die Karte: Dorthin fliegt das Flugzeug und wieder zurück',3600); } routeShow(t); updateUI(); } }
+  if(a==='point'){ state.setPt=state.setPt===t?null:t; if(state.setPt) toast(t.type==='heli'?'Tippe auf die Karte: Dort schwebt der Hubschrauber':'Tippe auf die Karte: Dorthin fliegt das Flugzeug und wieder zurück',3400); updateUI(); }
   if(a==='fuse'){
     if(state.fuse){ state.fuse=null; }
     else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad auf Stufe V');
@@ -96,7 +98,8 @@ let lastInfo='', lastSel='';
 function setInfo(){
   let h='';
   const b=state.build;
-  if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
+  if(state.setPt) h=`<div class="t"><b>${state.setPt.type==='heli'?'Schwebepunkt':'Flugstrecke'}:</b> Tippe auf die Karte. Der Punkt darf höchstens 7 Felder von der Basis entfernt sein.</div><button class="a" data-act="cancel">Abbrechen</button>`;
+  else if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
   else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
   else if(b && draftOn()){ const d=TOWERS[b], n=draft.add.length, m=draft.del.length, good=n-draft.bad;
@@ -135,6 +138,8 @@ function setSel(restore){
         : `Schaden ${f1(s.dmg)} · ${f1(1/s.rate)}/s · Reichweite ${s.range>15?'ganze Karte':f1(s.range)}<br>${s.air?'Boden + Luft':'nur Boden'}${s.see?' · sieht Getarnte':''}${s.ap||s.splash?' · knackt Panzer':''}${t.buffed?' · verstärkt':''}${bn?' · Bonusfeld':''}`;
       let btn='';
       btn=(s.dmg&&!d.mine?`<button class="a" data-act="mode">Ziel: ${MODES.find(m=>m[0]===t.mode)[1]}</button>`:'')
+        +(t.type==='air'?`<button class="a" data-act="route">Bahn: ${(ROUTES.find(r=>r[0]===(t.route||'circle'))||ROUTES[0])[1]}${routesOf(t).length>1?' ›':''}</button>${t.route==='line'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Strecke setzen</button>`:''}`:'')
+        +(t.type==='heli'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Schwebepunkt setzen</button>`:'')
         +(!FUSION[t.type]?'':t.members.length<FUSE_MAX?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&state.gold>=FUSE_COST?'':'off'}" data-act="fuse">Fusion · ${FUSE_COST}</button>`:'')
         +(fused?`<button class="a" data-act="split">Trennen</button>`:'');
       h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?'Fusion · ':''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
@@ -251,10 +256,14 @@ function showLex(back){
   if(lex.tab==='w'){
     const type=lex.w, d=TOWERS[type], P=PATHS[type], b=d.wall?null:lvStats(type,[0,0,0,0]);
     h+=`<div class="tabs">${TOWER_KEYS.map(k=>`<button class="a ${k===type?'hot':''}" data-lw="${k}">${TOWERS[k].name}</button>`).join('')}</div>
-    <div class="lhead">${thumbTag(type)}<div><b>${d.name}</b> · ${d.cost} Gold<br>${d.desc}${b&&b.dmg&&!d.mine?`<br><small>Schaden ${f1(b.dmg)} · ${f1(1/b.rate)}/s · Reichweite ${b.range>15?'ganze Karte':f1(b.range)} · ${b.air?'Boden und Luft':'nur Boden'}${b.see?' · sieht Getarnte':''}${b.ap||b.splash?' · knackt Panzerung':''}</small>`:''}</div></div>`;
+    <div class="lhead">${thumbTag(type)}<div><b>${d.name}</b> · ${d.cost} Gold<br>${d.desc}${b&&b.dmg&&!d.mine?`<br><small>Schaden ${f1(b.dmg)} · ${f1(1/b.rate)}/s · ${d.craft?'Angriffsradius um das Fluggerät':'Reichweite'} ${b.range>15?'ganze Karte':f1(b.range)} · ${b.air?'Boden und Luft':'nur Boden'}${b.see?' · sieht Getarnte':''}${b.ap||b.splash?' · knackt Panzerung':''}</small>`:''}</div></div>`;
+    if(type==='air') h+=`<p class="sub" style="margin:10px 0 0"><b>Flugbahnen:</b> Am Anfang kreist das Flugzeug um die Basis. «Acht» kommt mit Jagdflieger II, «Linie» (Strecke selbst legen) mit Bomber II, «Grosser Kreis» mit Aufklärer II. Ab Jagdflieger IV verfolgt es den vordersten Gegner, ab Stufe IV in einem Pfad startet ein zweites Flugzeug. Zwischen den Wellen landet es. Flakpanzer zwingen es für 5 Sekunden zur Basis zurück.</p>`;
+    if(type==='heli') h+=`<p class="sub" style="margin:10px 0 0"><b>Schwebepunkt:</b> Der Hubschrauber schwebt über einem Punkt, den du im Turmfenster setzt, höchstens 7 Felder von der Basis. Flakpanzer zwingen ihn für 5 Sekunden zur Basis zurück.</p>`;
+    if(d.water) h+=`<p class="sub" style="margin:10px 0 0"><b>Nur auf Wasser:</b> Jede Karte hat mindestens einen Teich, pro Wasserfeld passt ein Boot.</p>`;
+    if(d.noFuse) h+=`<p class="sub" style="margin:6px 0 0">Diese Waffe lässt sich nicht fusionieren.</p>`;
     if(P){ h+=`<p class="sub" style="margin:10px 0 0">Ein Turm darf einen Hauptpfad bis Stufe V und einen Nebenpfad bis Stufe II haben.</p>`;
       P.forEach((path,p)=>{ h+=`<h2 style="color:${hex(PC[p])}">Pfad ${p+1}: ${path.name}</h2><div class="lrow">`;
-        for(let t=1;t<=MAX_TIER;t++){ const lv=[0,0,0,0]; lv[p]=t; h+=`<div class="lt">${thumbTag(type,lv)}<b>${ROMAN[t]} · ${path.names[t-1]}</b>${upgradeText(type,[0,0,0,0],p,t)}<span class="c">${Math.round(d.cost*TIER_COST[t-1]/5)*5} Gold</span></div>`; }
+        for(let t=1;t<=MAX_TIER;t++){ const lv=[0,0,0,0]; lv[p]=t; h+=`<div class="lt">${thumbTag(type,lv)}<b>${ROMAN[t]} · ${path.names[t-1]}</b>${upgradeText(type,[0,0,0,0],p,t)}<span class="c">${Math.round((d.cost*.85+12)*TIER_COST[t-1]/5)*5} Gold</span></div>`; }
         h+='</div>'; }); }
     if(FUSION[type]){ h+=`<h2>Fusionen</h2><p class="sub" style="margin:0 0 8px">Zwei Türme mit verschiedenen Hauptpfaden auf Stufe V lassen sich für ${FUSE_COST} Gold verschmelzen, ein dritter für weitere ${FUSE_COST}: alle Effekte zusammen, +15 % Schaden pro zusätzlichem Turm.</p><div class="lgrid">`;
       for(const mk of Object.keys(FUSION[type]).map(Number).filter(x=>x!==15).sort((x,y)=>x.toString(2).replace(/0/g,'').length-y.toString(2).replace(/0/g,'').length||x-y)){

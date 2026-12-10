@@ -32,11 +32,12 @@ function label(text,color){
 }
 
 /* ---------- Karte laden ---------- */
-let MAP = null, walk = new Uint8Array(N), rock = new Uint8Array(N), bonus = {}, SPAWNS = [], GOAL = {c:0,r:0}, ENTRIES = [];
+let MAP = null, walk = new Uint8Array(N), rock = new Uint8Array(N), water = new Uint8Array(N), bonus = {}, SPAWNS = [], GOAL = {c:0,r:0}, ENTRIES = [];
 let portalRings = [], spawnArrows = [], EDIRS = [];
 function loadMap(m){
   MAP = m; walk.fill(0); rock.fill(0); bonus = {};
-  for(const [c,r] of m.rocks||[]) rock[idx(c,r)] = 1;
+  water.fill(0); for(const [c,r] of m.rocks||[]) rock[idx(c,r)] = 1;
+  { const R=m.rocks||[], wet=themeOf(m).obs==='water'; R.forEach(([c,r],k)=>{ if(wet || k===0 || (R.length>2 && k===R.length-1)) water[idx(c,r)]=1; }); }      // jede Karte hat Wasser: auf Seekarten alle Hindernisse, sonst ein bis zwei Teiche
   if(m.mode==='maze'){
     for(let i=0;i<N;i++) walk[i] = rock[i]?0:1;
     SPAWNS = m.spawns.map(([c,r])=>({c,r})); GOAL = {c:m.goal[0],r:m.goal[1]};

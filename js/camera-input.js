@@ -122,7 +122,7 @@ function updateGhost(){
   const h=state.hover, b=state.build, show=!!(b && h);
   gridDots(b && b!=='raze');
   if(ghost) ghost.visible=show; cellMark.visible=show;
-  const rng = b==='hero' ? (['cmd','ice','smith','scout'].includes(hero.id)?HERO_AURA:HERO_RANGE) : b&&TOWERS[b]&&!TOWERS[b].wall ? (TOWERS[b].range||0)*((h&&bonusAt(h.c,h.r))==='range'?1.2:1) : 0;
+  const rng = b==='hero' ? (['cmd','ice','smith','scout'].includes(hero.id)?HERO_AURA:HERO_RANGE) : b&&TOWERS[b]&&!TOWERS[b].wall ? (b==='air'?ORBIT.circle:b==='heli'?0:(TOWERS[b].range||0)*((h&&bonusAt(h.c,h.r))==='range'?1.2:1)) : 0;
   ringGhost.visible=show && rng>0 && rng<15;
   if(!show) return;
   const p=cellPos(h.c,h.r); let ok;
@@ -134,7 +134,14 @@ function updateGhost(){
   ringGhost.userData.edge.material.color.setHex(col); ringGhost.userData.fill.material.color.setHex(col);
 }
 const rangeOf = t => !t ? 0 : t.type==='hero' ? (t.h.id==='eng'?3.2*t.h.am:['cmd','ice','smith','scout'].includes(t.h.id)?HERO_AURA*t.h.am:HERO_RANGE) : t.stats ? t.stats.range : 0;
-function showRing(t){ const rng=rangeOf(t); ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); } }
+/* Flugbahn des gewählten Flugplatzes oder Schwebepunkt des Hubschraubers als Linie auf der Karte */
+let routeL=null;
+function routeShow(t){ if(routeL){ scene.remove(routeL); routeL.geometry.dispose(); routeL.material.dispose(); routeL=null; } if(!t || !t.crafts || !towers.includes(t)) return; const pts=[], Y=.06;
+  if(t.type==='heli'){ pts.push(new THREE.Vector3(t.x,Y,t.z)); const R=t.stats?t.stats.range:2; for(let i=0;i<=40;i++){ const a=i/40*TAU+Math.atan2(t.x-t.rx,t.z-t.rz); pts.push(new THREE.Vector3(t.rx+Math.sin(a)*R,Y,t.rz+Math.cos(a)*R)); } }
+  else if(t.route==='line' && t.rx!==undefined){ pts.push(new THREE.Vector3(t.x,Y,t.z),new THREE.Vector3(t.rx,Y,t.rz)); }
+  else for(let i=0;i<=72;i++){ const q=routeAt(t,i/72*TAU); pts.push(new THREE.Vector3(q[0],Y,q[1])); }
+  routeL=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xfff2b0,transparent:true,opacity:.9,depthTest:false})); routeL.renderOrder=5; scene.add(routeL); }
+function showRing(t){ routeShow(t); if(t && t.crafts){ ringSel.visible=false; return; } const rng=rangeOf(t); ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); } }
 function showSel(){
   const t=state.sel; selFrame.visible=selArrow.visible=!!t;
   if(t){ selFrame.position.set(t.x,.02,t.z); selArrow.position.set(t.x,t.topY+.45,t.z); }
@@ -234,6 +241,7 @@ canvas.addEventListener('pointerup',e=>{
   if(moved>14 || state.over || !state.started || state.menu) return;
   if(e.button===2){ if(state.build) setBuild(null); else if(state.aim){ state.aim=false; updateUI(); } else deselect(); return; }
   const cell=cellAt(e.clientX,e.clientY), b=state.build;
+  if(state.setPt){ const t=state.setPt, p=pointAt(e.clientX,e.clientY); state.setPt=null; if(p && towers.includes(t)){ if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:t.route||'circle',x:p.x,z:p.z}); t.rx=p.x; t.rz=p.z; } else setRoute(t,t.route,p.x,p.z); buzz(12); sfx('ui'); } routeShow(state.sel); updateUI(); return; }      // Schwebepunkt oder Flugstrecke setzen
   if(state.pingMode){ state.pingMode=false; const p=pointAt(e.clientX,e.clientY); if(p) netPing(p.x,p.z); return; }
   if(state.aim){ const p=pointAt(e.clientX,e.clientY); state.aim=false; if(p&&cell){ p.y=0; useAbility(p); } updateUI(); return; }
   if(state.fuse){ const o=occAt(cell); if(o&&canFuse(state.fuse,o)){ const a=state.fuse; fuse(a,o); if(!towers.some(x=>canFuse(a,x))) state.fuse=null; showSel(); updateUI(); } else { state.fuse=null; showSel(); updateUI(); } return; }

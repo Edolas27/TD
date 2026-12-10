@@ -64,6 +64,74 @@ const UP = new THREE.Vector3(0,1,0), H = Math.PI/2, TAU = Math.PI*2;
 const hex = c => '#'+c.toString(16).padStart(6,'0');
 
 const BUILD = {
+  /* Flugzeug und Hubschrauber: fliegen frei über der Karte, Spitze zeigt nach +z */
+  craft(type, lv){
+    lv=lv||[0,0,0,0]; const T=THEME.towers[type], g=new THREE.Group(), mx=Math.max(...lv), add=q=>{ g.add(q); return q; }, C=M(T.color,{tex:'camo'}), A=M(T.accent,{roughness:.7}), Dk=M(0x1c1f1a,{roughness:.8}), Gl=M(0x9fd0e8,{roughness:.15,metalness:.5}), St=M(0x8a8f88,{metalness:.6,roughness:.4}),
+      PC=i=>M(shade(THEME.pathColors[i],.72),{roughness:.6}), disc=(r,op)=>{ const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.004,14),new THREE.MeshBasicMaterial({color:0xcfd6d0,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide})); q.userData.own=true; return q; };
+    if(type==='air'){ const bomb=lv[1]>=1, fat=bomb?1.3:1;
+      { const f=add(mesh(cyl(.05*fat,.026,.5,8),C,0,0,0,H)); add(mesh(cone(.05*fat,.1,8),A,0,0,.3,H)); add(mesh(ball(.04*fat),Gl,0,.035,.1)).scale.set(.8,.7,1.5); }
+      add(mesh(box(.7+(bomb?.12:0),.016,.15),C,0,-.005,.05)); for(const sx of [-1,1]){ add(mesh(box(.1,.018,.15),mx?PC(lv.indexOf(mx)):A,sx*(.3+(bomb?.06:0)),-.004,.05)); }                                    // Tragfläche mit Kennstreifen
+      add(mesh(box(.26,.012,.085),C,0,.005,-.22)); add(mesh(box(.012,.11,.1),A,0,.055,-.21));
+      if(bomb) for(const sx of [-1,1]){ add(mesh(cyl(.03,.03,.14,6),A,sx*.17,-.02,.09,H)); const p2=disc(.07,.35); p2.rotation.x=H; p2.position.set(sx*.17,-.02,.17); add(p2); (g.userData.props=g.userData.props||[]).push(p2); }
+      { const p=disc(.12,.4); p.rotation.x=H; p.position.set(0,0,.355); add(p); (g.userData.props=g.userData.props||[]).push(p); }
+      if(lv[0]>=1) for(const sx of [-1,1]) add(mesh(cyl(.008,.008,.12,5),Dk,sx*.12,-.012,.13,H));                                                                         // Bordkanonen
+      if(lv[3]>=1) for(const sx of [-1,1]) for(let i=0;i<Math.min(2,lv[3]);i++) add(mesh(cyl(.012,.012,.13,5),M(0xa23a2c,{roughness:.6}),sx*(.2+i*.07),-.03,.06,H));      // Raketen unter den Flügeln
+      if(lv[2]>=1) add(mesh(ball(.03),Gl,0,-.045,.0));                                                                                                                 // Kamera
+      for(const sx of [-1,1]) add(mesh(cyl(.02,.02,.02,6),Dk,sx*.08,-.07,.08)).rotation.z=H; add(mesh(box(.01,.06,.01),St,.08,-.04,.08)); add(mesh(box(.01,.06,.01),St,-.08,-.04,.08));
+      g.scale.setScalar(1+mx*.05); }
+    else { add(mesh(ball(.11),C,0,0,.02)).scale.set(1,.9,1.6); add(mesh(ball(.085),Gl,0,.012,.14)).scale.set(1,.8,1); { const bm=add(mesh(box(.035,.035,.34),C,0,.02,-.3)); bm.rotation.x=.06; } add(mesh(box(.012,.1,.06),A,0,.07,-.45));
+      { const tr=disc(.06,.4); tr.rotation.z=H; tr.position.set(.03,.06,-.46); add(tr); (g.userData.props=g.userData.props||[]).push(tr); }
+      for(const sx of [-1,1]){ add(mesh(box(.012,.012,.3),St,sx*.09,-.13,.02)); for(const z of [-.06,.1]) add(mesh(box(.01,.06,.01),St,sx*.085,-.1,z)); }
+      add(mesh(cyl(.014,.014,.06,6),Dk,0,.12,.0)); const rt=new THREE.Group(); rt.position.set(0,.155,0); for(let i=0;i<2;i++){ const b=mesh(box(.66,.008,.045),Dk,0,0,0); b.rotation.y=i*H; rt.add(b); } { const d2=disc(.33,.14); rt.add(d2); } add(rt); g.userData.rotor=rt;
+      add(mesh(cyl(.012,.012,.12,5),Dk,0,-.07,.17,H));                                                                                                                 // Bordkanone unter der Nase
+      if(lv[1]>=1) for(const sx of [-1,1]){ add(mesh(box(.12,.012,.05),C,sx*.13,-.03,.02)); add(mesh(cyl(.028,.028,.13,7),A,sx*.17,-.05,.03,H)); }                        // Raketenpods
+      if(lv[2]>=1) add(mesh(ball(.03),M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.8}),0,-.06,.2));                                                                  // Suchscheinwerfer
+      if(lv[3]>=2) for(const sx of [-1,1]) add(mesh(cyl(.008,.008,.12,5),Dk,sx*.115,-.01,.06)).rotation.z=H;                                                             // Seitentür-MG
+      add(mesh(box(.06,.035,.2),mx?PC(lv.indexOf(mx)):A,0,.085,-.02));
+      g.scale.setScalar(1+mx*.05); }
+    g.traverse(o=>{ if(o.isMesh&&o.material&&o.material.transparent) o.castShadow=false; });
+    return {group:g};
+  },
+  /* Startbasen und Boote: Flugplatz, Heliport, Kanonenboot, U-Boot */
+  special(type, lv){
+    const T=THEME.towers[type], g=new THREE.Group(), mx=Math.max(...lv), add=q=>{ g.add(q); return q; }, C=M(T.color,{tex:'camo'}), A=M(T.accent,{roughness:.7}), Dk=M(0x1c1f1a,{roughness:.8}), Co=M(0x7a7d74,{tex:'concrete'}), Wh=M(0xe8e4d4,{roughness:.8}), St=M(0x8a8f88,{metalness:.6,roughness:.4}), Ye=M(0xd9b23a,{roughness:.6}),
+      main=Math.max(0,lv.indexOf(mx)), PC=M(shade(THEME.pathColors[main],.72),{roughness:.6});
+    if(type==='air'){
+      add(mesh(box(.94,.05,.94),Co,0,.025,0)); add(mesh(box(.3,.012,.92),Dk,.12,.056,0)); for(let i=0;i<4;i++) add(mesh(box(.03,.006,.1),Wh,.12,.064,-.33+i*.22)); for(const z of [-.44,.44]) add(mesh(box(.3,.006,.03),Ye,.12,.064,z));
+      { const hg=add(mesh(new THREE.CylinderGeometry(.19,.19,.36,10,1,false,H,Math.PI),M(T.color,{tex:'camo',side:THREE.DoubleSide}),-.27,.05,-.2,H)); add(mesh(box(.36,.19,.012),A,-.27,.1,-.375)); add(mesh(box(.05,.012,.36),mx?PC:A,-.27,.243,-.2)); }      // Hangar mit Kennstreifen
+      add(mesh(cyl(.008,.008,.34,5),St,-.4,.22,.36)); { const ws=add(mesh(cone(.035,.13,6),M(0xe07a2e,{roughness:.7}),-.34,.37,.36)); ws.rotation.z=-H; }                                    // Windsack
+      for(let i=0;i<Math.min(3,mx);i++) add(mesh(cyl(.045,.045,.11,8),i%2?M(0x8a3a2a,{roughness:.7}):A,-.4+i*.1,.105,.12));                                                         // Treibstofffässer
+      if(mx>=3) for(const z of [-.4,0,.4]) add(mesh(ball(.018),M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}),.3,.07,z));                                                    // Pistenlichter
+      if(mx>=4){ add(mesh(cyl(.01,.01,.3,5),St,-.42,.2,-.42)); const ds=add(mesh(cyl(.07,.02,.03,10),St,-.42,.36,-.42)); ds.rotation.x=.9; }                                          // Funkmast
+      const pk=BUILD.craft('air',lv).group; pk.position.set(.12,.14,.02); pk.scale.multiplyScalar(.95); g.add(pk); g.userData.parked=pk;
+      return {group:g, head:null, muzzleY:.4, mlen:0, mx}; }
+    if(type==='heli'){
+      add(mesh(cyl(.45,.47,.05,18),Co,0,.025,0)); { const rg=add(mesh(new THREE.TorusGeometry(.36,.014,4,24),Ye,0,.054,0)); rg.rotation.x=H; } for(const sx of [-1,1]) add(mesh(box(.035,.006,.26),Wh,sx*.09,.056,0)); add(mesh(box(.18,.006,.035),Wh,0,.056,0));
+      for(let i=0;i<4;i++){ const an=i*H+.78; add(mesh(ball(.02),M(0xff5a4a,{emissive:0xff5a4a,emissiveIntensity:.9}),Math.sin(an)*.42,.07,Math.cos(an)*.42)); }
+      add(mesh(box(.05,.012,.14),mx?PC:A,.43,.056,0)); if(mx>=2){ add(mesh(box(.16,.1,.1),A,-.52,.07,-.2)); add(mesh(cyl(.04,.04,.1,8),M(0x8a3a2a,{roughness:.7}),-.52,.07,-.05)); }
+      if(mx>=4){ add(mesh(cyl(.01,.01,.3,5),St,-.5,.17,.25)); add(mesh(ball(.022),M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}),-.5,.33,.25)); }
+      const pk=BUILD.craft('heli',lv).group; pk.position.set(0,.2,0); g.add(pk); g.userData.parked=pk;
+      return {group:g, head:null, muzzleY:.4, mlen:0, mx}; }
+    const hull=new THREE.Group(); g.add(hull); const ha=q=>{ hull.add(q); return q; };
+    { const rp=new THREE.Mesh(new THREE.RingGeometry(.3,.52,24),new THREE.MeshBasicMaterial({color:0xdff3ff,transparent:true,opacity:.28,depthWrite:false})); rp.userData.own=true; rp.rotation.x=-H; rp.position.y=.035; rp.scale.set(.8,1.2,1); g.add(rp); }      // Kielwasser
+    if(type==='boat'){ const a=lv[0], b=lv[1], c=lv[2], d2=lv[3];
+      ha(mesh(box(.34,.13,.6),C,0,.1,-.04)); { const bw=ha(mesh(cone(.24,.3,4),C,0,.1,.4)); bw.rotation.set(H,0,Math.PI/4); bw.scale.set(1,1,.54); } ha(mesh(box(.36,.02,.62),A,0,.17,-.04)); ha(mesh(box(.37,.03,.64),mx?PC:A,0,.06,-.04));
+      ha(mesh(box(.2,.14,.2),M(0x8d968f,{tex:'metal'}),0,.25,-.2)); ha(mesh(box(.21,.04,.01),M(0x9fd0e8,{roughness:.15,metalness:.5}),0,.28,-.098)); ha(mesh(cyl(.008,.008,.22,5),St,0,.42,-.24)); { const fl=ha(mesh(box(.01,.06,.09),M(0xa23a2c,{roughness:.7}),0,.5,-.29)); }
+      const head=new THREE.Group(); head.position.set(0,.18,.12); hull.add(head); head.add(mesh(cyl(.1,.12,.08,10),A,0,.04,0)); head.add(mesh(box(.15,.07,.14),C,0,.09,-.01));
+      const rec=new THREE.Group(); head.add(rec); const nb=a>=3?2:1, len=.3+a*.035; for(let i=0;i<nb;i++) rec.add(mesh(cyl(.02+a*.003,.024+a*.003,len,8),Dk,nb>1?(i-.5)*.07:0,.1,.07+len/2,H)); head.userData.recoil=rec;
+      if(c>=1){ const fk=ha(mesh(cyl(.035,.045,.05,8),A,0,.2,-.36)); for(let i=0;i<Math.min(2,c);i++){ const q=ha(mesh(cyl(.008,.008,.2,5),Dk,(i-.5)*.03*(c>1?1:0),.29,-.33)); q.rotation.x=.6; } }                    // Flak am Heck
+      if(d2>=1){ const mt=ha(mesh(cyl(.035,.04,.16,8),Dk,.0,.26,-.02)); mt.rotation.x=.5; mt.position.set(.11,.25,-.2); }                                                                           // Deckmörser
+      if(b>=2) for(const sx of [-1,1]) ha(mesh(box(.03,.05,.12),Ye,sx*.14,.2,.02));                                                                                                                 // Munitionskästen
+      hull.scale.setScalar(1+mx*.035); g.userData.bob=hull;
+      return {group:g, head, muzzleY:.3, mlen:.42, mx}; }
+    /* U-Boot: der ganze Rumpf dreht sich zum Ziel und taucht zum Schiessen auf */
+    { const body=ha(mesh(cyl(.105,.105,.62,10),C,0,.06,0,H)); for(const z of [-.31,.31]) ha(mesh(ball(.105),C,0,.06,z)).scale.set(1,1,z>0?1.5:1.2); ha(mesh(box(.06,.012,.7),mx?PC:A,0,.168,0));
+      ha(mesh(box(.09,.13,.2),A,0,.2,-.03)); ha(mesh(cyl(.008,.008,.16,5),St,.02,.33,-.05)); ha(mesh(box(.02,.02,.03),St,.02,.41,-.04)); for(const sx of [-1,1]){ ha(mesh(box(.12,.012,.07),A,sx*.12,.06,-.3)); ha(mesh(box(.1,.012,.06),A,sx*.1,.21,-.02)); }
+      for(let i=0;i<Math.min(4,1+lv[1]);i++){ const an=i*H+.78; ha(mesh(cyl(.022,.022,.03,8),Dk,Math.cos(an)*.045,.06+Math.sin(an)*.045,.45,H)); }                                                   // Torpedorohre
+      if(lv[2]>=2) ha(mesh(cyl(.03,.03,.02,8),St,-.02,.35,-.01));                                                                                                                                 // Sonar
+      hull.scale.setScalar(1+mx*.035); g.userData.dive=hull;
+      return {group:g, head:hull, muzzleY:.08, mlen:.5, mx}; }
+  },
   tower(type, lv){
     const T = THEME.towers[type], g = new THREE.Group();
     if(type==='wall'){
@@ -74,6 +142,7 @@ const BUILD = {
       return {group:g, head:null, muzzleY:.5, mlen:0, mx:0};
     }
     if(type==='wire') return {group:BUILD.wire(), head:null, muzzleY:.3, mlen:0, mx:0};
+    if(type==='air'||type==='heli'||type==='boat'||type==='sub') return BUILD.special(type,lv||[0,0,0,0]);
     lv = lv||[0,0,0,0];
     const [a,b,c,d] = lv, mx = Math.max(a,b,c,d), nP = lv.filter(x=>x>0).length;
     const PC = THEME.pathColors, PP = i => new THREE.Color(PC[i]).lerp(new THREE.Color(0x3b3e31),.42).getHex(), GM = i => M(PP(i),{roughness:.7,metalness:.25,tex:'metal'});      // Pfadfarbe als matter Anstrich, nichts leuchtet
@@ -495,6 +564,9 @@ const BUILD = {
     if(type==='boss'){ tracks(s*.95,s*2.6,s*.6); body=add(mesh(box(s*1.7,s*.6,s*2.5),C,0,s*.8,0)); add(mesh(box(s*1.2,s*.5,s*1.2),A2(),0,s*1.3,-s*.1)); add(mesh(box(s*1.72,s*.1,s*.5),M(E.accent,{roughness:.7}),0,s*1.08,-s*.9)); for(const sx of [-1,1]) add(mesh(box(s*.08,s*.45,s*2.4),St,sx*s*1.2,s*.5,0));
       for(const sx of [-1,1]) add(mesh(cyl(s*.1,s*.1,s*1.6),D,sx*s*.25,s*1.3,s*1.1,H)); add(mesh(cyl(.012,.012,s*1.4),St,-s*.4,s*2.1,-s*.5));
       add(mesh(box(.02,s*.3,s*.5),M(E.accent,{emissive:E.accent,emissiveIntensity:.6}),-s*.4,s*2.65,-s*.25)); h=s*2; }
+    if(type==='aa'){ const Dk2=M(0x1c1f1a,{roughness:.9}); tracks(s*.82,s*2.3,s*.5); body=add(mesh(box(s*1.5,s*.6,s*2.3),C,0,s*.85,0)); { const fr=add(mesh(box(s*1.44,s*.4,s*.4),C,0,s*.72,s*1.2)); fr.rotation.x=.6; }
+      add(mesh(cyl(s*.52,s*.62,s*.42,8),A,0,s*1.36,-s*.15)); add(mesh(box(s*.9,s*.5,s*.5),A,0,s*1.5,-s*.55)); for(const sx of [-1,1]) for(const dy of [0,.18]){ const b=add(mesh(cyl(s*.05,s*.05,s*1.5,6),Dk2,sx*s*.22,s*(1.75+dy*1.4),s*.35+dy*s)); b.rotation.x=.75; }      // Vierlingsflak, schräg nach oben
+      { const ds=add(mesh(cyl(s*.3,s*.1,s*.1,10),St,0,s*2.05,-s*.6)); ds.rotation.x=-.6; (g.userData.rotors=g.userData.rotors||[]).push(ds); } stow(-s*.1,s*1.2,-s*.95); number(s*.77,s*.9,0,s*.7); h=s*2.3; }
     /* ---- Endbosse ---- */
     if(type==='warlord'||type==='fortress'||type==='cruiser'){ const K=type==='cruiser'?2:type==='fortress'?1:0, L=s*(2.8+K*.55), Wd=s*(1.75+K*.2), Acc=M(E.accent,{roughness:.6,metalness:.3}), Dk2=M(0x1c1f1a,{roughness:.9}), TU=M(shade(E.color,.78),{tex:'metal',metalness:.3});
       tracks(Wd*.56,L+s*.2,s*.62); if(K===2) tracks(Wd*.9,L*.7,s*.5);                                                                                     // Landkreuzer: vier Kettenwerke

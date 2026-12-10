@@ -33,6 +33,7 @@ function makeWave(n){
     if(U('fuel') && n%5===4) add('fuel',1+Math.floor(n/10),1.4);
     if(U('shield') && n%4===2) add('shield',2+Math.floor(n/10),1.2);
     if(U('jam') && n%6===1) add('jam',1+Math.floor(n/14),1.5);
+    if(U('aa') && n%4===2) add('aa',1+Math.floor(n/16),2);
     if(U('arv') && n%7===0) add('arv',1+Math.floor(n/20),2);
     if(U('bomber') && n%5===1) add('bomber',2+Math.floor(n/10),1);
     if(U('heavy') && n%5===0) add('heavy',1+Math.floor((n-35)/8),2.5);
@@ -99,6 +100,8 @@ function update(dt){
     if(e.def.fog){ const R2=e.def.fog*e.def.fog; for(const o of enemies){ if(o===e||o.dead||o.def.fog) continue; const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<=R2) o.fogT=state.time+.3; }      // Nebelwerfer tarnt seine Nachbarn
       if(HI && Math.random()<dt*7) puff(new THREE.Vector3(e.pos.x+(Math.random()-.5)*1.6,.35+Math.random()*.4,e.pos.z+(Math.random()-.5)*1.6),1.7,0xc9ced2); }
     if(e.def.jam) JAM.push(e);
+    if(e.def.aa && state.time>(e.aaT||0)){ const R2=e.def.aa*e.def.aa; let ht=null, hi=-1; for(const t of towers){ if(!t.crafts) continue; hi=t.crafts.findIndex(c=>!c.land && !(c.downT>state.time) && (c.x-e.pos.x)**2+(c.z-e.pos.z)**2<=R2); if(hi>=0){ ht=t; break; } }
+      if(ht){ e.aaT=state.time+4.5; aaFx(e,ht,hi); emit({k:'aa',id:e.id,t:ht.id,i:hi}); } else e.aaT=state.time+.3; }      // Flakpanzer schiesst Flugzeuge an
     if(e.def.final) e.slowF=Math.max(e.slowF,.75);                                                                       // Endbosse lassen sich kaum bremsen
     if(e.def.final) bossTurrets(e,dt);
     if(e.def.emp && state.time>e.empT){ e.empT=state.time+e.def.emp.every; const R=e.def.emp.r, list=towers.filter(t=>(t.x-e.pos.x)**2+(t.z-e.pos.z)**2<=R*R); empFx(e,list); emit({k:'emp',id:e.id,ts:list.map(t=>t.id)}); }      // Störimpuls legt Türme lahm
@@ -159,20 +162,24 @@ function update(dt){
       if(s.mark){ e.mark=Math.max(e.markT>state.time?e.mark:0,s.mark); e.markT=state.time+.4; } if(s.shred) reveal(e);
       if(s.aura && !e.frostImm){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); } }
     if(s && TOWERS[t.type].mine){ if(!C) mineLayer(t,dt); continue; }
+    if(t.crafts) craftStep(t,dt);
+    { const ud0=t.group.userData; if(ud0.bob) ud0.bob.position.y=Math.sin(state.time*1.6+t.x)*.012; if(ud0.dive) ud0.dive.position.y+=((t.surfT>state.time?0:-.1)-ud0.dive.position.y)*Math.min(1,dt*5); }      // Boot schaukelt, U-Boot taucht
     if(!s || !s.dmg) continue;
-    t.cd-=dt; cand.length=0; const scoutNear=HN('scout',t.x,t.z,HERO_AURA) || heroes.some(h=>h.art.see&&h.placed&&near(h,t.x,t.z,HERO_AURA));
-    for(const e of enemies){ if(e.dead) continue;
-      const dx=e.pos.x-t.x, dz=e.pos.z-t.z, d2=dx*dx+dz*dz;
-      if(s.aura && !e.frostImm && d2<=s.range*s.range*.5){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); }
-      if((e.air&&!s.air) || (s.airOnly&&!e.air) || ((e.camo||e.fogT>state.time)&&!s.see&&!scoutNear)) continue;
-      if(d2<=s.range*s.range) cand.push(e); }
-    if(!cand.length) continue;
-    if(t.mode==='strong') cand.sort((p,q)=>q.hp-p.hp); else if(t.mode==='weak') cand.sort((p,q)=>p.hp-q.hp); else cand.sort((p,q)=>p.remaining-q.remaining);
-    const tgt=cand[0];
-    t.yaw=lerpAngle(t.yaw,Math.atan2(tgt.pos.x-t.x,tgt.pos.z-t.z),Math.min(1,dt*14)); t.head.rotation.y=t.yaw; t.firing=.3;
-    if(t.jamT>state.time){ if(HI&&Math.random()<dt*6) burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,1); continue; }
-    if(t.cd<=0){ for(let i=0;i<s.multi&&i<cand.length;i++) if(!cand[i].dead) fire(t,cand[i]);
-      let rate=s.rate; if(cmdAura<1&&HN('cmd',t.x,t.z,HERO_AURA)) rate*=cmdAura; if(JAM.length && JAM.some(j=>!j.dead&&(j.pos.x-t.x)**2+(j.pos.z-t.z)**2<=j.def.jam*j.def.jam)){ rate*=1.4; if(HI&&Math.random()<.25) burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,1); }  if(oc&&heroes.some(h=>h.id==='eng'&&h.placed&&h.buffT>state.time&&near(h,t.x,t.z,3.2))) rate*=.5; t.cd=rate; }
+    for(const o of (t.crafts ? t.crafts.filter(c=>!c.land && c.y>.8 && !(c.downT>state.time)) : [t])){
+      o.cd-=dt; cand.length=0; const scoutNear=HN('scout',o.x,o.z,HERO_AURA) || heroes.some(h=>h.art.see&&h.placed&&near(h,o.x,o.z,HERO_AURA));
+      for(const e of enemies){ if(e.dead) continue;
+        const dx=e.pos.x-o.x, dz=e.pos.z-o.z, d2=dx*dx+dz*dz;
+        if(s.aura && !e.frostImm && d2<=s.range*s.range*.5){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); }
+        if((e.air&&!s.air) || (s.airOnly&&!e.air) || ((e.camo||e.fogT>state.time)&&!s.see&&!scoutNear)) continue;
+        if(d2<=s.range*s.range) cand.push(e); }
+      if(!cand.length) continue;
+      if(t.mode==='strong') cand.sort((p,q)=>q.hp-p.hp); else if(t.mode==='weak') cand.sort((p,q)=>p.hp-q.hp); else cand.sort((p,q)=>p.remaining-q.remaining);
+      const tgt=cand[0];
+      if(o===t){ t.yaw=lerpAngle(t.yaw,Math.atan2(tgt.pos.x-t.x,tgt.pos.z-t.z),Math.min(1,dt*14)); t.head.rotation.y=t.yaw; } else { o.aim=Math.atan2(tgt.pos.x-o.x,tgt.pos.z-o.z); o.aimT=state.time+.4; } t.firing=.3; if(t.type==='sub'&&!(t.surfT>state.time+.6)) t.surfT=state.time+.9;
+      if(t.jamT>state.time){ if(HI&&Math.random()<dt*6) burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,1); continue; }
+      if(o.cd<=0 && !(t.type==='sub' && t.group.userData.dive.position.y<-.03)){ for(let i=0;i<s.multi&&i<cand.length;i++) if(!cand[i].dead) fire(t,cand[i],o);
+        let rate=s.rate; if(cmdAura<1&&HN('cmd',t.x,t.z,HERO_AURA)) rate*=cmdAura; if(JAM.length && JAM.some(j=>!j.dead&&(j.pos.x-t.x)**2+(j.pos.z-t.z)**2<=j.def.jam*j.def.jam)){ rate*=1.4; if(HI&&Math.random()<.25) burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,1); }  if(oc&&heroes.some(h=>h.id==='eng'&&h.placed&&h.buffT>state.time&&near(h,t.x,t.z,3.2))) rate*=.5; o.cd=rate; }
+    }
   }
 
   for(let i=shots.length-1;i>=0;i--){

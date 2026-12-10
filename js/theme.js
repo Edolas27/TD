@@ -38,6 +38,10 @@ const THEME = {
     flak:   { color: 0x5f6b4a, accent: 0x2a3024, shot: 0xffe9a8 },
     pak:    { color: 0x6c6a4c, accent: 0x2c2c22, shot: 0xffd28a },
     tesla:  { color: 0x4a6a86, accent: 0x26323f, shot: 0xbfe8ff },
+    air:    { color: 0x6b7a5c, accent: 0x39422f, shot: 0xffe9a0 },
+    heli:   { color: 0x55644a, accent: 0x2c3526, shot: 0xffe9a0 },
+    boat:   { color: 0x6d7a84, accent: 0x2f3a44, shot: 0xffd28a },
+    sub:    { color: 0x5a6872, accent: 0x2c363e, shot: 0xbfe6ff },
     wire:   { color: 0x8a8f88, accent: 0x5a4630, shot: 0x2b2b2b },
   },
   enemies: {            // gedeckte Farben, aber jede Rolle mit eigenem Ton; accent = Erkennungsfarbe
@@ -65,6 +69,7 @@ const THEME = {
     bomber:  { color: 0x5a6470, accent: 0x343b44, size: .32 },      // Bomber: luftgrau
     heavy:   { color: 0x3f4338, accent: 0x8a2a24, size: .38 },      // Schwerer Kampfpanzer: fast schwarz, rote Markierung
     boss:    { color: 0x4a4f48, accent: 0xb02a2a, size: .42 },
+    aa:      { color: 0x55604a, accent: 0xb8862a, size: .36 },      // Flakpanzer: Oliv mit Messing
     warlord: { color: 0x5a4a30, accent: 0xb8862a, size: .46 },      // Sturmpanzer: dunkles Braun, Messing
     fortress:{ color: 0x474b52, accent: 0x9a2f28, size: .5 },       // Belagerungspanzer: Stahlgrau, Rot
     cruiser: { color: 0x2e3230, accent: 0xc02a24, size: .6 },       // Landkreuzer: fast schwarz, Signalrot      // Kommandopanzer: dunkler Stahl, roter Kommandostreifen

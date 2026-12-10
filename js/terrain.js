@@ -49,6 +49,7 @@ function paintGround(m,T){
     for(const [c,r] of rocks){ const g=x.createRadialGradient(px(c),px(r),0,px(c),px(r),ppc*.75); g.addColorStop(0,'rgba(20,60,95,.6)'); g.addColorStop(1,'rgba(20,60,95,0)'); x.fillStyle=g; x.fillRect(px(c)-ppc,px(r)-ppc,2*ppc,2*ppc); } }
   else for(const [c,r] of rocks){ const g=x.createRadialGradient(px(c),px(r),0,px(c),px(r),ppc*.7); g.addColorStop(0,'rgba(0,0,0,.34)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(px(c)-ppc,px(r)-ppc,2*ppc,2*ppc); }
   /* Bonuszonen und Tore */
+  if(T.obs!=='water') for(const [c,r] of rocks) if(water[idx(c,r)]){ x.fillStyle='rgba(255,255,255,.16)'; x.beginPath(); x.arc(px(c),px(r),ppc*.8,0,TAU); x.fill(); const g=x.createRadialGradient(px(c),px(r),0,px(c),px(r),ppc*.72); g.addColorStop(0,'rgba(24,84,128,1)'); g.addColorStop(.8,'rgba(38,112,158,1)'); g.addColorStop(1,'rgba(38,112,158,0)'); x.fillStyle=g; x.beginPath(); x.arc(px(c),px(r),ppc*.72,0,TAU); x.fill(); }      // Teich, Oase oder Eisloch auf Karten ohne See
   for(const [c,r,k] of m.bonus||[]){ const col=k==='dmg'?'255,120,100':'110,235,170', g=x.createRadialGradient(px(c),px(r),0,px(c),px(r),ppc*.56); g.addColorStop(0,`rgba(${col},.5)`); g.addColorStop(.8,`rgba(${col},.22)`); g.addColorStop(1,`rgba(${col},0)`); x.fillStyle=g; x.fillRect(px(c)-ppc,px(r)-ppc,2*ppc,2*ppc); }
   const pad=(c,r,col)=>{ const g=x.createRadialGradient(px(c),px(r),0,px(c),px(r),ppc*.62); g.addColorStop(0,col); g.addColorStop(.75,col); g.addColorStop(1,'rgba(0,0,0,0)'); x.globalAlpha=.55; x.fillStyle=g; x.fillRect(px(c)-ppc,px(r)-ppc,2*ppc,2*ppc); x.globalAlpha=1; };
   for(const s of SPAWNS) pad(s.c,s.r,'#5a211a'); pad(GOAL.c,GOAL.r,'#1f3f66');
@@ -134,7 +135,7 @@ function buildTerrain(m,group){
     TER.far=new THREE.Mesh(new THREE.CircleGeometry(120,48),new THREE.MeshStandardMaterial({roughness:1})); TER.far.rotation.x=-H; TER.far.position.y=-.02; TER.far.receiveShadow=true; scene.add(TER.far); }
   if(TER.ground.material.map) TER.ground.material.map.dispose(); TER.ground.material.map=paintGround(m,T); TER.ground.material.needsUpdate=true; TER.far.material.color.setHex(T.env);
   /* Hindernisse auf gesperrten Feldern */
-  for(let i=0;i<N;i++) if(rock[i]){ const c=i%COLS, r=(i/COLS)|0, jn=(c>0&&rock[i-1])||(c<COLS-1&&rock[i+1])||(r>0&&rock[i-COLS])||(r<ROWS-1&&rock[i+COLS]); group.add(obstacle(T.obs,cellPos(c,r),rnd,jn)); }
+  for(let i=0;i<N;i++) if(rock[i]){ const c=i%COLS, r=(i/COLS)|0, jn=(c>0&&rock[i-1])||(c<COLS-1&&rock[i+1])||(r>0&&rock[i-COLS])||(r<ROWS-1&&rock[i+COLS]); group.add(obstacle(water[i]?'water':T.obs,cellPos(c,r),rnd,water[i]?(T.obs==='water'&&jn):jn)); }
   /* Kleinkram auf dem Feld: flach und nur Zierde, Türme dürfen darauf stehen */
   const nDeco=HI?150:50; for(let i=0;i<nDeco;i++){ const c=rnd()*(COLS-1), r=rnd()*(ROWS-1), j=idx(Math.round(c),Math.round(r)); if(walk[j]&&m.mode==='track' || rock[j] || isPortal(Math.round(c),Math.round(r))) continue;
     const o=prop(T.deco[(rnd()*T.deco.length)|0],rnd,true), p=cellPos(c,r); o.position.set(p.x,0,p.z); o.rotation.y=rnd()*TAU; if(o.userData.sway) TER.sway.push({o,ph:rnd()*6,k:2}); group.add(o); }

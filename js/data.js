@@ -17,6 +17,10 @@ const TOWERS = {            // cat: 'w' = Reiter Waffen, 'b' = Reiter Bauten
   wall:   { name:'Mauer',         cost:5,   wall:true, cat:'b', desc:'Kein Angriff. Gedrückt halten und ziehen baut eine ganze Reihe.' },
   bank:   { name:'Bank',          cost:90,  bank:true, income:12, cat:'b', desc:'Kein Angriff. Zahlt während jeder Welle laufend Gold aus.' },
   radar:  { name:'Radarturm',     cost:70,  support:true, range:2.5, see:1, cat:'b', desc:'Kein Angriff. Türme in seinem Umkreis sehen getarnte Gegner.' },
+  air:    { name:'Flugplatz',     cost:160, dmg:18, range:2.3, rate:.22, speed:22, air:1, craft:'plane', noFuse:1, cat:'w', desc:'Startbasis: Ein Flugzeug kreist über der Karte und greift an, was unter seiner Bahn liegt. Ausbauten bringen neue Flugbahnen.' },
+  heli:   { name:'Heliport',      cost:140, dmg:22, range:2.3, rate:.4,  speed:20, air:1, craft:'heli',  noFuse:1, cat:'w', desc:'Ein Kampfhubschrauber schwebt über einem Punkt, den du selbst setzt.' },
+  boat:   { name:'Kanonenboot',   cost:110, dmg:70, range:4.6, rate:1.6, speed:18, splash:.5, water:1, noFuse:1, cat:'w', desc:'Nur auf Wasser. Schiffsgeschütz mit grosser Reichweite und Flächenschaden.' },
+  sub:    { name:'U-Boot',        cost:140, dmg:125, range:5.2, rate:3,  arc:1, flight:.9, splash:.9, ap:1, water:1, noFuse:1, cat:'w', desc:'Nur auf Wasser. Taucht auf, feuert Flugkörper im hohen Bogen und taucht wieder ab. Trifft keine Flieger.' },
   wire:   { name:'Stacheldraht',  cost:20,  wire:true, dmg:5, uses:30, slow:.5, cat:'b', desc:'Kein Turm: ein Hindernis auf dem Weg. Bremst und beschädigt alles, was durchfährt, und nutzt sich dabei ab.' },
   miner:  { name:'Minenleger',    cost:80,  mine:true, dmg:40, range:2.4, rate:3.2, splash:1.1, cap:3, cat:'b', desc:'Legt Minen auf den Weg der Gegner in seinem Umkreis.' },
 };
@@ -31,6 +35,30 @@ const TOWER_KEYS = Object.keys(TOWERS);
    shred = reisst Panzer/Tarnung ab · exec = erledigt unter x % Leben · ramp = Dauerfeuer-Bonus · aura = Kälte-Aura · interest/icap = Zinsen und Deckel */
 const PD = (name,names,mods) => ({name,names,tiers:[0,1,2,3,4].map(i=>{ const o={}; for(const k in mods){ const v=Array.isArray(mods[k])?mods[k][i]:mods[k]; if(v) o[k]=+v; } return o; })});
 const PATHS = {
+  air: [
+    PD('Jagdflieger', ['Bordkanonen','Kunstflieger','Jagdstaffel','Abfangjäger','Fliegerass'],                 {rate:[.8,.65,.5,.4,.3], dmg:[1.2,1.4,1.7,2.1,2.8], crit:[0,0,.15,.2,.25]}),
+    PD('Bomber',      ['Bombenschacht','Sturzkampf','Brandbomben','Teppichwurf','Feuersturm'],                 {dmg:[2.2,3.4,5,7.5,11], rate:[1.6,1.6,1.5,1.4,1.3], splash:[.7,.9,1.1,1.35,1.7], burn:[0,0,10,16,26], cluster:[0,0,0,3,5]}),
+    PD('Aufklärer',   ['Kamera','Höhenflug','Zielmarkierung','Luftbild','Luftüberwachung'],                    {see:1, range:[.4,.8,1.1,1.5,2], mark:[0,.2,.25,.3,.4], dmg:[1.1,1.25,1.45,1.7,2.1], buff:[0,0,0,0,.15]}),
+    PD('Lenkwaffen',  ['Luft-Boden-Rakete','Suchkopf','Doppelstart','Panzerknacker','Raketensalve'],           {dmg:[1.8,2.6,3.6,5,7], rate:[1.5,1.4,1.3,1.2,1.1], ap:1, big:[0,1.5,2,2.5,3], multi:[0,0,2,2,3], splash:[0,0,.5,.6,.8]}),
+  ],
+  heli: [
+    PD('Bordkanone',  ['Schwenklafette','Gatling','Minigun','Doppelminigun','Bleiregen'],                      {rate:[.75,.58,.45,.34,.25], crit:[0,.1,.15,.2,.25], ramp:[0,0,.5,.75,1]}),
+    PD('Raketenpods', ['Raketenpod','Doppelpod','Salvenfeuer','Panzerjäger','Höllenfeuer'],                    {dmg:[1.9,2.8,3.9,5.5,8], rate:[1.4,1.35,1.3,1.2,1.1], splash:[.6,.8,1,1.2,1.5], ap:1, burn:[0,0,8,14,22]}),
+    PD('Aufklärung',  ['Suchscheinwerfer','Wärmebild','Zielzuweisung','Feuerleitung','Luftlagebild'],          {see:1, range:[.5,.9,1.3,1.8,2.4], mark:[0,.2,.25,.3,.4], buff:[0,0,0,.1,.2], dmg:[1.1,1.2,1.4,1.6,2]}),
+    PD('Sturmflug',   ['Tiefflug','Seitentür-MG','Jagdkopter','Kampfzone','Luftkavallerie'],                   {dmg:[1.3,1.6,2,2.6,3.4], multi:[0,2,2,3,3], knock:[0,0,.3,.3,.4], stun:[0,0,0,.15,.2]}),
+  ],
+  boat: [
+    PD('Schiffsgeschütz',['Schweres Kaliber','Panzergranate','Zwillingsturm','Schlachtgeschütz','Dreadnought'],{dmg:[1.7,2.5,3.5,5,7.5], ap:1, big:[0,1.5,2,2.5,3], multi:[0,0,2,2,2], stun:[0,0,0,.2,.25]}),
+    PD('Schnellfeuer',['Ladehilfe','Schnelllader','Zwillingslafette','Trommelfeuer','Breitseite'],             {rate:[.75,.6,.46,.36,.26], crit:[0,.1,.15,.2,.25], ramp:[0,0,.5,.75,1]}),
+    PD('Flak-Deck',   ['Flak-Lafette','Zwillingsflak','Feuerleitradar','Sperrfeuer','Luftschirm'],             {air:1, range:[.5,.9,1.3,1.8,2.4], dmg:[1.1,1.25,1.45,1.7,2.1], see:[0,1,1,1,1], multi:[0,0,2,2,3]}),
+    PD('Mörserfloss', ['Deckmörser','Sprenggranate','Brandgranate','Streugranate','Feuerwalze'],               {splash:[.5,.8,1.1,1.4,1.8], dmg:[1.2,1.5,1.9,2.4,3.2], burn:[0,6,10,16,24], cluster:[0,0,0,3,5], shred:[0,0,1,1,1]}),
+  ],
+  sub: [
+    PD('Gefechtskopf', ['Grosser Gefechtskopf','Schwerer Flugkörper','Hohlladung','Bunkerbrecher','Versenker'],        {dmg:[1.7,2.5,3.6,5.2,8], big:[1.5,2,2.5,3,4], stun:[0,0,.2,.25,.3]}),
+    PD('Salve',        ['Zweiersalve','Schnellladung','Dreiersalve','Rohrsatz','Raketensalve'],               {multi:[2,2,3,3,4], rate:[.9,.75,.7,.6,.5]}),
+    PD('Sehrohr',     ['Sehrohr','Sonar','Zielrechner','Fernortung','Wolfsrudel'],                             {see:1, range:[.8,1.4,2,2.8,3.6], mark:[0,.2,.25,.3,.4], exec:[0,0,.1,.13,.16], buff:[0,0,0,0,.15]}),
+    PD('Brandsatz',    ['Brandsatz','Phosphor','Flächenbrand','Giftwolke','Inferno'],                           {splash:[.3,.5,.7,.9,1.2], burn:[6,10,16,24,36], slow:[0,.15,.2,.25,.3], dur:[0,1,1.2,1.4,1.6], shred:[0,0,0,1,1]}),
+  ],
   flak: [
     PD('Schnellfeuer', ['Zwillingsflak','Vierlingsflak','Sperrfeuer','Feuerwand','Stahlhimmel'],                         {rate:[.75,.6,.46,.36,.26], dmg:[1.1,1.2,1.35,1.5,1.8], multi:[0,0,2,2,3], crit:[0,0,0,.15,.2]}),
     PD('Grosskaliber', ['Schwere Flak','Acht-Acht','Sprenggranate','Zerleger','Himmelsbrecher'],                         {dmg:[1.7,2.5,3.5,5,7.5], splash:[.2,.3,.45,.6,.8], ap:1, stun:[0,0,.15,.2,.25]}),
@@ -178,13 +206,17 @@ const ENEMIES = {
   jam:     { name:'Störwagen',      hp:100,  speed:1.15, bounty:10, lives:1,  from:25, jam:2.2, info:'Türme in seiner Nähe feuern langsamer.' },
   arv:     { name:'Bergepanzer',    hp:220,  speed:.9,   bounty:14, lives:2,  from:28, revive:2.5, info:'Stellt einmal ein zerstörtes Fahrzeug in seiner Nähe wieder her.' },
   bomber:  { name:'Bomber',         hp:130,  speed:2.2,  bounty:12, lives:2,  from:31, air:true, armor:true, info:'Fliegt schnell und ist gepanzert.' },
+  aa:      { name:'Flakpanzer',     hp:170,  speed:1,    bounty:12, lives:2,  from:22, aa:3.2, info:'Schiesst auf Flugzeuge und Hubschrauber in seiner Nähe. Getroffene müssen zur Reparatur zurück zur Basis.' },
   heavy:   { name:'Schwerer Kampfpanzer', hp:450, speed:.7, bounty:30, lives:4, from:35, armor:true, info:'Sehr zäh und gepanzert. Ein Zwischenboss.' },
   warlord: { name:'Sturmpanzer',    hp:1500, speed:.6,   bounty:120, lives:15, from:25, final:true, phases:[.5],      escort:['suv','suv','quad','quad','quad'], info:'Endboss auf «Leicht». Lässt sich nicht betäuben, lädt bei halbem Leben einen Schild auf und ruft Begleiter.' },
   fortress:{ name:'Belagerungspanzer', hp:2800, speed:.55, bounty:200, lives:20, from:35, final:true, armor:true, phases:[.66,.33], escort:['half','half','shield','jam'], info:'Endboss auf «Mittel». Gepanzert, zwei Phasen mit Schild und Begleitern.' },
   cruiser: { name:'Landkreuzer',    hp:5000, speed:.45,  bounty:500, lives:99, from:50, final:true, armor:true, phases:[.66,.33], escort:['heavy','shield','shield','jam','arv'], emp:{r:2.7,every:6,dur:2}, info:'Der Endboss in Welle 50. Zwei schwere Geschütztürme, legt Türme in seiner Nähe mit Störimpulsen lahm. Kommt er durch, ist das Match verloren.' },
   boss:    { name:'Kommandopanzer', hp:800,  speed:.62,  bounty:60, lives:10, from:10, info:'Kommt alle zehn Wellen. Kostet zehn Leben.' },
 };
-const BIGS = {tank:1,breaker:1,boss:1,shell:1,truck:1,arv:1,heavy:1,warlord:1,fortress:1,cruiser:1};
+/* Flugbahnen des Flugplatzes: was welcher Ausbau freischaltet */
+const ROUTES = [['circle','Kreis'],['eight','Acht'],['line','Linie'],['big','Grosser Kreis']];
+const ROUTE_NOTE = {air:{'0,2':'Flugbahn «Acht»','0,4':'verfolgt den vordersten Gegner','1,2':'Flugbahn «Linie» (Strecke selbst legen)','2,2':'Flugbahn «Grosser Kreis»','1,4':'zweites Flugzeug','2,4':'zweites Flugzeug','3,4':'zweites Flugzeug'}};
+const BIGS = {aa:1,tank:1,breaker:1,boss:1,shell:1,truck:1,arv:1,heavy:1,warlord:1,fortress:1,cruiser:1};
 const isBoss = e => e.type==='boss' || !!(e.def&&e.def.final);       // Kommandopanzer und die drei Endbosse
 const FINAL_OF = {easy:'warlord',mid:'fortress',hard:'cruiser'};
 const START_GOLD = 140, START_LIVES = 20, BREAK_COST = 7, BREAK_TIME = 1.2;
@@ -192,7 +224,7 @@ const COLS = 17, ROWS = 11, N = COLS*ROWS;
 /* Karten. maze = freies Bauen, track = feste Strecke (way = Eckpunkte).
    rocks = feste Hindernisse, bonus = [Spalte, Zeile, 'dmg' | 'range'] */
 const MAPS = [
-  { id:'feld',    mode:'maze',  name:'Offenes Feld',  level:'leicht', spawns:[[0,5]], goal:[16,5], rocks:[], bonus:[[8,5,'dmg'],[5,2,'range'],[11,8,'range']] },
+  { id:'feld',    mode:'maze',  name:'Offenes Feld',  level:'leicht', spawns:[[0,5]], goal:[16,5], rocks:[[13,1]], bonus:[[8,5,'dmg'],[5,2,'range'],[11,8,'range']] },
   { id:'flasche', mode:'maze',  name:'Flaschenhals',  level:'leicht', spawns:[[0,5]], goal:[16,5], bonus:[[7,5,'dmg'],[9,5,'dmg'],[7,3,'range'],[9,7,'range']],
     rocks:[[8,0],[8,1],[8,2],[8,3],[8,4],[8,6],[8,7],[8,8],[8,9],[8,10]] },
   { id:'engpass', mode:'maze',  name:'Engpass',       level:'leicht', spawns:[[0,5]], goal:[16,5], bonus:[[8,5,'dmg'],[5,5,'range'],[11,1,'dmg']],
@@ -254,5 +286,6 @@ function upgradeText(type,lv,p,tier){
   for(const k in FX_TXT){ const was = k==='multi' ? a[k]>1 : !!a[k];
     if(b[k]===a[k]) continue;
     if(!was) neu.push(FX_TXT[k](b[k])); else if(!FLAGS.includes(k)) up.push(FX_TXT[k](b[k])); }
+  { const nt=(ROUTE_NOTE[type]||{})[p+','+tier]; if(nt) neu.push(nt); }
   return (neu.length?'Neu: '+neu.join(', ')+(up.length?' · ':''):'')+up.join(' · ');
 }
