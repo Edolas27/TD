@@ -66,10 +66,20 @@ function startWave(){
    ===================================================================== */
 const lerpAngle=(a,b,t)=>{ const d=((b-a+Math.PI)%TAU+TAU)%TAU-Math.PI; return a+d*t; };
 const cand = [];
+/* Endboss: Geschütztürme richten sich auf den nächsten Turm; läuft beim Ersteller und bei Mitspielern gleich */
+function bossTurrets(e,dt){ const TS=e.group.userData.turrets; if(!TS) return; let near=null, nd=49; for(const t of towers){ const dq=(t.x-e.pos.x)**2+(t.z-e.pos.z)**2; if(dq<nd){ nd=dq; near=t; } }
+  TS.forEach((T,i)=>{ const tg=T.userData.aim&&towers.includes(T.userData.aim)&&T.userData.aimT>state.time?T.userData.aim:near, want=tg?Math.atan2(tg.x-e.pos.x,tg.z-e.pos.z)-e.yaw:Math.sin(state.time*.5+i*2)*.5; let dy=want-T.rotation.y; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); T.rotation.y+=dy*Math.min(1,dt*3);
+    if(T.userData.rec>0){ T.userData.rec-=dt*3; T.position.x=-Math.sin(T.rotation.y)*Math.max(0,T.userData.rec)*.06; } }); }
+/* Störimpuls: Ring, Türme lahmlegen, Störgranaten aus den Geschütztürmen */
+function empFx(e,list){ const R=e.def.emp.r, TS=e.group.userData.turrets||[]; let k=0; pulse(e.pos,0xb9a0ff,R); sfx('zap');
+  for(const t of list){ t.jamT=state.time+e.def.emp.dur; const top=new THREE.Vector3(t.x,t.topY||1,t.z), T=TS[k%Math.max(1,TS.length)];
+    if(T && k<TS.length*2){ T.userData.aim=t; T.userData.aimT=state.time+1.2; T.userData.rec=1; const yw=Math.atan2(t.x-e.pos.x,t.z-e.pos.z), mz=new THREE.Vector3(e.pos.x+Math.sin(yw)*T.userData.len*.6,T.userData.h,e.pos.z+Math.cos(yw)*T.userData.len*.6).add(new THREE.Vector3(Math.sin(e.yaw)*T.position.z,0,Math.cos(e.yaw)*T.position.z));
+      flash(mz,1.6,yw,true); const P=projMesh('flare',1.3,{fcol:0xb9a0ff}); P.m.position.copy(mz); scene.add(P.m); fx.push({m:P.m,a:mz.clone(),b:top,life:.28,max:.28,kind:'fly',flat:1,end:()=>{ burst(top,0xb9a0ff,6); glow(top,0xb9a0ff,.7,.16); }}); }      // Störgranate fliegt sichtbar zum Turm
+    else burst(top,0xb9a0ff,6); k++; } }
 function update(dt){
   state.time+=dt; const C=NET.client;
   while(!C && spawnQueue.length && spawnQueue[0].at<=state.time) spawnEnemy(spawnQueue.shift());
-  for(const h of heroes){ hero=h; if(!C){ if(h.cd>0) h.cd=Math.max(0,h.cd-dt); if(h.auto && h.cd<=0) autoAbility(); heroAttack(dt); }
+  for(const h of heroes){ hero=h; if(!C){ if(h.cd>0) h.cd=Math.max(0,h.cd-dt); if(h.auto && h.cd<=0) autoAbility(); } heroAttack(dt);      // Mitspieler sehen die Schüsse der Spezialisten auch, Schaden rechnet nur der Ersteller
     if(h.gest>0) h.gest=Math.max(0,h.gest-dt*1.5); if(h.rec>0) h.rec=Math.max(0,h.rec-dt); }
   hero=me;
   const iceAura = HG('ice')&&HG('ice').placed ? 1-(.25+.02*heroLvl()) : 0;
@@ -90,7 +100,8 @@ function update(dt){
       if(HI && Math.random()<dt*7) puff(new THREE.Vector3(e.pos.x+(Math.random()-.5)*1.6,.35+Math.random()*.4,e.pos.z+(Math.random()-.5)*1.6),1.7,0xc9ced2); }
     if(e.def.jam) JAM.push(e);
     if(e.def.final) e.slowF=Math.max(e.slowF,.75);                                                                       // Endbosse lassen sich kaum bremsen
-    if(e.def.emp && state.time>e.empT){ e.empT=state.time+e.def.emp.every; const R=e.def.emp.r; pulse(e.pos,0xb9a0ff,R); sfx('zap'); for(const t of towers){ if((t.x-e.pos.x)**2+(t.z-e.pos.z)**2<=R*R){ t.jamT=state.time+e.def.emp.dur; burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,6); } } }      // Störimpuls legt Türme lahm
+    if(e.def.final) bossTurrets(e,dt);
+    if(e.def.emp && state.time>e.empT){ e.empT=state.time+e.def.emp.every; const R=e.def.emp.r, list=towers.filter(t=>(t.x-e.pos.x)**2+(t.z-e.pos.z)**2<=R*R); empFx(e,list); emit({k:'emp',id:e.id,ts:list.map(t=>t.id)}); }      // Störimpuls legt Türme lahm
     const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF*(e.def.rage?1+e.def.rage*(1-e.hp/e.maxHp):1), brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
     let step=spd*dt, mx=0, mz=0, shake=0;
     if(kb){ const v=e.kb/.2*dt; e.pos.x-=e.dx*v; e.pos.z-=e.dz*v; mx=e.dx; mz=e.dz; }      // Rückstoss
@@ -193,7 +204,7 @@ function update(dt){
     if(f.kind==='aim'){ f.m.material.opacity=(1-k)*.5; f.m.scale.setScalar(f.k*(1.7-.7*(1-k))); }
     if(f.kind==='smoke'){ f.m.position.y+=dt*.7; f.m.scale.setScalar(f.k*(1.4-k*.8)); f.m.material.opacity=k*.5; }
     if(f.kind==='txt'){ f.m.position.y+=dt*.9; f.m.material.opacity=Math.min(1,k*2.5); }
-    if(f.kind==='fly'){ const u=1-k; f.m.position.lerpVectors(f.a,f.b,u*u); f.m.position.y+=Math.sin(u*Math.PI)*1.2; f.m.rotation.x+=dt*14; }
+    if(f.kind==='fly'){ const u=1-k; if(f.flat){ f.m.position.lerpVectors(f.a,f.b,u); f.m.lookAt(f.b); } else { f.m.position.lerpVectors(f.a,f.b,u*u); f.m.position.y+=Math.sin(u*Math.PI)*1.2; f.m.rotation.x+=dt*14; } }
     if(f.life<=0){ scene.remove(f.m); if(f.end) f.end();
       if(f.kind==='wreck'){ disposeGroup(f.m); f.mat.dispose(); fx.splice(i,1); continue; }
       if(f.kind==='txt'||f.kind==='flash'||f.kind==='smoke'||f.kind==='boom'||f.kind==='flame') f.m.material.dispose(); else if(f.kind!=='p'&&f.kind!=='fly'){ f.m.geometry.dispose(); f.m.material.dispose(); }
@@ -215,6 +226,6 @@ function update(dt){
   if(state.autoTimer>0){ state.autoTimer-=dt; if(state.autoTimer<=0 && state.auto && !waveRunning()) startWave(); }
 }
 function crushWall(t){
-  const p=new THREE.Vector3(t.x,.3,t.z); burst(p,THEME.towers.wall.color,16); pulse(p,THEME.warn,1); shake(6); sfx('crash'); emit({k:'toast',m:'Ein Räumpanzer hat eine Mauer eingerissen!'});
+  const p=new THREE.Vector3(t.x,.3,t.z); burst(p,THEME.towers.wall.color,16); pulse(p,THEME.warn,1); shake(6); sfx('crash'); emit({k:'toast',m:'Ein Räumpanzer hat eine Mauer eingerissen!'}); emit({k:'col',x:t.x,z:t.z,c:THEME.warn});
   removeTower(t); showSel(); recomputePaths(); updateGhost(); updateUI(); toast('Ein Räumpanzer hat eine Mauer eingerissen!');
 }

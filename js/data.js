@@ -181,7 +181,7 @@ const ENEMIES = {
   heavy:   { name:'Schwerer Kampfpanzer', hp:450, speed:.7, bounty:30, lives:4, from:35, armor:true, info:'Sehr zäh und gepanzert. Ein Zwischenboss.' },
   warlord: { name:'Sturmpanzer',    hp:1500, speed:.6,   bounty:120, lives:15, from:25, final:true, phases:[.5],      escort:['suv','suv','quad','quad','quad'], info:'Endboss auf «Leicht». Lässt sich nicht betäuben, lädt bei halbem Leben einen Schild auf und ruft Begleiter.' },
   fortress:{ name:'Belagerungspanzer', hp:2800, speed:.55, bounty:200, lives:20, from:35, final:true, armor:true, phases:[.66,.33], escort:['half','half','shield','jam'], info:'Endboss auf «Mittel». Gepanzert, zwei Phasen mit Schild und Begleitern.' },
-  cruiser: { name:'Landkreuzer',    hp:5000, speed:.45,  bounty:500, lives:99, from:50, final:true, armor:true, phases:[.66,.33], escort:['heavy','shield','shield','jam','arv'], emp:{r:2.7,every:6,dur:2}, info:'Der Endboss in Welle 50. Drei Geschütztürme, legt Türme in seiner Nähe mit Störimpulsen lahm. Kommt er durch, ist das Match verloren.' },
+  cruiser: { name:'Landkreuzer',    hp:5000, speed:.45,  bounty:500, lives:99, from:50, final:true, armor:true, phases:[.66,.33], escort:['heavy','shield','shield','jam','arv'], emp:{r:2.7,every:6,dur:2}, info:'Der Endboss in Welle 50. Zwei schwere Geschütztürme, legt Türme in seiner Nähe mit Störimpulsen lahm. Kommt er durch, ist das Match verloren.' },
   boss:    { name:'Kommandopanzer', hp:800,  speed:.62,  bounty:60, lives:10, from:10, info:'Kommt alle zehn Wellen. Kostet zehn Leben.' },
 };
 const BIGS = {tank:1,breaker:1,boss:1,shell:1,truck:1,arv:1,heavy:1,warlord:1,fortress:1,cruiser:1};
