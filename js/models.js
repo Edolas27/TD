@@ -495,6 +495,19 @@ const BUILD = {
     if(type==='boss'){ tracks(s*.95,s*2.6,s*.6); body=add(mesh(box(s*1.7,s*.6,s*2.5),C,0,s*.8,0)); add(mesh(box(s*1.2,s*.5,s*1.2),A2(),0,s*1.3,-s*.1)); add(mesh(box(s*1.72,s*.1,s*.5),M(E.accent,{roughness:.7}),0,s*1.08,-s*.9)); for(const sx of [-1,1]) add(mesh(box(s*.08,s*.45,s*2.4),St,sx*s*1.2,s*.5,0));
       for(const sx of [-1,1]) add(mesh(cyl(s*.1,s*.1,s*1.6),D,sx*s*.25,s*1.3,s*1.1,H)); add(mesh(cyl(.012,.012,s*1.4),St,-s*.4,s*2.1,-s*.5));
       add(mesh(box(.02,s*.3,s*.5),M(E.accent,{emissive:E.accent,emissiveIntensity:.6}),-s*.4,s*2.65,-s*.25)); h=s*2; }
+    /* ---- Endbosse ---- */
+    if(type==='warlord'||type==='fortress'||type==='cruiser'){ const K=type==='cruiser'?2:type==='fortress'?1:0, L=s*(2.8+K*.55), Wd=s*(1.75+K*.2), Acc=M(E.accent,{roughness:.6,metalness:.3}), Dk2=M(0x1c1f1a,{roughness:.9}), TU=M(shade(E.color,.78),{tex:'metal',metalness:.3});
+      tracks(Wd*.56,L+s*.2,s*.62); if(K===2) tracks(Wd*.9,L*.7,s*.5);                                                                                     // Landkreuzer: vier Kettenwerke
+      body=add(mesh(box(Wd,s*.62,L),C,0,s*.88,0)); { const fr=add(mesh(box(Wd*.96,s*.5,s*.5),C,0,s*.72,L/2+s*.1)); fr.rotation.x=.6; } for(const sx of [-1,1]) add(mesh(box(s*.08,s*.52,L*.96),St,sx*(Wd*.56+s*.24),s*.52,0));
+      add(mesh(box(Wd*1.02,s*.12,s*.45),Acc,0,s*1.05,-L*.36));                                                                                           // Kennstreifen
+      const turret=(z,k,brl)=>{ const tu=add(mesh(cyl(s*.62*k,s*.8*k,s*.46*k,8),TU,0,s*1.2+s*.23*k,z)); tu.rotation.y=Math.PI/8; add(mesh(box(s*.7*k,s*.3*k,s*.6*k),TU,0,s*1.2+s*.23*k,z-s*.7*k)); add(mesh(cyl(s*.64*k,s*.66*k,s*.07*k,8),Acc,0,s*1.2+s*.03,z));
+        for(let i=0;i<brl;i++){ const x=(i-(brl-1)/2)*s*.3*k; add(mesh(cyl(s*.11*k,s*.13*k,s*1.9*k,8),Dk2,x,s*1.2+s*.25*k,z+s*1.25*k,H)); add(mesh(cyl(s*.17*k,s*.17*k,s*.26*k,8),Dk2,x,s*1.2+s*.25*k,z+s*2.2*k,H)); } add(mesh(cyl(s*.2*k,s*.2*k,s*.08,8),Dk2,-s*.25*k,s*1.2+s*.5*k,z-s*.15*k)); };
+      if(K===0){ turret(-s*.1,1,2); for(let i=0;i<5;i++){ const sp=add(mesh(cone(s*.12,s*.5,4),St,(i-2)*Wd*.22,s*.55,L/2+s*.45)); sp.rotation.x=H; } }                                    // Sturmpanzer: Zwillingsrohr, Rammsporn
+      if(K===1){ turret(s*.55,1,1); turret(-s*.95,.72,2); add(mesh(box(Wd*.7,s*.3,s*.5),TU,0,s*1.35,-s*.2)); }                                                                               // Belagerungspanzer: zwei Türme
+      if(K===2){ turret(s*.95,1.05,2); turret(-s*1.25,.8,2); add(mesh(box(Wd*.62,s*.55,s*.9),TU,0,s*1.48,-s*.15)); add(mesh(box(Wd*.5,s*.16,s*.05),Gl,0,s*1.58,s*.31));
+        add(mesh(cyl(.014,.014,s*1.7,5),St,-Wd*.2,s*2.6,-s*.5)); add(mesh(ball(s*.09),M(0xff3b3b,{emissive:0xff3b3b,emissiveIntensity:1}),-Wd*.2,s*3.48,-s*.5)); const rd=add(mesh(box(s*.9,s*.05,s*.14),St,Wd*.18,s*2.0,-s*.5)); g.userData.rotors=[rd]; add(mesh(cyl(.014,.014,s*.5,5),St,Wd*.18,s*1.8,-s*.5));
+        for(const sx of [-1,1]) for(let i=0;i<4;i++) add(mesh(cyl(s*.07,s*.07,s*.22,6),Dk2,sx*Wd*.42,s*1.3,-L*.3+i*s*.2)).rotation.x=-.7; }                                                    // Landkreuzer: drei Türme, Brücke, Mast, Radar
+      stow(-s*.2,s*1.2,-L/2+s*.2,1.2); number(Wd*.5+s*.02,s*.95,s*.2,s*.9); h=s*(2.1+K*.35); }
     /* ---- zweite Fahrzeugreihe ---- */
     const SAND = M(THEME.sand,{roughness:1,tex:'fabric'}), LiA = M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), RdA = M(0xff3b3b,{emissive:0xff3b3b,emissiveIntensity:.9});
     const lamps = (w,y,z) => { for(const sx of [-1,1]) add(mesh(ball(s*.09),LiA,sx*w,y,z)); };
@@ -566,7 +579,7 @@ const BUILD = {
     }
     g.userData.treads = treadList;
     g.userData.body = body;
-    return {group:g, height:h, barW: type==='boss'?1:(type==='breaker'||type==='heavy')?.8:.55};
+    return {group:g, height:h, barW: (type==='boss'||type==='warlord'||type==='fortress'||type==='cruiser')?1.2:(type==='breaker'||type==='heavy')?.8:.55};
   },
 };
 function disposeGroup(g,mats){ g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material&&(mats||o.userData.own)){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }

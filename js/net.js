@@ -233,7 +233,7 @@ function applySnap(S){
     if(!e){ spawnEnemy({type:a[1],hpMul:1,sp:0}); e=enemies[enemies.length-1]; e.id=id; e.pos.set(a[2],0,a[3]); e.tx=a[2]; e.tz=a[3]; e.yaw=a[7]; netIdx.E[id]=e; }
     e.vx=(a[2]-e.tx)*10; e.vz=(a[3]-e.tz)*10; e.tx=a[2]; e.tz=a[3]; if(a[4]>e.hp+.5 && e.type!=='healer' && state.time>(e.healFx||0)){ const hl=enemies.find(o=>o.type==='healer'&&!o.dead&&(o.pos.x-e.pos.x)**2+(o.pos.z-e.pos.z)**2<3.2); if(hl){ e.healFx=state.time+.5; const hp=hitPoint(e); beam(hitPoint(hl),hp,0x7dffb0,.016,.32); floatText(new THREE.Vector3(hp.x,hp.y+.25,hp.z),'+',0x7dffb0,.75); } } e.hp=a[4]; e.maxHp=a[5]; e.tyaw=a[7]; e.fl=a[6];
     if((e.camo&&!(a[6]&1)) || (e.armor&&!(a[6]&2))){ const keepC=!!(a[6]&1), keepA=!!(a[6]&2), c0=e.camo, a0=e.armor; if(keepC) e.camo=false; if(keepA) e.armor=false; reveal(e); if(keepC) e.camo=c0; if(keepA) e.armor=a0; } }
-  for(const id in netIdx.E) if(!seenE[id]){ const e=netIdx.E[id]; if(!e.dead){ const hp=hitPoint(e); burst(hp,THEME.enemies[e.type].color,e.type==='boss'?26:10); smoke(hp,BIGS[e.type]?1.4:.8); removeEnemy(e); } delete netIdx.E[id]; }
+  for(const id in netIdx.E) if(!seenE[id]){ const e=netIdx.E[id]; if(!e.dead){ const hp=hitPoint(e); burst(hp,THEME.enemies[e.type].color,isBoss(e)?26:10); smoke(hp,BIGS[e.type]?1.4:.8); removeEnemy(e); } delete netIdx.E[id]; }
   /* Minen */
   const key=m=>m.x.toFixed(1)+','+m.z.toFixed(1), want={}; for(const a of S.M) want[a[0].toFixed(1)+','+a[1].toFixed(1)]=a;
   for(let i=mines.length-1;i>=0;i--){ const k=key(mines[i]); if(want[k]) delete want[k]; else { const mn=mines[i]; if(!mn.wire){ burst(new THREE.Vector3(mn.x,.3,mn.z),0xffb347,10); pulse(new THREE.Vector3(mn.x,0,mn.z),0xffb347,1.2); } dropMine(i); } }

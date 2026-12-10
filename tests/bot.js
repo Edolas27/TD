@@ -5,17 +5,17 @@ window.BOT = (function(){
   function pathCells(){ const all=cells(); if(D.MAP.mode==='track') return all.filter(k=>D.walk[D.idx(k.c,k.r)]);
     const d=D.dist, out=[]; for(const s of D.SPAWNS){ let c=s.c,r=s.r,g=0; while(g++<400){ out.push(all[r*D.COLS+c]); if(d[D.idx(c,r)]===0) break; let best=null,bv=d[D.idx(c,r)];
       for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){ const c2=c+dc,r2=r+dr; if(c2<0||r2<0||c2>=D.COLS||r2>=D.ROWS) continue; const v=d[D.idx(c2,r2)]; if(v<bv){bv=v;best=[c2,r2];} } if(!best) break; [c,r]=best; } } return out; }
-  function bestCell(range,air){ const P=pathCells().slice(), R=Math.min(range,12); if(air){ const all=cells(); for(const sp of D.SPAWNS){ const n=24; for(let i=0;i<=n;i++){ const c=Math.round(sp.c+(D.GOAL.c-sp.c)*i/n), r=Math.round(sp.r+(D.GOAL.r-sp.r)*i/n); P.push(all[r*D.COLS+c]); } } } let best=null,bs=-1;
+  function bestCell(range,air){ const P=air==='only'?[]:pathCells().slice(), R=Math.min(range,12); if(air){ const all=cells(); for(const sp of D.SPAWNS){ const n=24; for(let i=0;i<=n;i++){ const c=Math.round(sp.c+(D.GOAL.c-sp.c)*i/n), r=Math.round(sp.r+(D.GOAL.r-sp.r)*i/n); P.push(all[r*D.COLS+c]); } } } let best=null,bs=-1;
     for(const k of cells()){ if(TD.grid[D.idx(k.c,k.r)]) continue; if(D.MAP.mode==='maze' && P.some(p=>p.c===k.c&&p.r===k.r)) continue; if(D.placeCheck(k.c,k.r)) continue;
       let s=0; for(const p of P){ const dx=p.x-k.x,dz=p.z-k.z; if(dx*dx+dz*dz<=R*R) s++; } s+=Math.random()*.01; if(s>bs){bs=s;best=k;} } return best; }
-  function build(type){ const k=bestCell(TD.TOWERS[type].range,!!TD.TOWERS[type].air&&S.wave>=3); if(!k) return null; const n=TD.towers.length; if(TD.state.build!==type) TD.setBuild(type); TD.place(k.c,k.r); if(TD.state.build) TD.setBuild(null); return TD.towers.length>n?TD.towers[TD.towers.length-1]:null; }
+  function build(type,air){ const k=bestCell(TD.TOWERS[type].range,air||(!!TD.TOWERS[type].air&&S.wave>=3)); if(!k) return null; const n=TD.towers.length; if(TD.state.build!==type) TD.setBuild(type); TD.place(k.c,k.r); if(TD.state.build) TD.setBuild(null); return TD.towers.length>n?TD.towers[TD.towers.length-1]:null; }
   function cost(type){ return TD.TOWERS[type].cost; }
   // plan: Liste von {type, path, side, share, per, max, from}; kauft immer beim Posten, der am weitesten unter seinem Anteil liegt
   function option(p,pi){ if(p.from&&S.wave<p.from) return null; const mine=TD.towers.filter(t=>t.bot===pi), want=Math.min(p.max||6,1+Math.floor(S.wave/(p.per||5)));
-    if(mine.length<want) return {c:cost(p.type),buy(){ const t=build(p.type); if(t) t.bot=pi; }};
+    if(mine.length<want) return {c:cost(p.type),buy(){ const t=build(p.type,p.air); if(t) t.bot=pi; }};
     const cand=mine.map(t=>{ const lv=t.members[0].lv; const path=lv[p.path]<5?p.path:(lv[p.side]<2?p.side:-1); return {t,path,l:path<0?99:lv[path]+(path===p.side?3:0)}; }).filter(x=>x.path>=0&&D.canUp(x.t,x.t.members[0],x.path)).sort((a,b)=>a.l-b.l)[0];
     if(cand) return {c:D.tierCost(p.type,cand.t.members[0].lv[cand.path]+1),buy(){ TD.upgrade(cand.t,cand.path); }};
-    if(mine.length<(p.max||6)+4) return {c:cost(p.type),buy(){ const t=build(p.type); if(t) t.bot=pi; }};
+    if(mine.length<(p.max||6)+4) return {c:cost(p.type),buy(){ const t=build(p.type,p.air); if(t) t.bot=pi; }};
     return null; }
   function spend(plan,spent){
     for(let guard=0;guard<300;guard++){
@@ -30,7 +30,7 @@ window.BOT = (function(){
     { const k=bestCell(3); if(TD.state.build!=='hero') TD.setBuild('hero'); TD.place(k.c,k.r); if(TD.state.build) TD.setBuild(null); }
     const spent=o.plan.map(()=>0), log=[]; let steps=0;
     while(!S.over && S.wave<(o.cap||60)){
-      spend(o.plan,spent); const l0=S.lives; TD.startWave(); let g=0;
+      if(o.bonus) S.gold+=o.bonus*S.wave; spend(o.plan,spent); const l0=S.lives; TD.startWave(); let g=0;
       while(!S.over && (D.waveRunning()||D.spawnQueue.length) && g++<14000){ D.update(.05); steps++; }
       if(g>=14000){ log.push('stuck'); break; }
       for(let i=0;i<10&&!S.over;i++) D.update(.05);

@@ -11,9 +11,9 @@ const TOWERS = {            // cat: 'w' = Reiter Waffen, 'b' = Reiter Bauten
   rocket: { name:'Raketenwerfer', cost:95,  dmg:42, range:4.4, rate:2.4, speed:7, splash:1, air:1, cat:'w', desc:'Lenkraketen mit grosser Reichweite und Flächenschaden. Lädt langsam.' },
   sniper: { name:'Sniper',        cost:110, dmg:70, range:6,   rate:2.2, hitscan:true, air:1, see:1, ap:1, cat:'w', desc:'Scharfschützenstand: riesige Reichweite, sieht Getarnte, durchschlägt Panzerung.' },
   arty:   { name:'Artillerie',    cost:150, dmg:85, range:30,  rate:4.6, splash:1.4, arc:true, flight:1.5, cat:'w', desc:'Trifft die ganze Karte mit schwerem Flächenschaden. Sehr langsam, keine Flieger.' },
-  flak:   { name:'Flak',          cost:85,  dmg:16, range:3.6, rate:.7,  speed:22, splash:.9, air:1, airOnly:1, cat:'w', desc:'Flugabwehr: trifft nur Luftziele, dafür mit Flächenschaden.' },
-  pak:    { name:'Pak',           cost:130, dmg:120, range:4, rate:3.2, speed:26, ap:1, big:1.5, cat:'w', desc:'Panzerabwehrkanone: langsamer, sehr starker Einzelschuss, durchschlägt Panzerung. Trifft keine Flieger.' },
-  tesla:  { name:'Blitzwerfer',   cost:100, dmg:9,  range:2.5, rate:.5,  hitscan:true, chain:3, shieldX:3, air:1, cat:'w', desc:'Stromschlag springt auf mehrere Gegner über und baut Schilde dreimal so schnell ab.' },
+  flak:   { name:'Flak',          cost:75,  dmg:26, range:3.6, rate:.6,  speed:22, splash:.9, air:1, airOnly:1, cat:'w', desc:'Flugabwehr: trifft nur Luftziele, dafür mit Flächenschaden.' },
+  pak:    { name:'Pak',           cost:120, dmg:190, range:4.2, rate:2.7, speed:26, ap:1, big:1.5, cat:'w', desc:'Panzerabwehrkanone: langsamer, sehr starker Einzelschuss, durchschlägt Panzerung. Trifft keine Flieger.' },
+  tesla:  { name:'Blitzwerfer',   cost:90,  dmg:15, range:2.6, rate:.45,  hitscan:true, chain:3, shieldX:3, air:1, cat:'w', desc:'Stromschlag springt auf mehrere Gegner über und baut Schilde dreimal so schnell ab.' },
   wall:   { name:'Mauer',         cost:5,   wall:true, cat:'b', desc:'Kein Angriff. Gedrückt halten und ziehen baut eine ganze Reihe.' },
   bank:   { name:'Bank',          cost:90,  bank:true, income:12, cat:'b', desc:'Kein Angriff. Zahlt während jeder Welle laufend Gold aus.' },
   radar:  { name:'Radarturm',     cost:70,  support:true, range:2.5, see:1, cat:'b', desc:'Kein Angriff. Türme in seinem Umkreis sehen getarnte Gegner.' },
@@ -141,8 +141,8 @@ const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I'
 const MODES = [['first','Vorderster'],['strong','Stärkster'],['weak','Schwächster']];
 const DIFFS = {
   easy: { name:'Leicht', lives:30, gold:180, hp:.75,  goal:25 },
-  mid:  { name:'Mittel', lives:20, gold:140, hp:1,    goal:35 },
-  hard: { name:'Schwer', lives:12, gold:130, hp:1.2,  goal:50 },
+  mid:  { name:'Mittel', lives:20, gold:150, hp:1,    goal:35 },
+  hard: { name:'Schwer', lives:15, gold:150, hp:1.15,  goal:50 },
 };
 const HEROES = {            // Reihenfolge = Freischalt-Reihenfolge: zuerst die einfachen, dann die mit mehr taktischem Spielraum
   hunt:  { name:'Kopfgeldjäger',  cd:18, abil:'Kopfschuss',  passive:'Mehr Gold für jeden Abschuss.',             active:'Schwerer Schuss auf den stärksten Gegner.' },
@@ -159,7 +159,7 @@ const ENEMIES = {
   runner:  { name:'Jeep',           hp:30,   speed:1.5,  bounty:3,  lives:1,  from:1,  info:'Der Standardgegner.' },
   fast:    { name:'Motorrad',       hp:18,   speed:2.7,  bounty:3,  lives:1,  from:4,  info:'Schnell, aber zerbrechlich.' },
   tank:    { name:'Panzer',         hp:130,  speed:.85,  bounty:8,  lives:2,  from:3,  info:'Langsam und zäh.' },
-  flyer:   { name:'Drohne',         hp:34,   speed:1.6,  bounty:5,  lives:1,  from:5,  air:true, info:'Fliegt direkt zum Ziel und ignoriert jeden Weg.' },
+  flyer:   { name:'Drohne',         hp:30,   speed:1.6,  bounty:5,  lives:1,  from:5,  air:true, info:'Fliegt direkt zum Ziel und ignoriert jeden Weg.' },
   breaker: { name:'Räumpanzer',     hp:240,  speed:.95,  bounty:14, lives:3,  from:6,  info:'Reisst im Labyrinth Mauern ein, wenn ihm das Umweg spart.' },
   splitter:{ name:'Transporter',    hp:95,   speed:1.1,  bounty:6,  lives:2,  from:7,  info:'Setzt beim Zerstören drei Trupps ab.' },
   mini:    { name:'Trupp',          hp:20,   speed:2.1,  bounty:1,  lives:1,  from:7,  info:'Kommt aus einem Transporter.' },
@@ -179,9 +179,14 @@ const ENEMIES = {
   arv:     { name:'Bergepanzer',    hp:220,  speed:.9,   bounty:14, lives:2,  from:28, revive:2.5, info:'Stellt einmal ein zerstörtes Fahrzeug in seiner Nähe wieder her.' },
   bomber:  { name:'Bomber',         hp:130,  speed:2.2,  bounty:12, lives:2,  from:31, air:true, armor:true, info:'Fliegt schnell und ist gepanzert.' },
   heavy:   { name:'Schwerer Kampfpanzer', hp:450, speed:.7, bounty:30, lives:4, from:35, armor:true, info:'Sehr zäh und gepanzert. Ein Zwischenboss.' },
+  warlord: { name:'Sturmpanzer',    hp:1500, speed:.6,   bounty:120, lives:15, from:25, final:true, phases:[.5],      escort:['suv','suv','quad','quad','quad'], info:'Endboss auf «Leicht». Lässt sich nicht betäuben, lädt bei halbem Leben einen Schild auf und ruft Begleiter.' },
+  fortress:{ name:'Belagerungspanzer', hp:2800, speed:.55, bounty:200, lives:20, from:35, final:true, armor:true, phases:[.66,.33], escort:['half','half','shield','jam'], info:'Endboss auf «Mittel». Gepanzert, zwei Phasen mit Schild und Begleitern.' },
+  cruiser: { name:'Landkreuzer',    hp:5000, speed:.45,  bounty:500, lives:99, from:50, final:true, armor:true, phases:[.66,.33], escort:['heavy','shield','shield','jam','arv'], emp:{r:2.7,every:6,dur:2}, info:'Der Endboss in Welle 50. Drei Geschütztürme, legt Türme in seiner Nähe mit Störimpulsen lahm. Kommt er durch, ist das Match verloren.' },
   boss:    { name:'Kommandopanzer', hp:800,  speed:.62,  bounty:60, lives:10, from:10, info:'Kommt alle zehn Wellen. Kostet zehn Leben.' },
 };
-const BIGS = {tank:1,breaker:1,boss:1,shell:1,truck:1,arv:1,heavy:1};
+const BIGS = {tank:1,breaker:1,boss:1,shell:1,truck:1,arv:1,heavy:1,warlord:1,fortress:1,cruiser:1};
+const isBoss = e => e.type==='boss' || !!(e.def&&e.def.final);       // Kommandopanzer und die drei Endbosse
+const FINAL_OF = {easy:'warlord',mid:'fortress',hard:'cruiser'};
 const START_GOLD = 140, START_LIVES = 20, BREAK_COST = 7, BREAK_TIME = 1.2;
 const COLS = 17, ROWS = 11, N = COLS*ROWS;
 /* Karten. maze = freies Bauen, track = feste Strecke (way = Eckpunkte).

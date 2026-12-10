@@ -64,7 +64,10 @@ const THEME = {
     arv:     { color: 0x8a7a3a, accent: 0x4f4622, size: .32 },      // Bergepanzer: pionier-ocker
     bomber:  { color: 0x5a6470, accent: 0x343b44, size: .32 },      // Bomber: luftgrau
     heavy:   { color: 0x3f4338, accent: 0x8a2a24, size: .38 },      // Schwerer Kampfpanzer: fast schwarz, rote Markierung
-    boss:    { color: 0x4a4f48, accent: 0xb02a2a, size: .42 },      // Kommandopanzer: dunkler Stahl, roter Kommandostreifen
+    boss:    { color: 0x4a4f48, accent: 0xb02a2a, size: .42 },
+    warlord: { color: 0x5a4a30, accent: 0xb8862a, size: .46 },      // Sturmpanzer: dunkles Braun, Messing
+    fortress:{ color: 0x474b52, accent: 0x9a2f28, size: .5 },       // Belagerungspanzer: Stahlgrau, Rot
+    cruiser: { color: 0x2e3230, accent: 0xc02a24, size: .6 },       // Landkreuzer: fast schwarz, Signalrot      // Kommandopanzer: dunkler Stahl, roter Kommandostreifen
   },
   heroes: { cmd: 0x4f7dff, eng: 0xffb02e, ice: 0x7fe3ff, hunt: 0xb5894f, smith: 0xff7043, scout: 0x7ddc5a, demo: 0xd0483a, trade: 0xc9a227 },
 };

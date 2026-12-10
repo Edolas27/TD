@@ -82,7 +82,7 @@ function lootRoll(win){
   if(state.lootDone || state.tut) return null; if(!win && state.wave<5) return null; state.lootDone=true;
   const mul=XP_MUL[state.diff]||1, chance=Math.min(.6,.08+state.wave*.012*mul), pity=prog.pity>=4;
   if(!win && !pity && Math.random()>chance){ prog.pity++; saveProg(); return null; }
-  prog.pity=0; let r=rollRarity((mul-1)*.5+Math.min(.5,state.wave/100)); if(win) r=Math.max(r,1);
+  prog.pity=0; let r=rollRarity((mul-1)*.5+Math.min(.5,state.wave/100)); if(win) r=Math.max(r,1); if(state.bossKill) r=Math.max(r,state.bossKill==='cruiser'?3:2);      // Endboss besiegt: bessere Beute
   const it=addArt(ART_KEYS[Math.floor(Math.random()*ART_KEYS.length)],r); saveProg(); return it;
 }
 const lootNews = (it,how) => `<span class="lootn">${artIcon(it.k,it.r,46)}<span><small>${how}</small><b style="color:${RARITY[it.r].col}">${ARTS[it.k].name}</b><small>${RARITY[it.r].name} · ${ART_SLOTS[ARTS[it.k].slot]} · ${artText(it)}</small></span></span>`;

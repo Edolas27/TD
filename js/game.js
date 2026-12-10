@@ -342,11 +342,17 @@ function spawnEnemy(q){
     pos:from?from.pos.clone():ENTRIES[sp].clone(),cell:from?{...from.cell}:{...SPAWNS[sp]},target:from?{...from.target}:{...SPAWNS[sp]},
     group:b.group,height:b.height,bar:makeBar(b.barW),slowF:1,slowT:0,burn:0,burnT:0,burnB:0,pois:0,poisT:0,mark:0,markT:0,stunT:0,kbT:0,kb:0,immT:0,
     smash:0,vx:0,vz:0,dx:1,dz:0,bob:Math.random()*6,remaining:99,dead:false,yaw:H,
-    sh:def.shield?def.hp*q.hpMul*def.shield:0,charge:def.revive?1:0,fogT:0};
+    sh:def.shield?def.hp*q.hpMul*def.shield:0,charge:def.revive?1:0,fogT:0,phase:0,empT:state.time+3};
   if(from){ e.pos.x+=(Math.random()-.5)*.3; e.pos.z+=(Math.random()-.5)*.3; }
   e.group.position.copy(e.pos); scene.add(e.group); enemies.push(e);
+  if(def.final){ toast(`Endboss: ${def.name}!`,4200); sfx('boom'); shake(6); bossBar(e); }
   if(!seen[q.type]){ seen[q.type]=1; save(); if(state.wave>1 && !state.tut && !q.from) toast(`Neu: ${def.name} – ${def.info}`,5200); }       // erstes Auftreten: kurz vorstellen
 }
+/* Lebensbalken des Endbosses oben am Bildschirm */
+let bossEl=null, bossOf=null;
+function bossBar(e){ if(!bossEl){ bossEl=document.createElement('div'); bossEl.id='bossbar'; bossEl.innerHTML='<b></b><span><i></i><u></u></span>'; document.body.appendChild(bossEl); } bossOf=e; bossEl.querySelector('b').textContent=e.def.name; bossEl.classList.add('on'); }
+function bossTick(){ if(!bossEl) return; const e=bossOf; if(!e || e.dead || !enemies.includes(e)){ bossEl.classList.remove('on'); bossOf=null; return; }
+  bossEl.style.top=(topEl.getBoundingClientRect().bottom+8)+'px'; bossEl.querySelector('i').style.width=Math.max(0,e.hp/e.maxHp*100)+'%'; bossEl.querySelector('u').style.width=Math.min(100,e.sh/(e.maxHp*.07)*100)+'%'; }
 function removeEnemy(e,keep){
   unflash(e); e.dead=true; scene.remove(e.bar); if(!keep){ scene.remove(e.group); disposeGroup(e.group); } e.bar.userData.fg.material.dispose();
 }
@@ -378,17 +384,21 @@ function damage(e,dmg,bonusGold,dot){
     else if(state.time>e.immT){ e.immT=state.time+1; floatText(hitPoint(e),'Schild',0x7fe0f0,.8); }
     if(dmg<=0) return; }
   e.hp-=dmg; if(e.hp>0) hitFx(e,dmg,dot);
+  if(e.def.phases && e.hp>0 && e.phase<e.def.phases.length && e.hp<=e.maxHp*e.def.phases[e.phase]){ e.phase++;                     // Endboss wechselt die Phase: Schild und Begleiter
+    e.sh=e.maxHp*.07; e.burnT=e.poisT=0; pulse(e.pos,THEME.enemies[e.type].accent,3); column(e.pos,THEME.enemies[e.type].accent,2); shake(9); sfx('boom'); toast(`${e.def.name}: Phase ${e.phase+1} – Schild aufgeladen, Verstärkung!`,3600);
+    for(const tp of e.def.escort||[]) spawnEnemy({type:tp,hpMul:e.mul,from:e}); }
   if(e.hp<=0){
     if(!e.revived && e.type!=='boss' && e.type!=='arv' && e.type!=='mini'){                           // Bergepanzer stellt ein Fahrzeug in seiner Nähe einmal wieder her
       const R=ENEMIES.arv.revive, rv=enemies.find(a=>a.type==='arv'&&!a.dead&&a.charge>0&&(a.pos.x-e.pos.x)**2+(a.pos.z-e.pos.z)**2<=R*R);
       if(rv){ rv.charge--; e.revived=true; e.hp=e.maxHp*.5; e.burnT=e.poisT=0; floatText(hitPoint(e),'geborgen',0xffb300,1.1); column(e.pos,0xffb300,.8); beam(hitPoint(rv),hitPoint(e),0xffb300,.02,.4); return; } }
     let g=e.def.bounty+(bonusGold||0)+(HG('hunt')?1+Math.floor(heroLvl()/2):0); const hp=hitPoint(e);
     for(const t of towers){ const s=t.stats; if(s&&s.supBounty){ const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz<=s.range*s.range){ g+=s.supBounty; break; } } }
-    gain(g); floatText(hp,'+'+g,THEME.gold,e.type==='boss'?1.8:1);
+    gain(g); floatText(hp,'+'+g,THEME.gold,isBoss(e)?1.8:1);
     { const hh=HG('hunt'); if(hh&&hh.placed) fly(hp,new THREE.Vector3(hh.t.x,.9,hh.t.z)); }
-    burst(hp,bonusGold?THEME.gold:THEME.enemies[e.type].color,e.type==='boss'?26:10);
-    smoke(hp,e.type==='boss'?2.2:BIGS[e.type]?1.4:.8); if(e.type==='boss'){ sfx('boom'); blast(hp,2.4); shake(13); } else { if(BIGS[e.type]) blast(hp,1); sfx('kill'); }
+    burst(hp,bonusGold?THEME.gold:THEME.enemies[e.type].color,isBoss(e)?26:10);
+    smoke(hp,isBoss(e)?2.2:BIGS[e.type]?1.4:.8); if(isBoss(e)){ sfx('boom'); blast(hp,2.4); shake(13); } else { if(BIGS[e.type]) blast(hp,1); sfx('kill'); }
     const wreck = HI && !e.air && e.type!=='ghost' && fx.length<200;                                     // ausgebranntes Wrack: das Fahrzeug selbst, geschwärzt, bleibt kurz liegen
+    if(e.def.final){ state.bossKill=e.type; if(!state.tut){ prog.boss=prog.boss||{}; prog.boss[e.type]=(prog.boss[e.type]||0)+1; saveProg(); toast(`${e.def.name} besiegt – Orden erhalten!`,4200); } blast(hp,3.4); shake(18); for(let i=0;i<4;i++) blast(new THREE.Vector3(hp.x+(Math.random()-.5)*1.6,hp.y,hp.z+(Math.random()-.5)*1.6),1.6); }
     removeEnemy(e,wreck);
     if(wreck){ const wm=new THREE.MeshStandardMaterial({color:0x1b1a17,roughness:1,transparent:true}), gr=e.group; if(gr.userData.shield) gr.remove(gr.userData.shield);
       gr.traverse(o=>{ if(o.isMesh){ if(o.userData.own && o.material) o.material.dispose(); o.userData.own=false; o.material=wm; o.castShadow=false; } });
@@ -399,7 +409,7 @@ function damage(e,dmg,bonusGold,dot){
   }
 }
 function leak(e){
-  state.lives=Math.max(0,state.lives-e.def.lives); removeEnemy(e); sfx('leak'); shake(8);
+  state.lives=Math.max(0,state.lives-e.def.lives); if(e.def.final && e.def.lives>=99) toast(`${e.def.name} ist durchgebrochen!`,4000); removeEnemy(e); sfx('leak'); shake(8);
   flashEl.style.transition='none'; flashEl.style.opacity=1; requestAnimationFrame(()=>{flashEl.style.transition='opacity .6s';flashEl.style.opacity=0;});
   updateUI(); if(state.lives<=0) gameOver();
 }
@@ -511,7 +521,7 @@ function hit(e,s,area,mult){
 function applyEffects(e,s){
   const cold = !e.frostImm || !s.frosty;
   if(s.slow && !e.frostImm){ e.slowF=Math.min(e.slowF,1-s.slow); e.slowT=state.time+s.dur; }
-  if(s.stun && cold && state.time>e.stunT+1.5 && Math.random()<s.stun) e.stunT=state.time+(e.type==='boss'?.3:1);   // nach einer Betäubung kurz immun
+  if(s.stun && cold && !e.def.final && state.time>e.stunT+1.5 && Math.random()<s.stun) e.stunT=state.time+(isBoss(e)?.3:1);   // nach einer Betäubung kurz immun
   if(s.burn){ e.burn=Math.max(e.burnT>state.time?e.burn:0,s.burn); e.burnT=state.time+2.5; e.burnB=s.bounty; }
   if(s.pois){ e.pois=Math.max(e.poisT>state.time?e.pois:0,s.pois); e.poisT=state.time+4; }
   if(s.mark){ e.mark=Math.max(e.markT>state.time?e.mark:0,s.mark); e.markT=state.time+3; }
@@ -618,7 +628,7 @@ function useAbility(target){
     for(const t of towers) if(t.stats&&t.stats.dmg&&nearHero(t.x,t.z,3.2)) column(new THREE.Vector3(t.x,0,t.z),col,.7);
   }
   if(hero.id==='ice'){
-    for(const e of enemies){ if(e.dead||e.frostImm) continue; e.stunT=Math.max(e.stunT,state.time+(e.type==='boss'?.8:2.5+.2*L)); pulse(e.pos,col,.6); }
+    for(const e of enemies){ if(e.dead||e.frostImm||e.def.final) continue; e.stunT=Math.max(e.stunT,state.time+(isBoss(e)?.8:2.5+.2*L)); pulse(e.pos,col,.6); }
     if(hero.placed) column(new THREE.Vector3(hero.t.x,0,hero.t.z),col,2);
   }
   if(hero.id==='hunt'){
@@ -648,9 +658,9 @@ function useAbility(target){
 }
 function autoAbility(){
   if(!enemies.length) return;
-  const id=hero.id, boss=enemies.some(e=>e.type==='boss'&&!e.dead);
+  const id=hero.id, boss=enemies.some(e=>isBoss(e)&&!e.dead);
   if(id==='cmd'){ let best=null, bc=0;
-    for(const e of enemies){ if(e.dead) continue; let c=e.type==='boss'?4:0; for(const o of enemies){ if(o.dead) continue; const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<3.2) c++; } if(c>bc){bc=c;best=e;} }
+    for(const e of enemies){ if(e.dead) continue; let c=isBoss(e)?4:0; for(const o of enemies){ if(o.dead) continue; const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<3.2) c++; } if(c>bc){bc=c;best=e;} }
     if(best && bc>=4) useAbility(best.pos.clone()); }
   if(id==='eng' && hero.placed && (boss || enemies.filter(e=>nearHero(e.pos.x,e.pos.z,4.5)).length>=4)) useAbility();
   if(id==='ice' && (enemies.length>=8 || enemies.some(e=>e.remaining<4))) useAbility();

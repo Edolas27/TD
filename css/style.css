@@ -300,3 +300,10 @@ body.phone .card li{margin:6px 0}
 .rrow>span:first-of-type{flex:1;min-width:0}.rrow b{display:block;font-size:15px}.rrow small{display:block;font-size:12px;color:var(--mut)}
 .rrow .rget{font-size:12.5px;color:#ffe9a8;text-align:right;max-width:46%}
 .rrow svg{flex:none}
+
+#bossbar{position:fixed;left:50%;transform:translateX(-50%);width:min(520px,62vw);z-index:6;display:none;text-align:center;pointer-events:none}
+#bossbar.on{display:block}
+#bossbar b{display:block;font:800 13px Rubik,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffd9d2;text-shadow:0 1px 3px #000;margin-bottom:3px}
+#bossbar span{display:block;position:relative;height:14px;border-radius:7px;background:#000000b0;border:2px solid #1c1f1a;box-shadow:0 2px 0 #0008;overflow:hidden}
+#bossbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff6a55,#b3261c)}
+#bossbar u{position:absolute;left:0;top:0;height:4px;background:#7fe0f0}

@@ -194,6 +194,9 @@ function showRanks(){
   let h=`<h1>Ränge</h1><div class="sub">Erfahrung gibt es für jede geschaffte Welle und für Siege. Du bist <b style="color:var(--txt)">${RANKS[cur]}</b> mit ${prog.xp} Erfahrung.</div><div class="rlist">`;
   RANKS.forEach((n,r)=>{ const need=RANK_XP[r], done=r<=cur, nxt=r===cur+1;
     h+=`<div class="rrow ${done?'done':''} ${r===cur?'mine':''}">${rankBadge(r,44)}<span><b>${n}${r===cur?' <i class="anew">DEIN RANG</i>':''}</b><small>${r?`ab ${need} Erfahrung`:'Startrang'}${nxt?` · noch ${need-prog.xp}`:''}</small></span><span class="rget">${r?rankGives(r):'–'}</span></div>`; });
+  h+=`</div><h1 style="margin-top:18px">Orden</h1><div class="sub">Für jeden besiegten Endboss gibt es einen Orden.</div><div class="rlist">`;
+  for(const [k,d] of [['warlord','Leicht · Welle 25'],['fortress','Mittel · Welle 35'],['cruiser','Welle 50']]){ const n=(prog.boss||{})[k]||0, col=k==='cruiser'?'#d9b24a':k==='fortress'?'#b9c0c6':'#b07a45';
+    h+=`<div class="rrow ${n?'done':''}"><svg width="44" height="44" viewBox="0 0 44 44" style="opacity:${n?1:.3}"><path d="M14 2h16l-4 14h-8z" fill="#8a2f28"/><circle cx="22" cy="28" r="12" fill="${col}" stroke="#1c1f1a" stroke-width="2"/><path d="M22 20l2.4 5 5.4.6-4 3.8 1.1 5.4-4.9-2.8-4.9 2.8 1.1-5.4-4-3.8 5.4-.6z" fill="#1c1f1a" opacity=".55"/></svg><span><b>${ENEMIES[k].name}</b><small>${d}</small></span><span class="rget">${n?n+'× besiegt':'noch offen'}</span></div>`; }
   h+=`</div><button class="go stick" id="rBack">Zurück</button>`;
   openCard(h,true); card.scrollTop=0; const el=card.querySelector('.rrow.mine'); if(el) el.scrollIntoView({block:'center'});
 }
@@ -348,7 +351,7 @@ function startMatch(cfg){
   tutEnd0();
   cfg = cfg || {map:prefs.map, diff:prefs.diff, heroes:[{id:prefs.hero,auto:prefs.auto}], me:0}; state.xpW=0;
   state.diff=cfg.diff; clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
-  heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto,NET.on?artClean(h.art):artOf(h.id))); hero = me = heroes[cfg.me]; state.lootDone=false;
+  heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto,NET.on?artClean(h.art):artOf(h.id))); hero = me = heroes[cfg.me]; state.lootDone=false; state.bossKill=null;
   if(!NET.on){ state.gold+=hero.art.gold; state.lives+=hero.art.lives; } else if(NET.host) state.lives+=heroes.reduce((a,h)=>a+h.art.lives,0);
   if(NET.host) for(const p of players){ p.hero=heroes[p.pid]; p.gold=DIFFS[cfg.diff].gold+p.hero.art.gold; if(!p.pid) state.gold=p.gold; }
   Object.assign(state,{menu:false,started:true,paused:false,over:false,tab:'w',netRun:0,acting:0});

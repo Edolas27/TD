@@ -2,7 +2,7 @@
    WELLEN
    ===================================================================== */
 const JAM = [];                                                   // Störwagen dieser Runde
-const CURVE = {a:.12,b:.008,g:1.06,air:.8,air0:.45,len:.6};      // Lebenskurve der Gegner pro Welle; air0 = Anteil Drohnen in frühen Luftwellen
+const CURVE = {a:.12,b:.008,g:1.06,air:.8,air0:.35,len:.6};      // Lebenskurve der Gegner pro Welle; air0 = Anteil Drohnen in frühen Luftwellen
 /* Strecken sind unterschiedlich lang: auf langen Strecken sind Gegner zäher, auf kurzen schwächer (nur Strecken-Modus) */
 function lenMul(){ if(!MAP || MAP.mode!=='track' || !dist) return 1; let L=0; for(const s of SPAWNS){ const v=dist[idx(s.c,s.r)]; if(v!==Infinity) L+=v; } L/=SPAWNS.length||1; return L?Math.max(.7,Math.min(1.5,Math.pow(L/40,CURVE.len))):1; }
 function makeWave(n){
@@ -20,11 +20,12 @@ function makeWave(n){
     if(n>=8 && n%4===0) add('healer',1+Math.floor(n/8),1.4);
     if(n>=9 && n%3===0) add('ghost',2+Math.floor(n/6),.9);
     if(n>=11 && n%4===3) add('shell',2+Math.floor(n/8),1.3);
-    if(n>=13 && n%5===3) add('yeti',3+Math.floor(n/6),.8);
+    if(n>=13 && n%5===3) add('yeti',2+Math.floor(n/7),.8);
   }
+  { const fin = n===(DIFFS[state.diff].goal0||DIFFS[state.diff].goal) ? FINAL_OF[state.diff] : n===50 ? 'cruiser' : null; if(fin){ add(fin,1,3); if(n%10===0){ for(let i=list.length-1;i>=0;i--) if(list[i].type==='boss') list.splice(i,1); add('boss',Math.max(1,Math.floor(n/20)),2.5); } } }      // Endboss in der Zielwelle, der Landkreuzer immer in Welle 50
   const U = t => n>=ENEMIES[t].from;
   if(n%10!==0){
-    if(U('quad') && n%4===2) add('quad',Math.round(count*.8),.3);
+    if(U('quad') && n%4===2) add('quad',Math.round(count*.6),.3);
     if(U('truck') && n%3===1) add('truck',1+Math.floor(n/9),1.6);
     if(U('heli') && n%5===2) add('heli',2+Math.floor(n/8),1.1);
     if(U('fog') && n%4===1) add('fog',1+Math.floor(n/15),1.5);
@@ -82,12 +83,14 @@ function update(dt){
     if(state.time>=e.slowT) e.slowF=1;
     if(iceAura && !e.frostImm && HN('ice',e.pos.x,e.pos.z,HERO_AURA)){ e.slowF=Math.min(e.slowF,iceAura); e.slowT=Math.max(e.slowT,state.time+.15); }
     if(e.type==='healer') for(const o of enemies){ if(o===e||o.dead||o.hp>=o.maxHp||o.type==='healer'||o.healT===state.time) continue;      // Sanitäter reparieren sich nicht gegenseitig, und Reparaturen stapeln sich nicht
-      const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<2.6){ o.healT=state.time; o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(o.type==='boss'?.02:.05)*dt);
+      const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<2.6){ o.healT=state.time; o.hp=Math.min(o.maxHp,o.hp+o.maxHp*(isBoss(o)?.02:.05)*dt);
         if(state.time>(o.healFx||0)){ o.healFx=state.time+.5; const hp=hitPoint(o); beam(hitPoint(e),hp,0x7dffb0,.016,.32); floatText(new THREE.Vector3(hp.x,hp.y+.25,hp.z),'+',0x7dffb0,.75); if(HI) burst(hp,0x7dffb0,2); }       // Reparatur sichtbar: grüner Strahl und Plus am Ziel
         if(state.time>(e.healRing||0)){ e.healRing=state.time+1.1; pulse(e.pos,0x7dffb0,1.6); } } }
     if(e.def.fog){ const R2=e.def.fog*e.def.fog; for(const o of enemies){ if(o===e||o.dead||o.def.fog) continue; const dx=o.pos.x-e.pos.x, dz=o.pos.z-e.pos.z; if(dx*dx+dz*dz<=R2) o.fogT=state.time+.3; }      // Nebelwerfer tarnt seine Nachbarn
       if(HI && Math.random()<dt*7) puff(new THREE.Vector3(e.pos.x+(Math.random()-.5)*1.6,.35+Math.random()*.4,e.pos.z+(Math.random()-.5)*1.6),1.7,0xc9ced2); }
     if(e.def.jam) JAM.push(e);
+    if(e.def.final) e.slowF=Math.max(e.slowF,.75);                                                                       // Endbosse lassen sich kaum bremsen
+    if(e.def.emp && state.time>e.empT){ e.empT=state.time+e.def.emp.every; const R=e.def.emp.r; pulse(e.pos,0xb9a0ff,R); sfx('zap'); for(const t of towers){ if((t.x-e.pos.x)**2+(t.z-e.pos.z)**2<=R*R){ t.jamT=state.time+e.def.emp.dur; burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,6); } } }      // Störimpuls legt Türme lahm
     const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF*(e.def.rage?1+e.def.rage*(1-e.hp/e.maxHp):1), brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
     let step=spd*dt, mx=0, mz=0, shake=0;
     if(kb){ const v=e.kb/.2*dt; e.pos.x-=e.dx*v; e.pos.z-=e.dz*v; mx=e.dx; mz=e.dz; }      // Rückstoss
@@ -156,6 +159,7 @@ function update(dt){
     if(t.mode==='strong') cand.sort((p,q)=>q.hp-p.hp); else if(t.mode==='weak') cand.sort((p,q)=>p.hp-q.hp); else cand.sort((p,q)=>p.remaining-q.remaining);
     const tgt=cand[0];
     t.yaw=lerpAngle(t.yaw,Math.atan2(tgt.pos.x-t.x,tgt.pos.z-t.z),Math.min(1,dt*14)); t.head.rotation.y=t.yaw; t.firing=.3;
+    if(t.jamT>state.time){ if(HI&&Math.random()<dt*6) burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,1); continue; }
     if(t.cd<=0){ for(let i=0;i<s.multi&&i<cand.length;i++) if(!cand[i].dead) fire(t,cand[i]);
       let rate=s.rate; if(cmdAura<1&&HN('cmd',t.x,t.z,HERO_AURA)) rate*=cmdAura; if(JAM.length && JAM.some(j=>!j.dead&&(j.pos.x-t.x)**2+(j.pos.z-t.z)**2<=j.def.jam*j.def.jam)){ rate*=1.4; if(HI&&Math.random()<.25) burst(new THREE.Vector3(t.x,t.topY||1,t.z),0xb9a0ff,1); }  if(oc&&heroes.some(h=>h.id==='eng'&&h.placed&&h.buffT>state.time&&near(h,t.x,t.z,3.2))) rate*=.5; t.cd=rate; }
   }
