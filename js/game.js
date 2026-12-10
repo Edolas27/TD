@@ -601,6 +601,7 @@ function fire(t,e,o){
   if(cr){ o.aim=fy; o.aimT=state.time+.5; } if(t.type==='sub') t.surfT=state.time+1.6;
   const heavy=t.type==='gun'||t.type==='mortar'||t.type==='arty'||t.type==='rocket'||t.type==='sniper'||t.type==='pak';
   let mult=1; if(!d.cone && t.type!=='frost' && t.type!=='tesla') flash(from,cr?big*.7:big,fy,heavy); t.kick=1;
+  if(t.type==='mortar'){ const up=from.clone(); up.y+=.18; flash(up,big*.8,null,true); smoke(from,.45*big); if(HI){ for(let i=0;i<4;i++){ const an=i*H+t.yaw; puff(new THREE.Vector3(t.x+Math.sin(an)*.3,.06,t.z+Math.cos(an)*.3),.8); } } }      // Mörser: Stichflamme nach oben, Rauch aus dem Rohr, Staub um die Bodenplatte
   if(HI&&t.type==='rapid'&&Math.random()<.6){ const m=new THREE.Mesh(pGeo,B(0xc9a23c)), a=t.yaw+H; m.position.set(t.x,t.muzzleY,t.z); m.scale.set(.35,.35,.7); scene.add(m); fx.push({m,v:new THREE.Vector3(Math.sin(a)*1.6,2.2+Math.random(),Math.cos(a)*1.6),life:.45,max:.45,kind:'p'}); }      // Hülse fliegt seitlich weg
   { const sm=heroes.find(h=>h.id==='smith'&&h.placed&&near(h,t.x,t.z,HERO_AURA)); if(sm){ mult*=1.15+.02*heroLvl(); if(sm.buffT>state.time) mult*=2; } }
   for(const h of heroes) if(h.art.tdmg && h.placed && near(h,t.x,t.z,HERO_AURA)){ mult*=1+h.art.tdmg; break; }      // Set Artillerist      // Waffenmeisterin

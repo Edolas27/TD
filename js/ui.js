@@ -320,7 +320,7 @@ card.addEventListener('click',e=>{
   if(id==='pMenu'||id==='gMenu') showMenu();
 });
 function clearField(){
-  for(const t of towers.slice()) { scene.remove(t.group); disposeGroup(t.group); for(const m of t.members.slice(1)) if(m.base){ scene.remove(m.base); disposeGroup(m.base); } }
+  for(const t of towers.slice()) { craftDrop(t); scene.remove(t.group); disposeGroup(t.group); for(const m of t.members.slice(1)) if(m.base){ scene.remove(m.base); disposeGroup(m.base); } }
   towers.length=0; grid.fill(null);
   for(const e of enemies) if(!e.dead) removeEnemy(e); enemies.length=0;
   for(const s of shots) scene.remove(s.m); shots.length=0;

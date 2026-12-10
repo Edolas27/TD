@@ -68,26 +68,64 @@ const BUILD = {
   craft(type, lv){
     lv=lv||[0,0,0,0]; const T=THEME.towers[type], g=new THREE.Group(), mx=Math.max(...lv), add=q=>{ g.add(q); return q; }, C=M(T.color,{tex:'camo'}), A=M(T.accent,{roughness:.7}), Dk=M(0x1c1f1a,{roughness:.8}), Gl=M(0x9fd0e8,{roughness:.15,metalness:.5}), St=M(0x8a8f88,{metalness:.6,roughness:.4}),
       PC=i=>M(shade(THEME.pathColors[i],.72),{roughness:.6}), disc=(r,op)=>{ const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.004,14),new THREE.MeshBasicMaterial({color:0xcfd6d0,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide})); q.userData.own=true; return q; };
-    if(type==='air'){ const bomb=lv[1]>=1, fat=bomb?1.3:1;
-      { const f=add(mesh(cyl(.05*fat,.026,.5,8),C,0,0,0,H)); add(mesh(cone(.05*fat,.1,8),A,0,0,.3,H)); add(mesh(ball(.04*fat),Gl,0,.035,.1)).scale.set(.8,.7,1.5); }
-      add(mesh(box(.7+(bomb?.12:0),.016,.15),C,0,-.005,.05)); for(const sx of [-1,1]){ add(mesh(box(.1,.018,.15),mx?PC(lv.indexOf(mx)):A,sx*(.3+(bomb?.06:0)),-.004,.05)); }                                    // Tragfläche mit Kennstreifen
-      add(mesh(box(.26,.012,.085),C,0,.005,-.22)); add(mesh(box(.012,.11,.1),A,0,.055,-.21));
-      if(bomb) for(const sx of [-1,1]){ add(mesh(cyl(.03,.03,.14,6),A,sx*.17,-.02,.09,H)); const p2=disc(.07,.35); p2.rotation.x=H; p2.position.set(sx*.17,-.02,.17); add(p2); (g.userData.props=g.userData.props||[]).push(p2); }
-      { const p=disc(.12,.4); p.rotation.x=H; p.position.set(0,0,.355); add(p); (g.userData.props=g.userData.props||[]).push(p); }
-      if(lv[0]>=1) for(const sx of [-1,1]) add(mesh(cyl(.008,.008,.12,5),Dk,sx*.12,-.012,.13,H));                                                                         // Bordkanonen
-      if(lv[3]>=1) for(const sx of [-1,1]) for(let i=0;i<Math.min(2,lv[3]);i++) add(mesh(cyl(.012,.012,.13,5),M(0xa23a2c,{roughness:.6}),sx*(.2+i*.07),-.03,.06,H));      // Raketen unter den Flügeln
-      if(lv[2]>=1) add(mesh(ball(.03),Gl,0,-.045,.0));                                                                                                                 // Kamera
-      for(const sx of [-1,1]) add(mesh(cyl(.02,.02,.02,6),Dk,sx*.08,-.07,.08)).rotation.z=H; add(mesh(box(.01,.06,.01),St,.08,-.04,.08)); add(mesh(box(.01,.06,.01),St,-.08,-.04,.08));
-      g.scale.setScalar(1+mx*.05); }
-    else { add(mesh(ball(.11),C,0,0,.02)).scale.set(1,.9,1.6); add(mesh(ball(.085),Gl,0,.012,.14)).scale.set(1,.8,1); { const bm=add(mesh(box(.035,.035,.34),C,0,.02,-.3)); bm.rotation.x=.06; } add(mesh(box(.012,.1,.06),A,0,.07,-.45));
-      { const tr=disc(.06,.4); tr.rotation.z=H; tr.position.set(.03,.06,-.46); add(tr); (g.userData.props=g.userData.props||[]).push(tr); }
-      for(const sx of [-1,1]){ add(mesh(box(.012,.012,.3),St,sx*.09,-.13,.02)); for(const z of [-.06,.1]) add(mesh(box(.01,.06,.01),St,sx*.085,-.1,z)); }
-      add(mesh(cyl(.014,.014,.06,6),Dk,0,.12,.0)); const rt=new THREE.Group(); rt.position.set(0,.155,0); for(let i=0;i<2;i++){ const b=mesh(box(.66,.008,.045),Dk,0,0,0); b.rotation.y=i*H; rt.add(b); } { const d2=disc(.33,.14); rt.add(d2); } add(rt); g.userData.rotor=rt;
-      add(mesh(cyl(.012,.012,.12,5),Dk,0,-.07,.17,H));                                                                                                                 // Bordkanone unter der Nase
-      if(lv[1]>=1) for(const sx of [-1,1]){ add(mesh(box(.12,.012,.05),C,sx*.13,-.03,.02)); add(mesh(cyl(.028,.028,.13,7),A,sx*.17,-.05,.03,H)); }                        // Raketenpods
-      if(lv[2]>=1) add(mesh(ball(.03),M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.8}),0,-.06,.2));                                                                  // Suchscheinwerfer
-      if(lv[3]>=2) for(const sx of [-1,1]) add(mesh(cyl(.008,.008,.12,5),Dk,sx*.115,-.01,.06)).rotation.z=H;                                                             // Seitentür-MG
-      add(mesh(box(.06,.035,.2),mx?PC(lv.indexOf(mx)):A,0,.085,-.02));
+    if(type==='air'){      // je Pfad eine eigene Entwicklung: Doppeldecker → Jäger → Jet, Bomber mit 2 und 4 Motoren, Aufklärer mit langen Flügeln und Radarteller, Raketenträger mit Deltaflügel
+      const [a,b,c,d]=lv, main=mx?lv.indexOf(mx):-1, st=mx>=5?3:mx>=3?2:mx>=1?1:0, kind=['fig','bomb','rec','mis'][main]||'bi', Pm=mx?PC(main):A, Rd=M(0xa23a2c,{roughness:.6}), Wt=M(0xe8e4d4,{roughness:.7}), props=g.userData.props=[];
+      const jet=(kind==='fig'&&st===3)||(kind==='mis'&&st>=2), R=kind==='bomb'?.06+st*.012:kind==='rec'?.042:.05, L=kind==='bomb'?.5+st*.07:kind==='rec'?.5+st*.05:jet?.62:.5;
+      const prop=(x,y,z,r)=>{ const p=disc(r,.4); p.rotation.x=H; p.position.set(x,y,z); add(p); props.push(p); add(mesh(cone(r*.2,r*.45,6),Dk,x,y,z,H)); };
+      const wing=(span,chord,sw,y,z,mat,th)=>{ for(const sx of [-1,1]){ const w=add(mesh(box(span/2,th||.016,chord),mat,sx*span/4*Math.cos(sw),y,z-Math.sin(sw)*span/4)); w.rotation.y=sx*sw; } };
+      const C2=M(T.color,{tex:'camo',side:THREE.DoubleSide}), A2=M(T.accent,{roughness:.7,side:THREE.DoubleSide});
+      const trap=(half,cr,ct,sw,y,z,mat)=>{ for(const sx of [-1,1]){ const P=[[0,z+cr/2],[0,z-cr/2],[sx*half,z+cr/2-sw-ct],[sx*half,z+cr/2-sw]], v=[], uv=[], T2=.008, tri=(p,q,r)=>{ for(const k of [p,q,r]){ v.push(k[0],k[1],k[2]); uv.push(k[0]*1.6+.5,k[2]*1.6+.5); } };
+        const t=P.map(p=>[p[0],y+T2,p[1]]), bt=P.map(p=>[p[0],y-T2,p[1]]); tri(t[0],t[1],t[2]); tri(t[0],t[2],t[3]); tri(bt[0],bt[2],bt[1]); tri(bt[0],bt[3],bt[2]); for(let i=0;i<4;i++){ const j=(i+1)%4; tri(t[i],bt[i],bt[j]); tri(t[i],bt[j],t[j]); }
+        const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); ge.computeVertexNormals(); add(mesh(ge,mat||C2)); } };
+      let span=.62, wz=.05, wy=-.012;
+      add(mesh(cyl(R,R*.5,L,8),C,0,0,0,H)); add(mesh(cyl(R*.76,R*.7,.07,8),Pm,0,0,-.08,H));                                   // Rumpf mit Kennring in Pfadfarbe
+      if(jet){ add(mesh(cone(R,.2,8),A,0,0,L/2+.1,H)); for(const sx of [-1,1]) add(mesh(box(.034,.05,.18),Dk,sx*(R+.01),-.008,.06)); add(mesh(cyl(.03,.038,.05,8),Dk,0,0,-L/2-.02,H)); add(mesh(ball(.022),M(0xffb347,{emissive:0xff8a2a,emissiveIntensity:1.2}),0,0,-L/2-.04)); }
+      else if(kind==='bomb'&&st>=2) add(mesh(ball(R*.8),Gl,0,-.004,L/2+.01));                                     // verglaste Bugkanzel
+      else { add(mesh(cone(R,.1,8),A,0,0,L/2+.05,H)); if(kind!=='bomb') prop(0,0,L/2+.105,kind==='fig'&&st>=2?.14:.12); }
+      if(kind==='bomb') add(mesh(ball(R*.5),Gl,0,R*.75,L/2-.12)).scale.set(1,.7,1.6); else add(mesh(ball(.04),Gl,0,R*.72,jet?.12:.09)).scale.set(.8,.7,jet?2.3:1.5);
+      if(kind==='bi'){ wing(.62,.13,0,-.02,.05,C); wing(.66,.13,0,.1,.08,C); for(const sx of [-1,1]){ for(const z of [.02,.11]) add(mesh(box(.008,.12,.008),St,sx*.22,.04,z)); add(mesh(box(.09,.018,.13),A,sx*.285,.102,.08)); } span=.66; }
+      else if(kind==='fig'){ if(jet){ trap(.31,.27,.07,.2,-.005,.02); span=.62; wz=-.05; } else if(st>=2){ span=.76; trap(.38,.19,.09,.05,wy,.06); for(const sx of [-1,1]) add(mesh(box(.02,.02,.1),Pm,sx*.38,wy,.045)); } else { span=.7; wing(span,.15,0,wy,.05,C); for(const sx of [-1,1]) add(mesh(box(.09,.018,.14),Pm,sx*(span/2-.05),wy+.001,.05)); } }
+      else if(kind==='bomb'){ span=.82+st*.1; wing(span,.17+st*.012,.06,0,.04,C,.02); const n=st>=2?2:1; for(const sx of [-1,1]) for(let i=0;i<n;i++){ const x=sx*(.17+i*.17); add(mesh(cyl(.032,.026,.16,7),A,x,-.012,.1-i*.012,H)); prop(x,-.012,.185-i*.012,.075); } for(const sx of [-1,1]) add(mesh(box(.1,.022,.17),Pm,sx*(span/2-.06),.001,.012)); }
+      else if(kind==='rec'){ span=.78+st*.1; wy=R+.004; wing(span,.1,0,wy,.04,C,.012); for(const sx of [-1,1]){ add(mesh(box(.08,.014,.1),Pm,sx*(span/2-.04),wy+.001,.04)); add(mesh(box(.008,.05,.008),St,sx*.14,wy-.03,.04)).rotation.z=sx*.5; }
+        if(st>=2) for(const sx of [-1,1]) add(mesh(cyl(.016,.016,.12,6),Wt,sx*span/2,wy,.04,H));                             // Flügelspitzen-Behälter
+        if(st>=3){ for(const z of [-.02,-.12]) add(mesh(box(.012,.09,.02),St,0,wy+.045,z)); add(mesh(cyl(.15,.15,.022,16),Dk,0,wy+.1,-.07)); add(mesh(box(.3,.024,.035),Wt,0,wy+.1,-.07)); } }       // Radarteller
+      else { if(jet){ trap(.3,.42,.04,.37,-.005,-.03); span=.6; wz=-.1; if(st>=3){ trap(.14,.09,.03,.05,.012,.25,A2); for(const sx of [-1,1]) add(mesh(box(.012,.05,.08),Pm,sx*.3,.02,-.2)); } } else { span=.7; wing(span,.15,0,wy,.05,C); for(const sx of [-1,1]) add(mesh(box(.09,.018,.15),Pm,sx*.3,wy+.001,.05)); } }
+      { const tz=-L/2+.04, ts=kind==='bomb'?.3+st*.04:kind==='rec'?.3:.26;                                                      // Leitwerk
+        if(jet&&kind==='mis'){ const f=add(mesh(box(.012,.15,.14),Pm,0,.08,tz+.02)); f.rotation.x=-.35; }
+        else if(jet){ for(const sx of [-1,1]){ const f=add(mesh(box(.012,.13,.11),Pm,sx*.05,.065,tz+.02)); f.rotation.z=-sx*.35; f.rotation.x=-.3; } trap(.16,.1,.05,.06,0,tz+.03); }
+        else { add(mesh(box(ts,.012,.085),C,0,.005,tz)); if(kind==='bomb'&&st>=2) for(const sx of [-1,1]) add(mesh(box(.012,.1,.1),Pm,sx*ts/2,.04,tz)); else add(mesh(box(.012,.11,.1),mx?Pm:A,0,.055,tz+.01)); } }
+      if(kind==='bomb'&&st>=3){ add(mesh(ball(.035),Gl,0,.0,-L/2-.01)); add(mesh(cyl(.007,.007,.09,5),Dk,0,0,-L/2-.06,H)); }        // Heckstand
+      if(a>=1){ const n=a>=3?2:1; for(const sx of [-1,1]) for(let i=0;i<n;i++) add(mesh(cyl(.008,.008,.13,5),Dk,jet?sx*(R+.004):sx*(.12+i*.06),jet?.02-i*.03:wy,jet?L/2:wz+.1,H)); }      // Bordkanonen
+      if(b>=1){ const n=Math.min(3,Math.ceil(b/2)); for(let i=0;i<n;i++) add(mesh(cyl(.02,.012,.1,6),Dk,(i-(n-1)/2)*.05,-R-.018,wz-.02,H)); if(kind==='bomb'&&st>=3) for(const sx of [-1,1]) add(mesh(cyl(.022,.014,.12,6),Dk,sx*.26,-.04,.04,H)); }      // Bomben
+      if(c>=1){ add(mesh(ball(.03),Gl,0,-R-.004,.12)); if(c>=3&&kind!=='rec') add(mesh(cyl(.05,.05,.014,10),Dk,0,R+.03,-.06)); }                                                             // Kamera, Radarteller
+      if(d>=1){ const n=Math.min(3,Math.ceil(d/2)); for(const sx of [-1,1]) for(let i=0;i<n;i++){ const x=sx*(.15+i*.065), z=wz-(jet?i*.05:0); add(mesh(cyl(.012,.012,.13,5),Rd,x,wy-.026,z,H)); add(mesh(cone(.012,.03,5),Wt,x,wy-.026,z+.08,H)); } }       // Raketen
+      if(!jet&&st<2){ for(const sx of [-1,1]){ add(mesh(cyl(.02,.02,.02,6),Dk,sx*.08,-.07-R+.05,.08)).rotation.z=H; add(mesh(box(.01,.06,.01),St,sx*.08,-.04-R+.05,.08)); } }
+      g.userData.span=span; g.scale.setScalar(1+mx*.05); }
+    else {       // Hubschrauber: leichter Späher, je Pfad Kampfhubschrauber mit Stummelflügeln, Aufklärer mit Mastvisier oder Transporter mit Doppelrotor
+      const [a,b,c,d]=lv, main=mx?lv.indexOf(mx):-1, st=mx>=5?3:mx>=3?2:mx>=1?1:0, kind=['gun','rock','rec','storm'][main]||'lite', Pm=mx?PC(main):A, Rd=M(0xa23a2c,{roughness:.6}), Wt=M(0xe8e4d4,{roughness:.7}), Lt=M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.8}), Ye=M(0xd9b23a,{roughness:.6}), props=g.userData.props=[];
+      const gs=(kind==='gun'||kind==='rock')&&st>=2, big=kind==='storm'&&st>=2, tan=kind==='storm'&&st>=3, bw=big?1.3:gs?.82:1, bl=tan?1.95:big?1.4:gs?1.3:st?1.1:1, zn=.02+.176*bl;
+      add(mesh(ball(.11),C,0,big?.01:0,.02)).scale.set(bw,big?1.05:.9,1.6*bl);
+      if(gs){ add(mesh(ball(.058),Gl,0,.03,zn-.075)).scale.set(.85,.85,1.3); add(mesh(ball(.062),Gl,0,.07,zn-.19)).scale.set(.85,.85,1.3); add(mesh(cone(.04,.09,6),A,0,-.01,zn+.02,H)); }       // zwei Kanzeln hintereinander
+      else add(mesh(ball(.085),Gl,0,.012,zn-.06)).scale.set(bw,.8,1);
+      if(big) for(const sx of [-1,1]) for(const z of [-.08,.08]) add(mesh(box(.012,.05,.07),Gl,sx*.11*bw,.03,z*bl));                                                             // Kabinenfenster
+      const rotor=(y,z,r,n)=>{ add(mesh(cyl(.014,.014,.06,6),Dk,0,y-.035,z)); const rt=new THREE.Group(); rt.position.set(0,y,z); for(let i=0;i<n;i++){ const bd=mesh(box(r*2,.008,.03),Dk,0,0,0); bd.rotation.y=i*Math.PI/n; rt.add(bd); } rt.add(disc(r,.14)); add(rt); return rt; };
+      const nb=st>=3?4:st>=2?3:2, rr=big?.37:gs?.35:.33;
+      if(tan){ add(mesh(box(.09,.1,.12),C,0,.11,.26)); add(mesh(box(.1,.17,.14),C,0,.14,-.3)); add(mesh(box(.104,.03,.144),Pm,0,.215,-.3)); g.userData.rotor=rotor(.2,.26,rr,3); props.push(rotor(.265,-.3,rr,3)); }       // Doppelrotor
+      else { const tl=.34*(gs||big?1.2:1), tz=-.13*bl-tl/2+.02; { const bm=add(mesh(box(.035,.035,tl),C,0,.02,tz)); bm.rotation.x=.06; } add(mesh(box(.012,.1,.06),Pm,0,.07,tz-tl/2+.02)); if(gs||big) add(mesh(box(.14,.01,.045),C,0,.03,tz-tl/2+.06));
+        { const tr=disc(.06,.4); tr.rotation.z=H; tr.position.set(.03,.06,tz-tl/2+.01); add(tr); props.push(tr); } g.userData.rotor=rotor(.155+(big?.02:0),0,rr,nb); }
+      if(gs||big){ for(const sx of [-1,1]){ add(mesh(cyl(.03,.03,.17,7),A,sx*.055*bw,.095,-.05,H)); add(mesh(cyl(.02,.024,.03,7),Dk,sx*.055*bw,.095,-.15,H)); add(mesh(cyl(.02,.02,.02,6),Dk,sx*.09*bw,-.115,.06)).rotation.z=H; add(mesh(box(.01,.04,.01),St,sx*.09*bw,-.095,.06)); } add(mesh(cyl(.018,.018,.02,6),Dk,0,-.1,-.2*bl)).rotation.z=H; }      // Triebwerke, Räder
+      else for(const sx of [-1,1]){ add(mesh(box(.012,.012,.3),St,sx*.09,-.13,.02)); for(const z of [-.06,.1]) add(mesh(box(.01,.06,.01),St,sx*.085,-.1,z)); }
+      add(mesh(box(.06,.035,.2),Pm,0,.085,-.02));
+      if(gs) for(const sx of [-1,1]){ add(mesh(box(.17,.012,.07),C,sx*.15,-.02,.0)); add(mesh(box(.02,.02,.08),Pm,sx*.235,-.02,0)); }                                               // Stummelflügel
+      { const gz=zn-.03, n=a>=2?3:1; if(a>=1) add(mesh(ball(.03),Dk,0,-.075,gz-.03)); for(let i=0;i<n;i++){ const an=i/n*TAU; add(mesh(cyl(.008,.008,.12+a*.012,5),Dk,n>1?Math.cos(an)*.012:0,-.08+(n>1?Math.sin(an)*.012:0),gz+.04,H)); }      // Bordkanone: Kinnturm, ab II Gatling
+        if(a>=4) for(const sx of [-1,1]){ add(mesh(cyl(.02,.02,.13,6),Dk,sx*(gs?.2:.13),-.04,.03,H)); if(a>=5) add(mesh(box(.035,.04,.07),Ye,sx*(gs?.2:.13),-.01,-.02)); } }
+      if(b>=1){ const n=b>=4?2:1, x0=gs?.14:.15; if(!gs) for(const sx of [-1,1]) add(mesh(box(.14,.012,.05),C,sx*.13,-.03,.02));
+        for(const sx of [-1,1]) for(let i=0;i<n;i++){ const x=sx*(x0+i*.07); add(mesh(cyl(.026+b*.002,.026+b*.002,.13,7),A,x,-.05,.02,H)); add(mesh(cyl(.02,.02,.01,7),Dk,x,-.05,.087,H)); }
+        if(b>=3) for(const sx of [-1,1]){ const x=sx*(x0+n*.07); add(mesh(cyl(.01,.01,.13,5),Rd,x,-.035,.02,H)); add(mesh(cone(.01,.03,5),Wt,x,-.035,.1,H)); } }                    // Lenkraketen an den Spitzen
+      if(c>=1){ add(mesh(ball(.03),Lt,0,-.06,zn-.1)); if(c>=2) add(mesh(ball(.035),Dk,0,-.02,zn+.03)); if(c>=3&&!tan){ add(mesh(cyl(.012,.012,.07,5),St,0,.2,0)); add(mesh(ball(.042),Dk,0,.25,0)); add(mesh(ball(.016),Gl,0,.25,.036)); }
+        if(c>=5){ add(mesh(cyl(.07,.07,.02,12),Dk,0,-.1,-.08)); for(const sx of [-1,1]) add(mesh(cyl(.004,.004,.14,4),St,sx*.05,.12,-.14)); } }                                      // Scheinwerfer, Sensorkugel, Mastvisier, Radarteller
+      if(d>=1){ add(mesh(box(.2*bw,.012,.03),Pm,0,-.06,zn-.12)); if(d>=2) for(const sx of [-1,1]) add(mesh(cyl(.008,.008,.13,5),Dk,sx*.115*bw,-.01,.06)).rotation.z=H;
+        if(d>=4) for(const sx of [-1,1]) add(mesh(box(.012,.09,.16),A,sx*.108*bw,-.02,-.02)); if(d>=5){ add(mesh(cyl(.004,.004,.16,4),St,0,.16,-.2*bl)); add(mesh(box(.008,.04,.07),Pm,0,.22,-.2*bl-.035)); } }      // Seitentür-MG, Panzerplatten, Wimpel
       g.scale.setScalar(1+mx*.05); }
     g.traverse(o=>{ if(o.isMesh&&o.material&&o.material.transparent) o.castShadow=false; });
     return {group:g};
@@ -96,39 +134,60 @@ const BUILD = {
   special(type, lv){
     const T=THEME.towers[type], g=new THREE.Group(), mx=Math.max(...lv), add=q=>{ g.add(q); return q; }, C=M(T.color,{tex:'camo'}), A=M(T.accent,{roughness:.7}), Dk=M(0x1c1f1a,{roughness:.8}), Co=M(0x7a7d74,{tex:'concrete'}), Wh=M(0xe8e4d4,{roughness:.8}), St=M(0x8a8f88,{metalness:.6,roughness:.4}), Ye=M(0xd9b23a,{roughness:.6}),
       main=Math.max(0,lv.indexOf(mx)), PC=M(shade(THEME.pathColors[main],.72),{roughness:.6});
-    if(type==='air'){
-      add(mesh(box(.94,.05,.94),Co,0,.025,0)); add(mesh(box(.3,.012,.92),Dk,.12,.056,0)); for(let i=0;i<4;i++) add(mesh(box(.03,.006,.1),Wh,.12,.064,-.33+i*.22)); for(const z of [-.44,.44]) add(mesh(box(.3,.006,.03),Ye,.12,.064,z));
-      { const hg=add(mesh(new THREE.CylinderGeometry(.19,.19,.36,10,1,false,H,Math.PI),M(T.color,{tex:'camo',side:THREE.DoubleSide}),-.27,.05,-.2,H)); add(mesh(box(.36,.19,.012),A,-.27,.1,-.375)); add(mesh(box(.05,.012,.36),mx?PC:A,-.27,.243,-.2)); }      // Hangar mit Kennstreifen
+    if(type==='air'){ const st=mx>=5?3:mx>=3?2:mx>=1?1:0, Lt=M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), Gl=M(0x9fd0e8,{roughness:.15,metalness:.5});
+      add(mesh(box(.94,.05,.94),Co,0,.025,0)); add(mesh(box(.3+st*.02,.012,.92),Dk,.12,.056,0)); for(let i=0;i<4;i++) add(mesh(box(.03,.006,.1),Wh,.12,.064,-.33+i*.22)); for(const z of [-.44,.44]) add(mesh(box(.3,.006,.03),Ye,.12,.064,z));
+      { const hr=.19+st*.02, hl=.36+st*.03; add(mesh(new THREE.CylinderGeometry(hr,hr,hl,10,1,false,H,Math.PI),M(T.color,{tex:'camo',side:THREE.DoubleSide}),-.27,.05,-.2,H)); add(mesh(box(hr*1.9,hr,.012),A,-.27,.05+hr/2,-.2-hl/2)); add(mesh(box(.05+st*.02,.012,hl),mx?PC:A,-.27,.053+hr,-.2)); }      // Hangar wächst mit, Kennstreifen
       add(mesh(cyl(.008,.008,.34,5),St,-.4,.22,.36)); { const ws=add(mesh(cone(.035,.13,6),M(0xe07a2e,{roughness:.7}),-.34,.37,.36)); ws.rotation.z=-H; }                                    // Windsack
-      for(let i=0;i<Math.min(3,mx);i++) add(mesh(cyl(.045,.045,.11,8),i%2?M(0x8a3a2a,{roughness:.7}):A,-.4+i*.1,.105,.12));                                                         // Treibstofffässer
-      if(mx>=3) for(const z of [-.4,0,.4]) add(mesh(ball(.018),M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}),.3,.07,z));                                                    // Pistenlichter
-      if(mx>=4){ add(mesh(cyl(.01,.01,.3,5),St,-.42,.2,-.42)); const ds=add(mesh(cyl(.07,.02,.03,10),St,-.42,.36,-.42)); ds.rotation.x=.9; }                                          // Funkmast
-      const pk=BUILD.craft('air',lv).group; pk.position.set(.12,.14,.02); pk.scale.multiplyScalar(.95); g.add(pk); g.userData.parked=pk;
+      for(let i=0;i<Math.min(3,mx);i++) add(mesh(cyl(.045,.045,.11,8),i%2?M(0x8a3a2a,{roughness:.7}):A,-.42+i*.095,.105,.2));                                                         // Treibstofffässer
+      if(st>=1){ add(mesh(box(.1,.07,.2),Ye,-.12,.1,.36)); add(mesh(cyl(.04,.04,.14,8),St,-.12,.135,.34,H)); add(mesh(box(.09,.06,.06),A,-.12,.11,.47)); for(const sx of [-1,1]) for(const z of [.3,.44]) add(mesh(cyl(.022,.022,.02,6),Dk,-.12+sx*.055,.07,z)).rotation.z=H; }      // Tankwagen
+      if(st>=2){ add(mesh(box(.11,.3,.11),Co,-.4,.2,-.02)); add(mesh(box(.15,.07,.15),Gl,-.4,.385,-.02)); add(mesh(box(.17,.015,.17),mx?PC:A,-.4,.428,-.02)); add(mesh(cyl(.006,.006,.12,4),St,-.4,.49,-.02));                                // Kontrollturm
+        for(const z of [-.4,-.13,.13,.4]) for(const x of [-.05,.29]) add(mesh(ball(.016),Lt,x,.068,z)); }                                                                               // Pistenlichter
+      if(st>=3){ add(mesh(cyl(.012,.012,.2,5),St,-.42,.15,-.42)); const ds=add(mesh(cyl(.09,.02,.035,12),St,-.42,.28,-.42)); ds.rotation.x=.9; add(mesh(ball(.02),M(0xff5a4a,{emissive:0xff5a4a,emissiveIntensity:1}),-.4,.56,-.02));       // Radar, Warnlicht
+        add(mesh(cyl(.007,.007,.3,4),St,.42,.2,-.42)); add(mesh(box(.012,.07,.12),PC,.42,.31,-.36)); }                                                                                    // Flagge in Pfadfarbe
+      const pk=BUILD.craft('air',lv).group; pk.position.set(.12,.15,.02); pk.scale.multiplyScalar(Math.max(.82,Math.min(.95,.66/(pk.userData.span||.66)))); g.add(pk); g.userData.parked=pk;
       return {group:g, head:null, muzzleY:.4, mlen:0, mx}; }
-    if(type==='heli'){
-      add(mesh(cyl(.45,.47,.05,18),Co,0,.025,0)); { const rg=add(mesh(new THREE.TorusGeometry(.36,.014,4,24),Ye,0,.054,0)); rg.rotation.x=H; } for(const sx of [-1,1]) add(mesh(box(.035,.006,.26),Wh,sx*.09,.056,0)); add(mesh(box(.18,.006,.035),Wh,0,.056,0));
-      for(let i=0;i<4;i++){ const an=i*H+.78; add(mesh(ball(.02),M(0xff5a4a,{emissive:0xff5a4a,emissiveIntensity:.9}),Math.sin(an)*.42,.07,Math.cos(an)*.42)); }
-      add(mesh(box(.05,.012,.14),mx?PC:A,.43,.056,0)); if(mx>=2){ add(mesh(box(.16,.1,.1),A,-.52,.07,-.2)); add(mesh(cyl(.04,.04,.1,8),M(0x8a3a2a,{roughness:.7}),-.52,.07,-.05)); }
-      if(mx>=4){ add(mesh(cyl(.01,.01,.3,5),St,-.5,.17,.25)); add(mesh(ball(.022),M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}),-.5,.33,.25)); }
+    if(type==='heli'){ const st=mx>=5?3:mx>=3?2:mx>=1?1:0, Lt=M(0xfff2b0,{emissive:0xfff2b0,emissiveIntensity:.9}), Gl=M(0x9fd0e8,{roughness:.15,metalness:.5});
+      add(mesh(cyl(.45,.47,.05,18),Co,0,.025,0)); { const rg=add(mesh(new THREE.TorusGeometry(.36,.014+st*.004,4,24),st>=2?PC:Ye,0,.054,0)); rg.rotation.x=H; } for(const sx of [-1,1]) add(mesh(box(.035,.006,.26),Wh,sx*.09,.056,0)); add(mesh(box(.18,.006,.035),Wh,0,.056,0));
+      for(let i=0;i<4+st*2;i++){ const an=i/(4+st*2)*TAU+.78; add(mesh(ball(.02),M(0xff5a4a,{emissive:0xff5a4a,emissiveIntensity:.9}),Math.sin(an)*.42,.07,Math.cos(an)*.42)); }
+      add(mesh(box(.05,.012,.14),mx?PC:A,.43,.056,0));
+      if(st>=1){ add(mesh(box(.16,.1,.1),A,-.5,.07,-.2)); add(mesh(cyl(.04,.04,.1,8),M(0x8a3a2a,{roughness:.7}),-.5,.07,-.05)); add(mesh(cyl(.006,.006,.26,5),St,-.36,.16,.36)); { const ws=add(mesh(cone(.03,.11,6),M(0xe07a2e,{roughness:.7}),-.31,.28,.36)); ws.rotation.z=-H; } }      // Kisten, Fass, Windsack
+      if(st>=2){ for(const [x,z] of [[.4,-.4],[.4,.4]]){ add(mesh(cyl(.008,.008,.34,5),St,x,.2,z)); const fl=add(mesh(box(.07,.04,.03),Lt,x-.02,.37,z*.96)); fl.rotation.y=z>0?-.8:.8; } add(mesh(cyl(.07,.07,.16,10),Wh,-.46,.1,.14,H)); add(mesh(box(.02,.05,.2),Ye,-.46,.03,.14)); }      // Flutlicht, Tanklager
+      if(st>=3){ add(mesh(box(.14,.16,.14),Co,-.42,.13,-.4)); add(mesh(box(.16,.05,.16),Gl,-.42,.235,-.4)); add(mesh(box(.18,.014,.18),PC,-.42,.267,-.4)); add(mesh(cyl(.006,.006,.18,4),St,-.42,.36,-.4)); add(mesh(ball(.018),M(0xff5a4a,{emissive:0xff5a4a,emissiveIntensity:1}),-.42,.45,-.4));
+        add(mesh(cyl(.007,.007,.3,4),St,.3,.2,-.5)); add(mesh(box(.012,.07,.12),PC,.3,.31,-.44)); }                                                                                   // Leitstand, Flagge
       const pk=BUILD.craft('heli',lv).group; pk.position.set(0,.2,0); g.add(pk); g.userData.parked=pk;
       return {group:g, head:null, muzzleY:.4, mlen:0, mx}; }
     const hull=new THREE.Group(); g.add(hull); const ha=q=>{ hull.add(q); return q; };
     { const rp=new THREE.Mesh(new THREE.RingGeometry(.3,.52,24),new THREE.MeshBasicMaterial({color:0xdff3ff,transparent:true,opacity:.28,depthWrite:false})); rp.userData.own=true; rp.rotation.x=-H; rp.position.y=.035; rp.scale.set(.8,1.2,1); g.add(rp); }      // Kielwasser
-    if(type==='boat'){ const a=lv[0], b=lv[1], c=lv[2], d2=lv[3];
-      ha(mesh(box(.34,.13,.6),C,0,.1,-.04)); { const bw=ha(mesh(cone(.24,.3,4),C,0,.1,.4)); bw.rotation.set(H,0,Math.PI/4); bw.scale.set(1,1,.54); } ha(mesh(box(.36,.02,.62),A,0,.17,-.04)); ha(mesh(box(.37,.03,.64),mx?PC:A,0,.06,-.04));
-      ha(mesh(box(.2,.14,.2),M(0x8d968f,{tex:'metal'}),0,.25,-.2)); ha(mesh(box(.21,.04,.01),M(0x9fd0e8,{roughness:.15,metalness:.5}),0,.28,-.098)); ha(mesh(cyl(.008,.008,.22,5),St,0,.42,-.24)); { const fl=ha(mesh(box(.01,.06,.09),M(0xa23a2c,{roughness:.7}),0,.5,-.29)); }
-      const head=new THREE.Group(); head.position.set(0,.18,.12); hull.add(head); head.add(mesh(cyl(.1,.12,.08,10),A,0,.04,0)); head.add(mesh(box(.15,.07,.14),C,0,.09,-.01));
-      const rec=new THREE.Group(); head.add(rec); const nb=a>=3?2:1, len=.3+a*.035; for(let i=0;i<nb;i++) rec.add(mesh(cyl(.02+a*.003,.024+a*.003,len,8),Dk,nb>1?(i-.5)*.07:0,.1,.07+len/2,H)); head.userData.recoil=rec;
-      if(c>=1){ const fk=ha(mesh(cyl(.035,.045,.05,8),A,0,.2,-.36)); for(let i=0;i<Math.min(2,c);i++){ const q=ha(mesh(cyl(.008,.008,.2,5),Dk,(i-.5)*.03*(c>1?1:0),.29,-.33)); q.rotation.x=.6; } }                    // Flak am Heck
-      if(d2>=1){ const mt=ha(mesh(cyl(.035,.04,.16,8),Dk,.0,.26,-.02)); mt.rotation.x=.5; mt.position.set(.11,.25,-.2); }                                                                           // Deckmörser
-      if(b>=2) for(const sx of [-1,1]) ha(mesh(box(.03,.05,.12),Ye,sx*.14,.2,.02));                                                                                                                 // Munitionskästen
+    if(type==='boat'){ const a=lv[0], b=lv[1], c=lv[2], d2=lv[3], st=mx>=5?3:mx>=3?2:mx>=1?1:0, ex=st*.09, wd=.34+st*.035, Mt=M(0x8d968f,{tex:'metal'}), Gl=M(0x9fd0e8,{roughness:.15,metalness:.5}), Rd=M(0xa23a2c,{roughness:.7});      // Rumpf wächst zum Kriegsschiff: Brücke, Schornstein, Mast, zweiter Turm
+      ha(mesh(box(wd,.13,.6+ex),C,0,.1,-.04-ex/2)); { const bow=(w,len,y0,y1,k,mat)=>{ const z0=.26, T=[[-w/2,y1,z0],[w/2,y1,z0],[0,y1,z0+len]], B=[[-w/2*k,y0,z0],[w/2*k,y0,z0],[0,y0,z0+len*(.55+.45*k)]], v=[], uv=[], tri=(...p)=>{ for(const q of p){ v.push(q[0],q[1],q[2]); uv.push(q[0]*1.4+.5,q[2]*1.4+q[1]); } };
+          tri(T[0],T[1],T[2]); tri(B[0],B[2],B[1]); tri(T[0],T[2],B[2]); tri(T[0],B[2],B[0]); tri(T[1],B[1],B[2]); tri(T[1],B[2],T[2]);
+          const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); ge.computeVertexNormals(); const q=ha(mesh(ge,mat)); q.receiveShadow=false; return q; };
+        const DS=o=>Object.assign({side:THREE.DoubleSide},o); bow(wd,.34+st*.03,.035,.165,.7,M(T.color,DS({tex:'camo'}))); bow(wd+.02,.35+st*.03,.16,.18,1,M(T.accent,DS({roughness:.7}))); bow(wd+.03,.3+st*.03,.045,.075,.86,M(mx?shade(THEME.pathColors[main],.72):T.accent,DS({roughness:.6}))); }      // Bug: läuft spitz zu und zieht zum Kiel ein, Deck und Wasserlinie gehen durch
+      ha(mesh(box(wd+.02,.02,.62+ex),A,0,.17,-.04-ex/2)); ha(mesh(box(wd+.03,.03,.64+ex),mx?PC:A,0,.06,-.04-ex/2));
+      { const bz=-.2-ex*.45, bh=.14+st*.03; ha(mesh(box(.2+st*.02,bh,.2+st*.03),Mt,0,.18+bh/2,bz)); ha(mesh(box(.21+st*.02,.04,.01),Gl,0,.2+bh*.6,bz+.1+st*.015)); if(st>=2){ ha(mesh(box(.14,.08,.12),Mt,0,.22+bh+.02,bz-.02)); ha(mesh(box(.15,.03,.01),Gl,0,.22+bh+.03,bz+.04)); }
+        const mh=.22+st*.07, my=.18+bh+(st>=2?.1:0); ha(mesh(cyl(.008,.008,mh,5),St,0,my+mh/2,bz-.04)); ha(mesh(box(.01,.06,.09),mx?PC:Rd,0,my+mh-.03,bz-.09));
+        if(st>=1) ha(mesh(box(.16,.008,.012),St,0,my+mh*.6,bz-.04)); if(st>=2){ const fn=ha(mesh(cyl(.04,.05,.14,8),Dk,0,.3,bz-.17)); fn.rotation.x=-.15; ha(mesh(cyl(.042,.042,.025,8),mx?PC:A,0,.345,bz-.178)); }      // Rah, Schornstein
+        if(st>=3){ for(const sx of [-1,1]){ ha(mesh(box(.008,.008,.5+ex),St,sx*(wd/2),.225,-.1-ex/2)); for(let i=0;i<4;i++) ha(mesh(box(.008,.05,.008),St,sx*(wd/2),.2,.12-i*(.5+ex)/3.4)); } { const tr=ha(mesh(new THREE.TorusGeometry(.03,.01,5,10),M(0xe07a2e,{roughness:.7}),wd/2+.006,.14,-.1)); tr.rotation.y=H; } } }      // Reling, Rettungsring
+      const head=new THREE.Group(); head.position.set(0,.18,.12); hull.add(head); head.add(mesh(cyl(.1+a*.006,.12+a*.006,.08,10),A,0,.04,0)); head.add(mesh(box(.15+a*.012,.07+a*.004,.14+a*.01),C,0,.09,-.01));
+      const rec=new THREE.Group(); head.add(rec); const nb=a>=5?3:a>=3?2:1, len=.3+a*.035; for(let i=0;i<nb;i++) rec.add(mesh(cyl(.02+a*.003,.024+a*.003,len,8),Dk,(i-(nb-1)/2)*.06,.1,.07+len/2,H)); head.userData.recoil=rec;
+      if(a>=4){ const z2=-.42-ex; ha(mesh(cyl(.08,.1,.07,10),A,0,.215,z2+.06)); ha(mesh(box(.12,.06,.12),C,0,.27,z2+.07)); for(const sx of [-1,1]) ha(mesh(cyl(.018,.02,.24,7),Dk,sx*.03,.28,z2-.08,H)); }                 // zweiter Turm am Heck
+      if(b>=1){ head.add(mesh(box(.1,.06,.07),Ye,0,.09,-.11)); if(b>=3) for(const sx of [-1,1]) for(let i=0;i<(b>=5?2:1);i++){ const z=.0-i*.16; ha(mesh(cyl(.03,.035,.04,7),A,sx*(wd/2-.04),.2,z)); const q=ha(mesh(cyl(.007,.007,.16,5),Dk,sx*(wd/2-.0),.24,z)); q.rotation.z=-sx*1.1; } }      // Ladehilfe, Seitengeschütze
+      if(c>=1){ const fz=-.36-ex*.9; ha(mesh(cyl(.035,.045,.05,8),A,.07,.2,fz)); for(let i=0;i<Math.min(2,c);i++){ const q=ha(mesh(cyl(.008,.008,.2,5),Dk,.07+(i-.5)*.03*(c>1?1:0),.29,fz+.03)); q.rotation.x=.6; }
+        if(c>=3){ const ds=ha(mesh(cyl(.06,.015,.03,10),St,0,.47+st*.07,-.24-ex*.45)); ds.rotation.x=.8; } if(c>=5) ha(mesh(ball(.05),Wh,-.07,.24,fz)); if(c>=3) for(const sx of [-1,1]){ ha(mesh(cyl(.035,.04,.035,7),A,sx*(wd/2-.045),.2,.07)); for(const k of [-1,1]){ const q=ha(mesh(cyl(.006,.006,.17,5),Dk,sx*(wd/2-.045)+k*.012,.28,.09)); q.rotation.x=.5; } } }                                  // Flak, Feuerleitradar, Radarkuppel
+      if(d2>=1){ const n=d2>=5?3:d2>=3?2:1; for(let i=0;i<n;i++){ const mt=ha(mesh(cyl(.03,.036,.15,8),Dk,-.09+(i%2)*.18,.25,-.02-i*.07)); mt.rotation.x=.5; } if(d2>=3) ha(mesh(box(.07,.05,.09),Rd,-.1,.2,.02)); }      // Deckmörser, Granatkisten
       hull.scale.setScalar(1+mx*.035); g.userData.bob=hull;
       return {group:g, head, muzzleY:.3, mlen:.42, mx}; }
     /* U-Boot: der ganze Rumpf dreht sich zum Ziel und taucht zum Schiessen auf */
-    { const body=ha(mesh(cyl(.105,.105,.62,10),C,0,.06,0,H)); for(const z of [-.31,.31]) ha(mesh(ball(.105),C,0,.06,z)).scale.set(1,1,z>0?1.5:1.2); ha(mesh(box(.06,.012,.7),mx?PC:A,0,.168,0));
-      ha(mesh(box(.09,.13,.2),A,0,.2,-.03)); ha(mesh(cyl(.008,.008,.16,5),St,.02,.33,-.05)); ha(mesh(box(.02,.02,.03),St,.02,.41,-.04)); for(const sx of [-1,1]){ ha(mesh(box(.12,.012,.07),A,sx*.12,.06,-.3)); ha(mesh(box(.1,.012,.06),A,sx*.1,.21,-.02)); }
-      for(let i=0;i<Math.min(4,1+lv[1]);i++){ const an=i*H+.78; ha(mesh(cyl(.022,.022,.03,8),Dk,Math.cos(an)*.045,.06+Math.sin(an)*.045,.45,H)); }                                                   // Torpedorohre
-      if(lv[2]>=2) ha(mesh(cyl(.03,.03,.02,8),St,-.02,.35,-.01));                                                                                                                                 // Sonar
+    { const [a,b,c,d]=lv, st=mx>=5?3:mx>=3?2:mx>=1?1:0, Ls=.62+st*.09, Rd=M(0xa23a2c,{roughness:.6}), Wt=M(0xe8e4d4,{roughness:.7}), sh=.13+st*.035;      // längerer Rumpf, höherer Turm, Raketenluken, Tarnstreifen
+      ha(mesh(cyl(.105,.105,Ls,10),C,0,.06,0,H)); for(const z of [-Ls/2,Ls/2]) ha(mesh(ball(.105),C,0,.06,z)).scale.set(1,1,z>0?1.5:1.2); ha(mesh(box(.06,.012,Ls+.08),mx?PC:A,0,.168,0));
+      if(st>=3) for(let i=0;i<4;i++){ const bd=ha(mesh(cyl(.108,.108,.05,10),Dk,0,.06,-Ls/2+.08+i*(Ls-.16)/3,H)); }                                                                     // Tarnstreifen
+      ha(mesh(box(.09+st*.01,sh,.2+st*.03),A,0,.135+sh/2,-.03)); if(st>=2) ha(mesh(box(.1,.03,.06),M(0x9fd0e8,{roughness:.15,metalness:.5}),0,.11+sh,.07+st*.015)); for(const sx of [-1,1]){ ha(mesh(box(.12,.012,.07),A,sx*.12,.06,-Ls/2+.01)); ha(mesh(box(.1+st*.02,.012,.06),A,sx*(.1+st*.01),.14+sh*.6,-.02)); } ha(mesh(box(.012,.1,.08),A,0,.13,-Ls/2-.02));
+      { const ph=.16+c*.03; ha(mesh(cyl(.008,.008,ph,5),St,.02,.135+sh+ph/2,-.05)); ha(mesh(box(.02,.02,.03),St,.02,.135+sh+ph,-.04)); }                                               // Sehrohr
+      for(let i=0;i<Math.min(4,1+b);i++){ const an=i*H+.78; ha(mesh(cyl(.022,.022,.03,8),Dk,Math.cos(an)*.045,.06+Math.sin(an)*.045,Ls/2+.14,H)); }                                   // Torpedorohre
+      { const n=b>=5?6:b>=3?4:b>=1?2:0; for(let i=0;i<n;i++){ const z=.12+Math.floor(i/2)*.075, x=(i%2?-1:1)*.032; ha(mesh(cyl(.024,.024,.012,8),Dk,x,.166,z)); if(b>=3) ha(mesh(cone(.016,.035,6),Wt,x,.185,z)); } }      // Raketenluken, ab III mit Köpfen
+      if(a>=1){ const ml=.2+a*.035, mr=.02+a*.004, rz=-.17-ml/2; const m2=ha(mesh(cyl(mr,mr,ml,7),Rd,0,.19+mr+(a>=3?.03:0),rz,H)); const tp=ha(mesh(cone(mr,.05,7),Wt,0,.19+mr+(a>=3?.03:0),rz+ml/2+.025,H)); if(a>=3){ m2.rotation.x=H-.22; tp.rotation.x=H-.22; tp.position.y+=ml*.11+.008; m2.position.y+=.0; ha(mesh(box(.05,.03,ml*.8),St,0,.18,rz)); } }      // Flugkörper auf dem Achterdeck, ab III auf Startrampe
+      if(c>=2){ ha(mesh(cyl(.03,.03,.02,8),St,-.02,.16+sh,-.01)); if(c>=3){ ha(mesh(cyl(.006,.006,.14,4),St,-.025,.2+sh,-.08)); ha(mesh(box(.1,.02,.012),St,-.025,.27+sh,-.08)); ha(mesh(ball(.05),Dk,0,.02,Ls/2+.1)); } if(c>=5) for(const sx of [-1,1]) ha(mesh(cyl(.004,.004,.2,4),St,sx*.03,.23+sh,.02)); }      // Sonar, Radarmast, Bugsonar, Antennen
+      if(d>=1){ const n=d>=3?2:1; for(let i=0;i<n;i++){ ha(mesh(cyl(.03,.03,.1,8),M(0xe07a2e,{roughness:.6}),(i-(n-1)/2)*.07,.185,-Ls/2+.12,H)); ha(mesh(cyl(.031,.031,.02,8),Ye,(i-(n-1)/2)*.07,.185,-Ls/2+.12,H)); } if(d>=5) ha(mesh(ball(.022),M(0xffb347,{emissive:0xff8a2a,emissiveIntensity:1.1}),0,.2,-Ls/2+.2)); }      // Brandsatz-Behälter
       hull.scale.setScalar(1+mx*.035); g.userData.dive=hull;
       return {group:g, head:hull, muzzleY:.08, mlen:.5, mx}; }
   },
@@ -280,7 +339,14 @@ const BUILD = {
       if(!lv.sub) for(let i=0;i<6;i++){ const an=i/6*TAU+.5; if(i===4) continue; const sb=add(mesh(box(.2,.09,.115),SAND,Math.sin(an)*ringR,.045,Math.cos(an)*ringR)); sb.rotation.y=an; }   // lockerer Sandsackring, hinten offen; in einer Fusion keiner
       add(mesh(cyl(.15+a*.018,.17+a*.018,.035,10),S,0,.018,-.06)); add(mesh(cyl(.05,.07,.05,8),A,0,.05,-.06));                                         // Bodenplatte mit Kugelpfanne
       bg.position.set(0,.05,-.06); bg.rotation.x=-el;
-      for(let i=0;i<n;i++){ const x=(i-(n-1)/2)*(r*2+.035); bar(r,len,x,0,A); if(a>=2) bg.add(mesh(cyl(r+.012,r+.012,.07),S,x,0,.15,H)); }
+      bg.userData.shells=[]; const OL=M(0x55624a,{roughness:.7}), BK=M(0x050505,{roughness:1}), z0=.08;
+      for(let i=0;i<n;i++){ const x=(i-(n-1)/2)*(r*2+.035), rm=r*.9;                                                                 // Rohr: verjüngt, mit Bodenstück, Verstärkungsringen, Mündungswulst und dunkler Seele
+        bg.add(mesh(cyl(rm,r*1.04,len),A,x,0,z0+len/2,H)); bg.add(mesh(ball(r*1.22),S,x,0,z0-.005)); bg.add(mesh(cyl(r+.016,r+.02,.05),S,x,0,z0+.045,H));
+        for(const u of [.42,.72]) bg.add(mesh(cyl(r+.008,r+.008,.022),M(0x565a52,{tex:'metal',roughness:.7}),x,0,z0+len*u,H)); if(a>=2) bg.add(mesh(cyl(r+.014,r+.014,.07),S,x,0,z0+len*.22,H));
+        bg.add(mesh(cyl(rm+.014,rm+.006,.04),M(0x2a2a27,{tex:'metal',roughness:.9}),x,0,z0+len-.01,H)); bg.add(mesh(cyl(rm*.74,rm*.74,.006),BK,x,0,z0+len+.011,H));
+        if(HI&&i===0){ const hd=mesh(new THREE.TorusGeometry(.035,.007,4,8,Math.PI),S,x-r-.004,0,z0+len*.57); hd.rotation.set(0,0,H); hd.rotation.y=H; bg.add(hd); }                         // Tragegriff
+        const sl=new THREE.Group(); sl.add(mesh(cyl(rm*.72,rm*.5,.09,8),OL,0,0,0,H)); sl.add(mesh(cone(rm*.72,.05,8),S,0,0,.07,H)); sl.add(mesh(cyl(rm*.74,rm*.74,.014,8),M(0xd9b23a,{roughness:.6}),0,0,.02,H)); for(let k=0;k<2;k++){ const fn=mesh(box(rm*1.5,.006,.04),S,0,0,-.06); fn.rotation.z=k*H; sl.add(fn); }
+        sl.position.set(x,0,z0+len+.3); sl.userData.z0=z0+len+.3; sl.userData.z1=z0+len-.06; sl.visible=false; bg.add(sl); bg.userData.shells.push(sl); }                                    // Granate, die vor dem Schuss ins Rohr fällt
       { const L=.08+len*.62, P=new THREE.Vector3(0,.05+Math.sin(el)*L,-.06+Math.cos(el)*L), w=.19+n*.03;                                                // Zweibein mit Richtspindel
         for(const sx of [-1,1]){ strut(P.clone().add(new THREE.Vector3(sx*.03,0,0)),new THREE.Vector3(sx*w,.01,P.z+.14),.014,S); add(mesh(cyl(.03,.035,.02,6),S,sx*w,.01,P.z+.14)); }
         strut(new THREE.Vector3(-w*.55,P.y*.45,P.z+.08),new THREE.Vector3(w*.55,P.y*.45,P.z+.08),.009,S); add(mesh(box(.07+n*.06,.035,.045),A,0,P.y,P.z)); add(mesh(cyl(.012,.012,.1,5),S,.06+n*.03,P.y,P.z)).rotation.z=H; }
@@ -334,6 +400,10 @@ const BUILD = {
       for(let i=0;i<d;i++) add(mesh(cyl(.1,.1,.035,12),GD,0,.28+i*.045,-.2));
       if(d>=4) for(let i=0;i<2;i++) add(mesh(cyl(r+.025,r+.025,.06,10),GD,0,.17,.4+i*.25,H));
       if(d>=5) for(let i=0;i<5;i++){ const an=i/5*TAU; add(mesh(cone(.035,.12,4),GD,Math.cos(an)*.09,.56,-.2+Math.sin(an)*.09)); }
+      if(a>=3){ add(mesh(box(.13+r*2,.08+r,.11),Ga,0,.17,len+.13)); for(const sx of [-1,1]) add(mesh(box(.03,.03,.05),S,sx*(.09+r),.17,len+.13)); }                                   // Hochkaliber: wuchtige Mündungsbremse, ab V Schienen der Railgun
+      if(a>=5) for(const sx of [-1,1]) add(mesh(box(.022,.06,len*.8),M(0x7fd0ff,{emissive:0x4aa8ff,emissiveIntensity:1.1}),sx*(r+.05),.17,len*.5+.12));
+      if(b>=3){ const dm=add(mesh(cyl(.085,.085,.06,12),Gb,0,.06,.24)); dm.rotation.z=H; if(b>=5){ add(mesh(box(.1,.1,.16),Gb,-.2,.1,.12)); const bl=add(mesh(box(.14,.02,.04),M(0xc9a23c,{metalness:.5,roughness:.4}),-.1,.14,.16)); bl.rotation.z=.3; } }      // Halbautomatik: Trommelmagazin, Gurtkasten
+      if(d>=3){ add(mesh(box(.15,.09,.1),GD,.2,.05,-.22)); add(mesh(box(.16,.03,.11),A,.2,.105,-.22)); }                                                                                 // Kopfgeld: Goldkiste
       mz = .17; mlen = len+.08+(c?.2:0); top = .45+d*.045;
     }
     if(type==='mg'){
@@ -384,6 +454,10 @@ const BUILD = {
       if(d){ bg.add(mesh(box(.07+d*.035,.035,.07),Gd,0,.22,len+.1));                                                                   // Feuerwand: Breitdüse, Seitendüsen, Ring
         if(d>=3) for(const sx of [-1,1]){ const sg=new THREE.Group(); sg.position.set(sx*.05,.22,len-.1); sg.rotation.y=sx*.5; sg.add(mesh(cyl(.016,.016,.2,6),Gd,0,0,.1,H)); bg.add(sg); }
         if(d>=5) bg.add(mesh(new THREE.TorusGeometry(.13,.014,6,18),Gd,0,.22,len+.1)); }
+      if(a>=3) bg.add(mesh(cyl(.05+a*.004,.05+a*.004,.15,10),M(0xff8a2a,{emissive:0xff5a1e,emissiveIntensity:a>=5?1.4:.8}),0,.22,len*.78,H));                              // Hitze: glühender Düsenmantel
+      if(b>=5) for(const sx of [-1,1]){ add(mesh(cyl(.045,.045,.28,8),Gb,sx*.2,.2,-.2)); add(mesh(ball(.045),Gb,sx*.2,.34,-.2)); }                                                    // Druck: Zusatztanks
+      if(c>=3){ g.add(mesh(cyl(.09,.09,.2,10),Gc,-.31,bh+.1,-.02)); g.add(mesh(cyl(.092,.092,.03,10),M(0xd9b23a,{roughness:.6}),-.31,bh+.12,-.02)); g.add(mesh(cyl(.02,.02,.03,6),S,-.31,bh+.215,-.02)); }      // Napalm: grosses Gel-Fass
+      if(d>=5) bg.add(mesh(box(.32,.03,.09),Gd,0,.22,len+.16));                                                                                                                       // Feuerwand: Fächerdüse
       mz=.22; mlen=len+.1; top=.52;
     }
     if(type==='arty'){
@@ -452,6 +526,10 @@ const BUILD = {
       if(c){ add(mesh(ball(.07+c*.008),Gc,.21,.3,.08)); add(mesh(cyl(.012,.012,.2,5),S,.13,.24,.2,H)); for(let i=1;i<c;i++) add(mesh(ball(.022),Gc,.21+(i%2?.05:-.04),.2-i*.025,.16+i*.03)); }   // Haftminen: Klebstofftank
       for(let i=0;i<d;i++){ const hh=.2+i*.05; add(mesh(cyl(.007,.007,hh,5),S,-.18+i*.07,.32+hh/2,-.2)); add(mesh(ball(.02),Gd,-.18+i*.07,.32+hh,-.2)); }                    // Fernzünder: Antennen, ab III Sendering
       if(d>=3){ const rg=add(mesh(new THREE.TorusGeometry(.07,.012,6,16),Gd,-.18+(d-1)*.07,.32+.2+(d-1)*.05,-.2)); rg.rotation.x=H; spins.push(rg); }
+      if(a>=3) for(const sx of [-1,1]) add(mesh(box(.03,.2,.44),Ga,sx*.275,.13,-.04));                                                                                              // Sprengladung: Splitterschutz
+      if(b>=5){ const lt=add(mesh(cyl(.05,.055,.3,8),Gb,.13,.38,.08)); lt.rotation.x=.9; add(mesh(cyl(.035,.035,.01,8),M(0x050505),.13,.475,.2)).rotation.x=.9; }                      // Verlegetempo: Minenwerfer-Rohr
+      if(c>=3){ add(mesh(ball(.075),Gc,.21,.3,-.14)); add(mesh(cyl(.012,.012,.2,5),S,.21,.3,-.03,H)); }                                                                                // Haftminen: zweiter Tank
+      if(d>=5){ add(mesh(box(.1,.025,.1),Gd,0,.78,-.08)); for(const sx of [-1,1]) for(const sz of [-1,1]){ add(mesh(cyl(.045,.045,.006,10),M(0x1c1f1a,{roughness:.9}),sx*.07,.8,-.08+sz*.07)); } add(mesh(ball(.018),M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:1}),0,.76,-.08)); }      // Fernzünder: Drohne über dem Wagen
       mz=.3; mlen=.3; top=d?.56+d*.05:.55;
     }
     if(type==='bank'){
