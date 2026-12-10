@@ -52,22 +52,30 @@ function loadMap(m){
   setBounds(EDIRS.some(d=>d[0]<0),EDIRS.some(d=>d[1]<0),EDIRS.some(d=>d[1]>0));
   disposeGroup(mapGroup); while(mapGroup.children.length) mapGroup.remove(mapGroup.children[0]);
   portalRings = []; spawnArrows = [];
-  const portal = (cell,color,text) => {
-    const g=new THREE.Group(); g.position.copy(cellPos(cell.c,cell.r));
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.36,.06,8,24),M(color,{emissive:color,emissiveIntensity:.8})); ring.position.y=.5; ring.rotation.y=H; g.add(ring);
-    const glow=new THREE.Mesh(new THREE.CircleGeometry(.4,24),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.45})); glow.rotation.x=-H; glow.position.y=.01; glow.userData.own=true; g.add(glow);
-    const l=label(text,color); l.position.y=1.45; g.add(l); mapGroup.add(g); portalRings.push(ring); return g; };
-  SPAWNS.forEach((s,i)=>{ portal(s,THEME.spawn,THEME.spawnLabel);
-    const e=ENTRIES[i], d=EDIRS[i], hz=d[0]!==0, bx=e.x+d[0]*.1, bz=e.z+d[1]*.1;
-    for(const sd of [-1,1]) mapGroup.add(mesh(box(.16,.9,.16),M(0x3a3d38),e.x+(hz?0:sd*.62),.3,e.z+(hz?sd*.62:0)));         // Torpfosten
-    const ar=new THREE.Group(), mat=M(THEME.spawn,{emissive:THEME.spawn,emissiveIntensity:.7});
-    const shaft=mesh(box(.5,.14,.2),mat,-.2,0,0), tip=mesh(cone(.26,.42,4),mat,.25,0,0); tip.rotation.z=-H; tip.rotation.x=Math.PI/4; shaft.castShadow=tip.castShadow=false;
-    ar.add(shaft,tip); ar.position.set(bx,.95,bz); ar.rotation.y=Math.atan2(d[1],-d[0]); ar.userData={bx,bz,ix:-d[0],iz:-d[1]}; mapGroup.add(ar); spawnArrows.push(ar); });
-  { const g=portal(GOAL,THEME.goal,THEME.goalLabel);                                                                          // Fahne an der Basis
-    g.add(mesh(cyl(.02,.02,1.2),M(THEME.steel),.34,.6,-.34)); g.add(mesh(box(.36,.22,.02),M(THEME.goal,{emissive:THEME.goal,emissiveIntensity:.5}),.53,1.07,-.34)); }
+  /* Statt leuchtender Portale: ein zerschossener Kontrollposten am Eingang und ein Kommandobunker am Ziel, jeweils mit wehender Fahne */
+  TER.flags=[];
+  const Co=M(0x7a7d74,{tex:'concrete'}), Co2=M(0x5f625a,{tex:'concrete'}), Sand=M(0xb59a66,{roughness:1}), Dk=M(0x1c1f1a,{roughness:.9}), St=M(THEME.steel,{metalness:.5,roughness:.5});
+  const flag=(g,x,y,z,color,ry)=>{ g.add(mesh(cyl(.016,.02,y,6),St,x,y/2,z)); g.add(mesh(ball(.03),St,x,y+.01,z)); const geo=new THREE.PlaneGeometry(.42,.26,6,2), f=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.25,side:THREE.DoubleSide,roughness:.8,metalness:0})); f.userData.own=true; f.castShadow=true; f.position.set(x,y-.15,z); f.rotation.y=ry||0;
+    const p=geo.attributes.position, base=Float32Array.from(p.array); for(let k=0;k<p.count;k++) base[k*3]+=.21; g.add(f); TER.flags.push({geo,p,base,ph:TER.flags.length*1.7}); };
+  const tag=(g,text,color,y)=>{ const l=label(text,color); l.position.y=y; l.scale.multiplyScalar(.8); g.add(l); };
+  SPAWNS.forEach((s,i)=>{ const e=ENTRIES[i], d=EDIRS[i], g=new THREE.Group(), Rd=M(0xb3261c,{roughness:.7}), Wh=M(0xe8e4d4,{roughness:.7}), Hu=M(0x6f7264,{tex:'wood'}); g.position.set(e.x,0,e.z); g.rotation.y=Math.atan2(-d[0],-d[1]); g.scale.setScalar(1.3); mapGroup.add(g);      // lokale Achse +z zeigt ins Feld
+    for(const sd of [-1,1]){ g.add(mesh(box(.16,.8,.16),Co2,sd*.62,.4,0)); for(let k=0;k<3;k++) g.add(mesh(box(.17,.1,.17),k%2?Wh:Rd,sd*.62,.3+k*.2,0)); g.add(mesh(box(.22,.06,.22),Dk,sd*.62,.83,0)); }                    // rot-weiss gestreifte Pfosten
+    { const arm=new THREE.Group(); arm.position.set(-.62,.62,0); arm.rotation.z=1.05; for(let k=0;k<5;k++) arm.add(mesh(box(.2,.07,.07),k%2?Wh:Rd,.12+k*.2,0,.1)); g.add(arm);                                              // Schlagbaum: hochgerissen
+      const br=mesh(box(.46,.07,.07),Rd,.25,.05,.4); br.rotation.set(0,.5,.12); g.add(br); const b2=mesh(box(.3,.07,.07),Wh,-.1,.05,.62); b2.rotation.y=-.7; g.add(b2); }                                                 // abgebrochene Stücke auf der Strasse
+    { const hut=new THREE.Group(); hut.position.set(1.3,0,-.1); hut.rotation.y=.2; hut.add(mesh(box(.56,.62,.56),Hu,0,.31,0)); for(let k=0;k<4;k++) hut.add(mesh(box(.57,.09,.57),k%2?Wh:Rd,0,.06+k*.09,0)); const rf=mesh(box(.74,.06,.74),M(0x8a3a2a,{roughness:.8}),.05,.68,0); rf.rotation.z=-.2; hut.add(rf);
+      hut.add(mesh(box(.24,.2,.02),M(0x0e0f0d),0,.45,.285)); hut.add(mesh(box(.02,.34,.2),M(0x0e0f0d),-.285,.2,0)); g.add(hut); }                                                                                          // Wachhäuschen: gestreifter Sockel, rotes schiefes Dach
+    for(const [hx,hz] of [[-1.25,.35],[-1.7,-.2],[1.95,.5]]){ const hg=new THREE.Group(); hg.position.set(hx,.16,hz); for(let k=0;k<3;k++){ const b=mesh(box(.05,.5,.05),M(THEME.rust||0x6a4a36,{roughness:.9,metalness:.3}),0,0,0); b.rotation.set(k===0?.9:k===1?-.9:0,k*1.05,k===2?.9:0); hg.add(b); } g.add(hg); }      // Panzersperren
+    for(let k=0;k<6;k++){ const sb=mesh(ball(.11),Sand,-1.0-(k%3)*.2,.07+((k/3)|0)*.11,.75+(k%2)*.05); sb.scale.set(1.3,.6,.85); g.add(sb); }                                                                             // Sandsäcke
+    flag(g,.62,1.45,0,THEME.spawn,H); flag(g,-.62,1.45,0,THEME.spawn,H); tag(g,THEME.spawnLabel,THEME.spawn,1.95); });
+  { const g=new THREE.Group(), gp=cellPos(GOAL.c,GOAL.r); let dx=1, dz=0; if(m.mode!=='maze'){ const w=m.ways[0], a=w[w.length-2], b=w[w.length-1]; dx=Math.sign(b[0]-a[0]); dz=Math.sign(b[1]-a[1]); }      // Bunker: Öffnung zeigt der Strasse entgegen
+    g.position.set(gp.x+dx*.18,0,gp.z+dz*.18); g.rotation.y=Math.atan2(-dx,-dz); mapGroup.add(g);
+    g.add(mesh(box(.86,.34,.5),Co,0,.17,-.18)); g.add(mesh(box(.96,.08,.62),Co2,0,.38,-.18)); for(const sx of [-1,1]) g.add(mesh(box(.18,.34,.36),Co,sx*.34,.17,.2)); g.add(mesh(box(.5,.3,.02),M(0x0e0f0d),0,.15,.075));      // Betonbunker mit dunkler Einfahrt
+    g.add(mesh(box(.5,.05,.02),M(0x0e0f0d),0,.27,-.18+.251)); { const an=mesh(cyl(.008,.008,.6,5),St,-.36,.72,-.36); g.add(an); g.add(mesh(ball(.022),M(THEME.goal,{emissive:THEME.goal,emissiveIntensity:1}),-.36,1.03,-.36)); }
+    for(let k=0;k<9;k++){ const an=-1.9+k*.48, sb=mesh(ball(.11),Sand,Math.sin(an)*.58,.07,-.18-Math.cos(an)*.5); sb.scale.set(1.3,.6,.85); sb.rotation.y=an; g.add(sb); if(k%2){ const s2=mesh(ball(.1),Sand,Math.sin(an+.2)*.57,.17,-.18-Math.cos(an+.2)*.49); s2.scale.set(1.25,.6,.8); s2.rotation.y=an; g.add(s2); } }
+    flag(g,.36,1.35,-.36,THEME.goal,H); tag(g,THEME.goalLabel,THEME.goal,1.85); }
   buildTerrain(m,mapGroup);
   for(let i=0;i<N;i++){ const p=cellPos(i%COLS,(i/COLS)|0);
-    if(bonus[i]){ const c=bonus[i]==='dmg'?0xff9d9d:0x9dffca, rg=new THREE.Mesh(new THREE.RingGeometry(.28,.38,bonus[i]==='dmg'?3:24),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8,depthWrite:false}));
+    if(bonus[i]){ const c=bonus[i]==='dmg'?0xff9d9d:0x9dffca, rg=new THREE.Mesh(new THREE.RingGeometry(.22,.3,bonus[i]==='dmg'?3:24),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8,depthWrite:false}));
       rg.rotation.x=-H; rg.position.set(p.x,.012,p.z); rg.userData.own=true; mapGroup.add(rg); } }
 }
 const isPortal = (c,r) => (c===GOAL.c&&r===GOAL.r) || SPAWNS.some(s=>s.c===c&&s.r===r);

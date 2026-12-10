@@ -179,7 +179,8 @@ function placeCheck(c,r){
     for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const a=c0+dc, b=r0+dr; if(!inside(a,b)) continue; const i=idx(a,b), ex=Math.abs(a-c), ez=Math.abs(b-r);
       if(rock[i] && ex<ROCK_GAP && ez<ROCK_GAP) return 'Hier ist kein Platz';
       if(walk[i] && ex<ROAD_GAP && ez<ROAD_GAP) return 'Zu nah an der Strecke'; }
-    const p=cellPos(c,r); if(unitNear(p.x,p.z,TOWER_GAP,state.build==='hero'&&hero?hero.t:null)) return 'Zu nah an einem anderen Turm';
+    const p=cellPos(c,r); if(inPond(p.x,p.z,.3)) return 'Hier ist Wasser';
+    if(unitNear(p.x,p.z,TOWER_GAP,state.build==='hero'&&hero?hero.t:null)) return 'Zu nah an einem anderen Turm';
     return null;
   }
   if(!inside(c,r)) return 'Ausserhalb';
@@ -484,6 +485,7 @@ function column(pos,color,k){
 
 const boomGeo = new THREE.SphereGeometry(1,14,10);
 function blast(pos,r){                               // Feuerball einer Explosion
+  if(r>=1.6 && typeof birdScare==='function') birdScare(pos,r);
   if(fx.length>240) return;
   const m=new THREE.Mesh(boomGeo,new THREE.MeshBasicMaterial({color:0xffc46b,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
   m.position.set(pos.x,Math.max(.25,pos.y||0),pos.z); m.scale.setScalar(r*.3); scene.add(m); fx.push({m,life:.24,max:.24,kind:'boom',r});
