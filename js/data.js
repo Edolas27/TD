@@ -237,12 +237,27 @@ const MAPS = [
     rocks:[[4,5],[5,5],[8,2],[8,8],[11,4],[11,6],[12,5]] },
   { id:'kreuzung',mode:'maze',  name:'Kreuzung',      level:'schwer', spawns:[[0,5],[8,0]], goal:[16,5], bonus:[[8,5,'dmg'],[11,5,'range'],[5,5,'range']],
     rocks:[[4,2],[12,2],[4,8],[12,8],[8,7]] },
+  { id:'lichtung',mode:'maze',  name:'Lichtung',      level:'leicht', spawns:[[0,5]], goal:[16,5], bonus:[[8,5,'dmg'],[8,3,'range'],[8,7,'range']],
+    rocks:[[5,2],[6,2],[7,2],[9,2],[10,2],[11,2],[5,8],[6,8],[7,8],[9,8],[10,8],[11,8],[5,3],[5,4],[5,6],[5,7],[11,3],[11,4],[11,6],[11,7]], wet:[[5,2],[11,8]] },
+  { id:'oase',    mode:'maze',  name:'Oase',          level:'mittel', spawns:[[0,5]], goal:[16,5], bonus:[[8,2,'dmg'],[8,8,'dmg'],[5,5,'range'],[11,5,'range']],
+    rocks:[[7,4],[8,4],[9,4],[6,5],[7,5],[8,5],[9,5],[10,5],[7,6],[8,6],[9,6],[3,2],[13,8],[3,8],[13,2],[8,0],[8,10]], wet:[[7,4],[8,4],[9,4],[6,5],[7,5],[8,5],[9,5],[10,5],[7,6],[8,6],[9,6]] },
+  { id:'truemmer',mode:'maze',  name:'Trümmerfeld',   level:'mittel', spawns:[[0,5]], goal:[16,5], bonus:[[6,6,'dmg'],[10,5,'dmg'],[8,3,'range']],
+    rocks:[[2,3],[3,7],[5,1],[5,5],[6,9],[7,3],[8,6],[9,1],[10,8],[11,4],[12,6],[13,2],[14,8],[4,9],[14,5]], wet:[[6,9],[13,2]] },
+  { id:'fronten', mode:'maze',  name:'Drei Fronten',  level:'schwer', spawns:[[8,0],[0,5],[8,10]], goal:[16,5], bonus:[[10,5,'dmg'],[14,3,'range'],[14,7,'range']],
+    rocks:[[4,3],[4,7],[8,5],[11,2],[11,8],[12,5],[13,5]], wet:[[4,3],[11,8]] },
   { id:'spirale', mode:'track', name:'Spirale',       level:'leicht', ways:[[[0,1],[15,1],[15,9],[2,9],[2,3],[12,3],[12,7],[5,7],[5,5],[9,5]]], bonus:[[7,2,'range'],[13,5,'dmg'],[4,5,'range'],[7,6,'dmg']], rocks:[[0,10],[16,0],[14,5]] },
   { id:'schlange',mode:'track', name:'Schlange',      level:'leicht', ways:[[[0,1],[13,1],[13,5],[3,5],[3,9],[16,9]]], bonus:[[12,3,'dmg'],[4,7,'dmg'],[8,3,'range'],[8,7,'range']], rocks:[[15,3],[1,7],[16,6]] },
   { id:'zickzack',mode:'track', name:'Zickzack',      level:'mittel', ways:[[[0,5],[3,5],[3,1],[7,1],[7,9],[11,9],[11,2],[14,2],[14,7],[16,7]]], bonus:[[5,3,'dmg'],[9,6,'dmg'],[12,5,'range'],[5,7,'range']], rocks:[[1,1],[9,1],[15,10]] },
   { id:'hufeisen',mode:'track', name:'Hufeisen',      level:'mittel', ways:[[[0,2],[14,2],[14,8],[0,8]]], bonus:[[7,5,'dmg'],[13,5,'range'],[3,5,'range'],[10,4,'dmg']], rocks:[[6,5],[9,6],[16,5]] },
+  { id:'kueste',  mode:'track', name:'Küstenstrasse', level:'leicht', ways:[[[0,2],[5,2],[5,6],[10,6],[10,2],[14,2],[14,8],[16,8]]], bonus:[[4,4,'dmg'],[11,4,'dmg'],[7,7,'range'],[13,7,'range']],
+    rocks:[[7,3],[8,3],[12,5],[1,8],[2,8],[3,8],[1,9],[2,9],[7,9],[8,9],[9,9],[8,8],[12,9]] },
+  { id:'serpentine',mode:'track',name:'Serpentine',   level:'mittel', ways:[[[0,9],[14,9],[14,6],[2,6],[2,3],[14,3],[14,1],[16,1]]], bonus:[[8,7,'dmg'],[8,4,'dmg'],[13,8,'range'],[3,5,'range']], rocks:[[5,8],[5,4],[11,5],[16,7],[0,1]] },
+  { id:'schlaufe',mode:'track', name:'Schlaufe',      level:'mittel', ways:[[[0,5],[2,5],[2,1],[14,1],[14,9],[2,9],[2,7],[0,7]]], bonus:[[1,6,'dmg'],[3,6,'dmg'],[8,3,'range'],[8,7,'range']], rocks:[[8,5],[9,5],[5,3],[11,7],[16,3]], wet:[[8,5],[9,5],[16,3]] },
   { id:'gabel',   mode:'track', name:'Gabelung',      level:'schwer', ways:[[[0,1],[8,1],[8,5],[16,5]],[[0,9],[8,9],[8,5]]], bonus:[[7,3,'dmg'],[7,7,'dmg'],[10,4,'range'],[10,6,'range']], rocks:[[3,5],[13,2],[13,8]] },
   { id:'doppel',  mode:'track', name:'Doppelspur',    level:'schwer', ways:[[[0,2],[13,2],[13,5],[16,5]],[[0,8],[13,8],[13,5]]], bonus:[[6,5,'dmg'],[12,5,'dmg'],[9,3,'range'],[9,7,'range']], rocks:[[3,5],[15,2],[15,8]] },
+  { id:'zange',   mode:'track', name:'Zange',         level:'schwer', ways:[[[0,2],[5,2],[5,8],[8,8],[8,5]],[[16,8],[11,8],[11,2],[8,2],[8,5]]], bonus:[[7,5,'dmg'],[9,5,'dmg'],[6,5,'range'],[10,5,'range']], rocks:[[2,5],[14,5],[8,0],[8,10],[3,9],[13,1]] },
+  { id:'tempel',  mode:'track', name:'Tempelpfad',    level:'schwer', alt:true, ways:[[[0,5],[4,5],[4,3],[10,3],[10,5],[16,5]],[[7,0],[7,1],[13,1],[13,5],[16,5]],[[4,10],[4,8],[10,8],[10,5],[16,5]]], bonus:[[11,4,'dmg'],[9,6,'dmg'],[14,4,'range'],[5,6,'range']],
+    rocks:[[2,2],[7,6],[1,8],[15,8],[12,9]], wet:[[7,6],[15,8]] },                                                   // alt: jede Welle kommt reihum aus einem anderen Eingang
 ];
 
 const ADDK = ['range','splash','slow','dur','income'];

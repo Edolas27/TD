@@ -577,7 +577,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='10.12. – 40', GAME_NAME='Crossfire';</script>
+<script>const VERSION='10.12. – 41', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -898,12 +898,27 @@ const MAPS = [
     rocks:[[4,5],[5,5],[8,2],[8,8],[11,4],[11,6],[12,5]] },
   { id:'kreuzung',mode:'maze',  name:'Kreuzung',      level:'schwer', spawns:[[0,5],[8,0]], goal:[16,5], bonus:[[8,5,'dmg'],[11,5,'range'],[5,5,'range']],
     rocks:[[4,2],[12,2],[4,8],[12,8],[8,7]] },
+  { id:'lichtung',mode:'maze',  name:'Lichtung',      level:'leicht', spawns:[[0,5]], goal:[16,5], bonus:[[8,5,'dmg'],[8,3,'range'],[8,7,'range']],
+    rocks:[[5,2],[6,2],[7,2],[9,2],[10,2],[11,2],[5,8],[6,8],[7,8],[9,8],[10,8],[11,8],[5,3],[5,4],[5,6],[5,7],[11,3],[11,4],[11,6],[11,7]], wet:[[5,2],[11,8]] },
+  { id:'oase',    mode:'maze',  name:'Oase',          level:'mittel', spawns:[[0,5]], goal:[16,5], bonus:[[8,2,'dmg'],[8,8,'dmg'],[5,5,'range'],[11,5,'range']],
+    rocks:[[7,4],[8,4],[9,4],[6,5],[7,5],[8,5],[9,5],[10,5],[7,6],[8,6],[9,6],[3,2],[13,8],[3,8],[13,2],[8,0],[8,10]], wet:[[7,4],[8,4],[9,4],[6,5],[7,5],[8,5],[9,5],[10,5],[7,6],[8,6],[9,6]] },
+  { id:'truemmer',mode:'maze',  name:'Trümmerfeld',   level:'mittel', spawns:[[0,5]], goal:[16,5], bonus:[[6,6,'dmg'],[10,5,'dmg'],[8,3,'range']],
+    rocks:[[2,3],[3,7],[5,1],[5,5],[6,9],[7,3],[8,6],[9,1],[10,8],[11,4],[12,6],[13,2],[14,8],[4,9],[14,5]], wet:[[6,9],[13,2]] },
+  { id:'fronten', mode:'maze',  name:'Drei Fronten',  level:'schwer', spawns:[[8,0],[0,5],[8,10]], goal:[16,5], bonus:[[10,5,'dmg'],[14,3,'range'],[14,7,'range']],
+    rocks:[[4,3],[4,7],[8,5],[11,2],[11,8],[12,5],[13,5]], wet:[[4,3],[11,8]] },
   { id:'spirale', mode:'track', name:'Spirale',       level:'leicht', ways:[[[0,1],[15,1],[15,9],[2,9],[2,3],[12,3],[12,7],[5,7],[5,5],[9,5]]], bonus:[[7,2,'range'],[13,5,'dmg'],[4,5,'range'],[7,6,'dmg']], rocks:[[0,10],[16,0],[14,5]] },
   { id:'schlange',mode:'track', name:'Schlange',      level:'leicht', ways:[[[0,1],[13,1],[13,5],[3,5],[3,9],[16,9]]], bonus:[[12,3,'dmg'],[4,7,'dmg'],[8,3,'range'],[8,7,'range']], rocks:[[15,3],[1,7],[16,6]] },
   { id:'zickzack',mode:'track', name:'Zickzack',      level:'mittel', ways:[[[0,5],[3,5],[3,1],[7,1],[7,9],[11,9],[11,2],[14,2],[14,7],[16,7]]], bonus:[[5,3,'dmg'],[9,6,'dmg'],[12,5,'range'],[5,7,'range']], rocks:[[1,1],[9,1],[15,10]] },
   { id:'hufeisen',mode:'track', name:'Hufeisen',      level:'mittel', ways:[[[0,2],[14,2],[14,8],[0,8]]], bonus:[[7,5,'dmg'],[13,5,'range'],[3,5,'range'],[10,4,'dmg']], rocks:[[6,5],[9,6],[16,5]] },
+  { id:'kueste',  mode:'track', name:'Küstenstrasse', level:'leicht', ways:[[[0,2],[5,2],[5,6],[10,6],[10,2],[14,2],[14,8],[16,8]]], bonus:[[4,4,'dmg'],[11,4,'dmg'],[7,7,'range'],[13,7,'range']],
+    rocks:[[7,3],[8,3],[12,5],[1,8],[2,8],[3,8],[1,9],[2,9],[7,9],[8,9],[9,9],[8,8],[12,9]] },
+  { id:'serpentine',mode:'track',name:'Serpentine',   level:'mittel', ways:[[[0,9],[14,9],[14,6],[2,6],[2,3],[14,3],[14,1],[16,1]]], bonus:[[8,7,'dmg'],[8,4,'dmg'],[13,8,'range'],[3,5,'range']], rocks:[[5,8],[5,4],[11,5],[16,7],[0,1]] },
+  { id:'schlaufe',mode:'track', name:'Schlaufe',      level:'mittel', ways:[[[0,5],[2,5],[2,1],[14,1],[14,9],[2,9],[2,7],[0,7]]], bonus:[[1,6,'dmg'],[3,6,'dmg'],[8,3,'range'],[8,7,'range']], rocks:[[8,5],[9,5],[5,3],[11,7],[16,3]], wet:[[8,5],[9,5],[16,3]] },
   { id:'gabel',   mode:'track', name:'Gabelung',      level:'schwer', ways:[[[0,1],[8,1],[8,5],[16,5]],[[0,9],[8,9],[8,5]]], bonus:[[7,3,'dmg'],[7,7,'dmg'],[10,4,'range'],[10,6,'range']], rocks:[[3,5],[13,2],[13,8]] },
   { id:'doppel',  mode:'track', name:'Doppelspur',    level:'schwer', ways:[[[0,2],[13,2],[13,5],[16,5]],[[0,8],[13,8],[13,5]]], bonus:[[6,5,'dmg'],[12,5,'dmg'],[9,3,'range'],[9,7,'range']], rocks:[[3,5],[15,2],[15,8]] },
+  { id:'zange',   mode:'track', name:'Zange',         level:'schwer', ways:[[[0,2],[5,2],[5,8],[8,8],[8,5]],[[16,8],[11,8],[11,2],[8,2],[8,5]]], bonus:[[7,5,'dmg'],[9,5,'dmg'],[6,5,'range'],[10,5,'range']], rocks:[[2,5],[14,5],[8,0],[8,10],[3,9],[13,1]] },
+  { id:'tempel',  mode:'track', name:'Tempelpfad',    level:'schwer', alt:true, ways:[[[0,5],[4,5],[4,3],[10,3],[10,5],[16,5]],[[7,0],[7,1],[13,1],[13,5],[16,5]],[[4,10],[4,8],[10,8],[10,5],[16,5]]], bonus:[[11,4,'dmg'],[9,6,'dmg'],[14,4,'range'],[5,6,'range']],
+    rocks:[[2,2],[7,6],[1,8],[15,8],[12,9]], wet:[[7,6],[15,8]] },                                                   // alt: jede Welle kommt reihum aus einem anderen Eingang
 ];
 
 const ADDK = ['range','splash','slow','dur','income'];
@@ -2026,6 +2041,7 @@ const same = (a,b) => !!a&&!!b&&a.c===b.c&&a.r===b.r;
 /* Boden, Hindernisse und Umgebung baut js/terrain.js je Karte (buildTerrain) */
 const mapGroup = new THREE.Group(); scene.add(mapGroup);
 
+const entryName = i => { const d=EDIRS[i]||[0,0]; return d[0]<0?'links':d[0]>0?'rechts':d[1]<0?'oben':'unten'; };
 function label(text,color){
   const cv=document.createElement('canvas'); cv.width=256; cv.height=96; const x=cv.getContext('2d');
   x.font='800 56px Rubik, system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.lineJoin='round';
@@ -2040,7 +2056,7 @@ let portalRings = [], spawnArrows = [], EDIRS = [];
 function loadMap(m){
   MAP = m; walk.fill(0); rock.fill(0); bonus = {};
   water.fill(0); for(const [c,r] of m.rocks||[]) rock[idx(c,r)] = 1;
-  { const R=m.rocks||[], wet=themeOf(m).obs==='water'; R.forEach(([c,r],k)=>{ if(wet || k===0 || (R.length>2 && k===R.length-1)) water[idx(c,r)]=1; }); }      // jede Karte hat Wasser: auf Seekarten alle Hindernisse, sonst ein bis zwei Teiche
+  { const R=m.rocks||[], wet=themeOf(m).obs==='water'; if(m.wet) for(const [c,r] of m.wet) water[idx(c,r)]=1; else R.forEach(([c,r],k)=>{ if(wet || k===0 || (R.length>2 && k===R.length-1)) water[idx(c,r)]=1; }); }      // jede Karte hat Wasser: auf Seekarten alle Hindernisse, sonst ein bis zwei Teiche
   if(m.mode==='maze'){
     for(let i=0;i<N;i++) walk[i] = rock[i]?0:1;
     SPAWNS = m.spawns.map(([c,r])=>({c,r})); GOAL = {c:m.goal[0],r:m.goal[1]};
@@ -2050,7 +2066,7 @@ function loadMap(m){
     SPAWNS = m.ways.map(w=>({c:w[0][0],r:w[0][1]})); const g=m.ways[0][m.ways[0].length-1]; GOAL = {c:g[0],r:g[1]};
   }
   for(const [c,r,k] of m.bonus||[]) bonus[idx(c,r)] = k;
-  EDIRS = SPAWNS.map(s=> s.c===0?[-1,0] : s.r===0?[0,-1] : s.r===ROWS-1?[0,1] : [-1,0]);      // aus welcher Richtung der Eingang kommt
+  EDIRS = SPAWNS.map(s=> s.c===0?[-1,0] : s.c===COLS-1?[1,0] : s.r===0?[0,-1] : s.r===ROWS-1?[0,1] : [-1,0]);      // aus welcher Richtung der Eingang kommt
   ENTRIES = SPAWNS.map((s,i)=>{ const p=cellPos(s.c,s.r); p.x+=EDIRS[i][0]; p.z+=EDIRS[i][1]; return p; });
   setBounds(EDIRS.some(d=>d[0]<0),EDIRS.some(d=>d[1]<0),EDIRS.some(d=>d[1]>0));
   disposeGroup(mapGroup); while(mapGroup.children.length) mapGroup.remove(mapGroup.children[0]);
@@ -2060,22 +2076,44 @@ function loadMap(m){
   const Co=M(0x7a7d74,{tex:'concrete'}), Co2=M(0x5f625a,{tex:'concrete'}), Sand=M(0xb59a66,{roughness:1}), Dk=M(0x1c1f1a,{roughness:.9}), St=M(THEME.steel,{metalness:.5,roughness:.5});
   const flag=(g,x,y,z,color,ry)=>{ g.add(mesh(cyl(.016,.02,y,6),St,x,y/2,z)); g.add(mesh(ball(.03),St,x,y+.01,z)); const geo=new THREE.PlaneGeometry(.42,.26,6,2), f=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.25,side:THREE.DoubleSide,roughness:.8,metalness:0})); f.userData.own=true; f.castShadow=true; f.position.set(x,y-.15,z); f.rotation.y=ry||0;
     const p=geo.attributes.position, base=Float32Array.from(p.array); for(let k=0;k<p.count;k++) base[k*3]+=.21; g.add(f); TER.flags.push({geo,p,base,ph:TER.flags.length*1.7}); };
-  const tag=(g,text,color,y)=>{ const l=label(text,color); l.position.y=y; l.scale.multiplyScalar(.8); g.add(l); };
-  SPAWNS.forEach((s,i)=>{ const e=ENTRIES[i], d=EDIRS[i], g=new THREE.Group(), Rd=M(0xb3261c,{roughness:.7}), Wh=M(0xe8e4d4,{roughness:.7}), Hu=M(0x6f7264,{tex:'wood'}); g.position.set(e.x,0,e.z); g.rotation.y=Math.atan2(-d[0],-d[1]); g.scale.setScalar(1.3); mapGroup.add(g);      // lokale Achse +z zeigt ins Feld
-    for(const sd of [-1,1]){ g.add(mesh(box(.16,.8,.16),Co2,sd*.62,.4,0)); for(let k=0;k<3;k++) g.add(mesh(box(.17,.1,.17),k%2?Wh:Rd,sd*.62,.3+k*.2,0)); g.add(mesh(box(.22,.06,.22),Dk,sd*.62,.83,0)); }                    // rot-weiss gestreifte Pfosten
-    { const arm=new THREE.Group(); arm.position.set(-.62,.62,0); arm.rotation.z=1.05; for(let k=0;k<5;k++) arm.add(mesh(box(.2,.07,.07),k%2?Wh:Rd,.12+k*.2,0,.1)); g.add(arm);                                              // Schlagbaum: hochgerissen
-      const br=mesh(box(.46,.07,.07),Rd,.25,.05,.4); br.rotation.set(0,.5,.12); g.add(br); const b2=mesh(box(.3,.07,.07),Wh,-.1,.05,.62); b2.rotation.y=-.7; g.add(b2); }                                                 // abgebrochene Stücke auf der Strasse
-    { const hut=new THREE.Group(); hut.position.set(1.3,0,-.1); hut.rotation.y=.2; hut.add(mesh(box(.56,.62,.56),Hu,0,.31,0)); for(let k=0;k<4;k++) hut.add(mesh(box(.57,.09,.57),k%2?Wh:Rd,0,.06+k*.09,0)); const rf=mesh(box(.74,.06,.74),M(0x8a3a2a,{roughness:.8}),.05,.68,0); rf.rotation.z=-.2; hut.add(rf);
-      hut.add(mesh(box(.24,.2,.02),M(0x0e0f0d),0,.45,.285)); hut.add(mesh(box(.02,.34,.2),M(0x0e0f0d),-.285,.2,0)); g.add(hut); }                                                                                          // Wachhäuschen: gestreifter Sockel, rotes schiefes Dach
-    for(const [hx,hz] of [[-1.25,.35],[-1.7,-.2],[1.95,.5]]){ const hg=new THREE.Group(); hg.position.set(hx,.16,hz); for(let k=0;k<3;k++){ const b=mesh(box(.05,.5,.05),M(THEME.rust||0x6a4a36,{roughness:.9,metalness:.3}),0,0,0); b.rotation.set(k===0?.9:k===1?-.9:0,k*1.05,k===2?.9:0); hg.add(b); } g.add(hg); }      // Panzersperren
-    for(let k=0;k<6;k++){ const sb=mesh(ball(.11),Sand,-1.0-(k%3)*.2,.07+((k/3)|0)*.11,.75+(k%2)*.05); sb.scale.set(1.3,.6,.85); g.add(sb); }                                                                             // Sandsäcke
-    flag(g,.62,1.45,0,THEME.spawn,H); flag(g,-.62,1.45,0,THEME.spawn,H); tag(g,THEME.spawnLabel,THEME.spawn,1.95); });
+  const tag=(g,text,color,y)=>{ const l=label(text,color); l.position.y=y; l.scale.multiplyScalar(.8); g.add(l); return l; }; TER.tags=[];
+  terMat(); const TH=MAP_THEME_OF[m.id]||'wiese'; let esd=seedOf(m.id)*7+3; const ernd=()=>(esd=(esd*16807)%2147483647)/2147483647;
+  SPAWNS.forEach((s,i)=>{ const e=ENTRIES[i], d=EDIRS[i], g=new THREE.Group(), Rd=M(0xb3261c,{roughness:.7}), Wh=M(0xe8e4d4,{roughness:.7}), Bl=M(0x2f6f9a,{roughness:.7}), Hu=M(0x6f7264,{tex:'wood'}), Sn=M(0xe6edf3,{roughness:1,flatShading:false}), Rs=M(0x6a4a36,{roughness:.9,metalness:.3});
+    g.position.set(e.x,0,e.z); g.rotation.y=Math.atan2(-d[0],-d[1]); g.scale.setScalar(1.3); mapGroup.add(g);                                                              // lokale Achse +z zeigt ins Feld, x quer zur Strasse
+    const P=(k,x,z,ry,sc)=>{ const o=prop(k,ernd); o.position.set(x,0,z); o.rotation.y=ry||0; o.scale.setScalar(sc||1); g.add(o); return o; }, A=q=>{ g.add(q); return q; };
+    const posts=(a,b,cap)=>{ for(const sd of [-1,1]){ A(mesh(box(.16,.8,.16),Co2,sd*.62,.4,0)); for(let k=0;k<3;k++) A(mesh(box(.17,.1,.17),k%2?a:b,sd*.62,.3+k*.2,0)); A(mesh(box(.22,.06,.22),cap||Dk,sd*.62,.83,0)); } };
+    const boom=(a,b)=>{ const arm=new THREE.Group(); arm.position.set(-.62,.62,0); arm.rotation.z=1.05; for(let k=0;k<5;k++) arm.add(mesh(box(.2,.07,.07),k%2?a:b,.12+k*.2,0,.1)); g.add(arm); const br=mesh(box(.46,.07,.07),b,.25,.05,.4); br.rotation.set(0,.5,.12); g.add(br); const b2=mesh(box(.3,.07,.07),a,-.1,.05,.62); b2.rotation.y=-.7; g.add(b2); };
+    const hut=(wall,roof,base)=>{ const h=new THREE.Group(); h.position.set(1.3,0,-.1); h.rotation.y=.2; h.add(mesh(box(.56,.62,.56),wall,0,.31,0)); if(base) for(let k=0;k<4;k++) h.add(mesh(box(.57,.09,.57),k%2?base[0]:base[1],0,.06+k*.09,0)); const rf=mesh(box(.74,.06,.74),roof,.05,.68,0); rf.rotation.z=-.2; h.add(rf); h.add(mesh(box(.24,.2,.02),M(0x0e0f0d),0,.45,.285)); h.add(mesh(box(.02,.34,.2),M(0x0e0f0d),-.285,.2,0)); g.add(h); return h; };
+    const traps=()=>{ for(const [hx,hz] of [[-1.25,.35],[-1.7,-.2],[1.95,.5]]){ const hg=new THREE.Group(); hg.position.set(hx,.16,hz); for(let k=0;k<3;k++){ const b=mesh(box(.05,.5,.05),Rs,0,0,0); b.rotation.set(k===0?.9:k===1?-.9:0,k*1.05,k===2?.9:0); hg.add(b); } g.add(hg); } };
+    const bags=(mt,n)=>{ for(let k=0;k<(n||6);k++){ const sb=mesh(ball(.11),mt,-1.0-(k%3)*.2,.07+((k/3)|0)*.11,.75+(k%2)*.05); sb.scale.set(1.3,.6,.85); g.add(sb); } };
+    let fx=.62, fy=1.45;
+    if(TH==='japan'){ const tr=P('torii',0,0,0,2.3); P('lantern',-1.25,.5,0,1.5); P('lantern',1.25,.5,0,1.5); P('bamboo',-1.6,-.4,0,1); P('bamboo',1.7,-.2,0,.9); fx=1.05; fy=1.7; }                                    // Japan: rotes Torii, Steinlaternen, Bambus
+    else if(TH==='wald'){ for(const sd of [-1,1]){ A(mesh(cyl(.09,.11,.9,7),TM.trunk,sd*.62,.45,0)); A(mesh(cyl(.1,.1,.03,7),TM.hay,sd*.62,.91,0)); } { const lg=A(mesh(cyl(.08,.09,1.3,7),TM.trunk,-.2,.62,.02,H)); lg.rotation.set(0,0,H-.5); lg.position.set(-.3,.75,0); } { const l2=A(mesh(cyl(.07,.08,.9,7),TM.trunk,.5,.08,.55,H)); l2.rotation.y=.5; }
+      P('logs',1.35,.1,.4,1); P('stump',-1.2,.45,0,1); P('tent',1.7,-.7,.6,.9); fy=1.5; }                                                                                                            // Wald: Baumstamm-Sperre
+    else if(TH==='herbst'){ posts(TM.wood,TM.wood2,TM.wood2); boom(TM.wood,TM.wood2); hut(Hu,M(0x8a3a2a,{roughness:.8})); P('hay',-1.2,.5,.3,.9); P('hay',-1.55,.0,1,.9); P('pumpkin',-1.0,.9,0,1.4); P('pumpkin',1.0,.75,0,1.4); }      // Herbst: Holzgatter, Heuballen, Kürbisse
+    else if(TH==='wueste'){ const Sd=M(0xc9a56a,{roughness:.9}); posts(Sd,Dk); boom(Sd,Dk); P('tent',1.45,-.15,H,1.05); P('barrel',-1.25,.2,0,1.1); P('barrel',1.2,.8,1,1); bags(Sand,9); P('barbed',-1.7,.9,.3,.8); }                    // Wüste: Sonnensegel, Fässer, Sandsackwall
+    else if(TH==='winter'){ posts(Wh,Rd,Sn); boom(Wh,Rd); const h=hut(Hu,M(0x8a3a2a,{roughness:.8}),[Wh,Rd]); { const sr=mesh(box(.76,.07,.76),Sn,.05,.74,0); sr.rotation.z=-.2; h.add(sr); } for(const sd of [-1,1]){ const c=A(mesh(ball(.13),Sn,sd*.62,.88,0)); c.scale.y=.55; } bags(Sn,9); traps(); }      // Winter: Schnee auf Pfosten und Dach, Schneewall
+    else if(TH==='see'){ posts(Wh,Bl); boom(Wh,Bl); hut(Wh,Bl,[Wh,Bl]); for(const [bx,bz] of [[-1.15,.3],[-1.5,.8],[1.1,.85]]){ A(mesh(ball(.12),M(0xe07a2e,{roughness:.6}),bx,.11,bz)); A(mesh(cyl(.125,.125,.04,10),Wh,bx,.12,bz)); A(mesh(cyl(.012,.012,.2,5),Dk,bx,.28,bz)); }
+      for(let k=0;k<4;k++) A(mesh(cyl(.035,.045,.5,6),TM.wood2,-1.9+k*.02,.25,-.5+k*.35)); }                                                                                                          // See: Hafenschranke in Weiss-Blau, Bojen, Poller
+    else if(TH==='ruine'){ for(const [bx,bz,ry] of [[-.75,.1,.2],[.8,-.05,-.35],[.25,.75,1.1]]){ const jb=A(mesh(box(.6,.3,.2),TM.conc,bx,.15,bz)); jb.rotation.y=ry; const jt=A(mesh(box(.6,.1,.12),TM.conc2,bx,.34,bz)); jt.rotation.y=ry; }
+      P('barbed',-1.5,.3,.4,.9); P('barbed',1.6,.6,-.3,.9); P('wreck',1.6,-.6,.7,.8); P('rubble',-1.1,.9,0,1); fx=.9; fy=1.5; }                                                                             // Ruine: umgestossene Betonsperren, Stacheldraht, Autowrack
+    else if(TH==='fels'){ P('crag',-1.15,0,.4,.95); P('crag',1.15,.05,2,.85); for(const sd of [-1,1]) A(mesh(cyl(.05,.06,.6,6),Rs,sd*.64,.3,.3)); { const ch=A(mesh(box(1.28,.035,.035),Rs,0,.5,.3)); ch.rotation.z=.05; } P('rock',-1.7,.8,1,.7); fx=.64; fy=1.5; }                          // Fels: Felspfeiler, Eisenkette
+    else if(TH==='sumpf'){ for(const sd of [-1,1]){ const p=A(mesh(cyl(.06,.08,1.0,6),TM.wood2,sd*.62,.5,0)); p.rotation.z=sd*.08; A(mesh(box(.12,.12,.12),TM.glow,sd*.66,1.05,0)); A(mesh(cone(.12,.08,4),TM.wood2,sd*.66,1.15,0)); for(let k=0;k<5;k++) A(mesh(box(.5,.03,.11),k%2?TM.wood:TM.wood2,sd*.95,.03,-.3+k*.16)); }
+      boom(TM.wood,TM.wood2); P('reed',-1.3,.6,0,1.3); P('reed',1.4,.3,0,1.3); P('dead',-1.7,-.3,1,.8); P('stump',1.6,.9,0,1); fy=1.6; }                                                              // Sumpf: schiefe Pfähle mit Laternen, Bohlensteg
+    else { posts(Wh,Rd); boom(Wh,Rd); hut(Hu,M(0x8a3a2a,{roughness:.8}),[Wh,Rd]); traps(); bags(Sand,6); P('hay',-1.9,.9,.4,.8); }                                                                        // Wiese: Militärposten
+    flag(g,fx,fy,0,THEME.spawn,H); flag(g,-fx,fy,0,THEME.spawn,H); TER.tags.push(tag(g,THEME.spawnLabel,THEME.spawn,fy+.5)); });
   { const g=new THREE.Group(), gp=cellPos(GOAL.c,GOAL.r); let dx=1, dz=0; if(m.mode!=='maze'){ const w=m.ways[0], a=w[w.length-2], b=w[w.length-1]; dx=Math.sign(b[0]-a[0]); dz=Math.sign(b[1]-a[1]); }      // Bunker: Öffnung zeigt der Strasse entgegen
     g.position.set(gp.x+dx*.18,0,gp.z+dz*.18); g.rotation.y=Math.atan2(-dx,-dz); mapGroup.add(g);
     g.add(mesh(box(.86,.34,.5),Co,0,.17,-.18)); g.add(mesh(box(.96,.08,.62),Co2,0,.38,-.18)); for(const sx of [-1,1]) g.add(mesh(box(.18,.34,.36),Co,sx*.34,.17,.2)); g.add(mesh(box(.5,.3,.02),M(0x0e0f0d),0,.15,.075));      // Betonbunker mit dunkler Einfahrt
     g.add(mesh(box(.5,.05,.02),M(0x0e0f0d),0,.27,-.18+.251)); { const an=mesh(cyl(.008,.008,.6,5),St,-.36,.72,-.36); g.add(an); g.add(mesh(ball(.022),M(THEME.goal,{emissive:THEME.goal,emissiveIntensity:1}),-.36,1.03,-.36)); }
     for(let k=0;k<9;k++){ const an=-1.9+k*.48, sb=mesh(ball(.11),Sand,Math.sin(an)*.58,.07,-.18-Math.cos(an)*.5); sb.scale.set(1.3,.6,.85); sb.rotation.y=an; g.add(sb); if(k%2){ const s2=mesh(ball(.1),Sand,Math.sin(an+.2)*.57,.17,-.18-Math.cos(an+.2)*.49); s2.scale.set(1.25,.6,.8); s2.rotation.y=an; g.add(s2); } }
-    flag(g,.36,1.35,-.36,THEME.goal,H); tag(g,THEME.goalLabel,THEME.goal,1.85); }
+    flag(g,.36,1.35,-.36,THEME.goal,H); tag(g,THEME.goalLabel,THEME.goal,1.85);
+    if(TH==='japan'){ const Rf=M(0x3a3d42,{roughness:.8}), Rd2=M(0xc23a2a,{roughness:.7}); const r1=mesh(cone(.8,.26,4),Rf,0,.55,-.18); r1.rotation.y=Math.PI/4; r1.scale.set(1.15,1,.85); g.add(r1); g.add(mesh(box(.5,.14,.36),Rd2,0,.72,-.18)); const r2=mesh(cone(.5,.2,4),Rf,0,.89,-.18); r2.rotation.y=Math.PI/4; r2.scale.set(1.15,1,.85); g.add(r2); for(const sx of [-1,1]){ const l=prop('lantern',ernd); l.position.set(sx*.75,0,.45); l.scale.setScalar(1.2); g.add(l); } }      // Japan: Pagodendach und Laternen
+    else if(TH==='winter'){ const sn=mesh(box(.98,.07,.64),M(0xe6edf3,{roughness:1,flatShading:false}),0,.45,-.18); g.add(sn); }
+    else if(TH==='wueste'){ const aw=mesh(box(1.1,.02,.5),TM.canvas2,0,.5,.32); aw.rotation.x=.25; g.add(aw); for(const sx of [-1,1]) g.add(mesh(cyl(.012,.012,.5,4),St,sx*.5,.25,.55)); }
+    else if(TH==='see'){ const lb=mesh(new THREE.TorusGeometry(.09,.03,6,12),M(0xe07a2e,{roughness:.6}),.44,.22,.21); lb.rotation.y=H; g.add(lb); }
+    else if(TH==='ruine'){ const ck=mesh(box(.012,.3,.02),M(0x0e0f0d),.3,.2,.072); ck.rotation.z=.5; g.add(ck); const rb=prop('rubble',ernd); rb.position.set(-.7,0,.4); g.add(rb); }
+    else if(TH==='sumpf'||TH==='wald'||TH==='herbst'){ for(let k=0;k<4;k++){ const lg=mesh(cyl(.05,.05,.98,6),TM.trunk,0,.45+k*.0,-.18,H); lg.rotation.set(0,0,H); lg.position.set(0,.45,-.4+k*.15); g.add(lg); } } }      // Balkendecke auf dem Bunker
   buildTerrain(m,mapGroup);
   for(let i=0;i<N;i++){ const p=cellPos(i%COLS,(i/COLS)|0);
     if(bonus[i]){ const c=bonus[i]==='dmg'?0xff9d9d:0x9dffca, rg=new THREE.Mesh(new THREE.RingGeometry(.22,.3,bonus[i]==='dmg'?3:24),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8,depthWrite:false}));
@@ -2120,6 +2158,9 @@ const fusePool = pool(()=>{ const m=new THREE.Mesh(cone(.2,.4,4),new THREE.MeshB
    Die Spiel-Logik bleibt bei rock[] (gesperrt) und walk[] (Strecke) – hier wird nur gezeichnet.
    ===================================================================== */
 const MAP_THEMES = {
+  herbst: { g:['#7a6a34','#8a7a3c','#66582a'], road:'#8a7350', edge:'#5e4c30', env:0x6a5a2c, bg:0x1c160c, obs:'atree', out:['atree','atree','atree','pine','bush','hay','hay','fence','logs','pumpkin'],  deco:['tuft','dry','pumpkin','pebble','mush'] },
+  sumpf:  { g:['#3f4a32','#4a563a','#323c28'], road:'#6a5f44', edge:'#463e2a', env:0x35402a, bg:0x0f140e, obs:'dead',  out:['dead','dead','willow','willow','reed','reed','bush','stump','logs'],                deco:['reed','fern','tuft','mush','pebble'] },
+  japan:  { g:['#6a8a4a','#789a54','#587a3e'], road:'#b9b0a0', edge:'#7c7468', env:0x587a3e, bg:0x18210f, obs:'sakura',out:['sakura','sakura','sakura','bamboo','bamboo','pine','lantern','torii','pagoda','rock'], deco:['tuft','flower','pebble','petal','petal'] },
   wiese:  { g:['#5f7d3a','#6f8f45','#4d6a30'], road:'#9a8358', edge:'#6b5a3a', env:0x4c6a30, bg:0x18210f, obs:'rock',  out:['leaf','leaf','pine','bush','rock','hay','fence','fence','barrel'],        deco:['tuft','tuft','flower','pebble'] },
   wald:   { g:['#3f5a2c','#4b6934','#324a24'], road:'#7d6a48', edge:'#55462e', env:0x2f4622, bg:0x11180c, obs:'tree',  out:['pine','pine','pine','leaf','stump','bush','logs','tent'],      deco:['tuft','fern','mush','pebble'] },
   wueste: { g:['#b3935a','#c2a36a','#a08048'], road:'#8a6c42', edge:'#614a2c', env:0xa5864f, bg:0x241c10, obs:'mesa',  out:['cactus','cactus','palm','dead','mesa','rock','barrel','bunker','barbed'],   deco:['pebble','bone','dry','dry','dry'] },
@@ -2128,7 +2169,7 @@ const MAP_THEMES = {
   ruine:  { g:['#6d6e66','#7b7c72','#5a5b54'], road:'#4e4d47', edge:'#35342f', env:0x4d4e47, bg:0x141513, obs:'ruin',  out:['ruin','ruin','dead','wreck','rubble','lamp','barbed','barbed','bunker','barrel'],    deco:['rubble','rubble','pebble','tuft'] },
   fels:   { g:['#6a715a','#778066','#586049'], road:'#8c7b5b', edge:'#60533b', env:0x4f5843, bg:0x151812, obs:'rock',  out:['rock','rock','pine','pine','bush','crag','crag','bunker','barbed','tent'],       deco:['pebble','pebble','tuft','moss'] },
 };
-const MAP_THEME_OF = { feld:'wiese', flasche:'wueste', engpass:'winter', felsen:'fels', insel:'see', tore:'ruine', kreuzung:'wald',
+const MAP_THEME_OF = { lichtung:'herbst', oase:'wueste', truemmer:'ruine', fronten:'fels', kueste:'see', serpentine:'fels', schlaufe:'sumpf', zange:'winter', tempel:'japan', feld:'wiese', flasche:'wueste', engpass:'winter', felsen:'fels', insel:'see', tore:'ruine', kreuzung:'wald',
                        spirale:'wueste', schlange:'see', zickzack:'winter', hufeisen:'wiese', gabel:'wald', doppel:'ruine' };
 const themeOf = m => MAP_THEMES[MAP_THEME_OF[m.id]] || MAP_THEMES.wiese;
 const TER = { pad:3, sway:[], water:[], birds:[], smoke:[], ground:null, far:null, env:new THREE.Group(), dots:null };
@@ -2225,6 +2266,18 @@ function prop(kind,rnd,small){                    // ein Element der Landschaft;
   else if(kind==='logs'){ for(let i=0;i<3;i++){ const l=add(cyl(.07,.08,.8,7),TM.trunk,0,.08+(i===2?.13:0),(i===2?0:(i-.5)*.17)); l.rotation.z=H; add(cyl(.06,.06,.005,7),TM.hay,.402,.08+(i===2?.13:0),(i===2?0:(i-.5)*.17),false).rotation.z=H; } const ax=add(box(.03,.3,.03),TM.wood,-.55,.15,.1,false); ax.rotation.z=.5; add(box(.1,.06,.02),TM.lamp,-.62,.27,.1,false).rotation.z=.5; }
   else if(kind==='pole'){ add(cyl(.035,.05,1.9,6),TM.wood2,0,.95,0); add(box(.6,.045,.045),TM.wood2,0,1.72,0,false); for(const sx of [-1,1]) add(cyl(.02,.025,.07,5),TM.sign,sx*.25,1.78,0,false); const st=add(cyl(.012,.012,.7,4),TM.wood,.16,.3,0,false); st.rotation.z=.5; }
   else if(kind==='jetty'){ for(let i=0;i<5;i++){ const pl=add(box(.3,.025,.1),i%2?TM.wood:TM.wood2,0,.09,-.24+i*.12,false); pl.rotation.y=(rnd()-.5)*.08; } for(const sx of [-1,1]) for(const sz of [-.22,.24]) add(cyl(.022,.022,.22,5),TM.wood2,sx*.13,.07,sz,false); add(cyl(.02,.02,.14,5),TM.wood2,.13,.18,.24,false); }
+  else if(kind==='atree'){ add(cyl(.07,.11,.7,6),TM.trunk,0,.35,0); const cols=TM.aut||(TM.aut=[M(0xc8622a,{roughness:1}),M(0xd9a23a,{roughness:1}),M(0xa8402a,{roughness:1}),M(0xb8862a,{roughness:1})]), L=cols[(rnd()*4)|0], L2=cols[(rnd()*4)|0]; add(ico(.46),L,0,.98,0).scale.y=.85; add(ico(.32),L2,.28,.82,.1); add(ico(.3),L,-.24,.86,-.14); add(ico(.26),L2,.02,1.28,.05);
+    if(HI&&!small){ roots(.11); for(let i=0;i<5;i++){ const a=rnd()*TAU, lf=add(box(.07,.006,.05),cols[i%4],Math.cos(a)*(.3+rnd()*.4),.012,Math.sin(a)*(.3+rnd()*.4),false); lf.rotation.y=rnd()*3; } } g.userData.sway=1; }      // Herbstbaum mit Laub am Boden
+  else if(kind==='sakura'){ let px=0, py=0; for(let k=0;k<3;k++){ const s=add(cyl(.05-k*.008,.07-k*.008,.32,6),TM.sakT||(TM.sakT=M(0x3a2c26,{roughness:1})),px,py+.16,0); s.rotation.z=(k-1)*.22; px+=(k-1)*.07; py+=.3; }
+    const Pk=TM.sak||(TM.sak=[M(0xf4b8cc,{roughness:1}),M(0xf7d0dc,{roughness:1}),M(0xe895b0,{roughness:1})]); for(let i=0;i<6;i++){ const a=i*1.05+rnd(), rr=i<5?.3:0, b=add(ico(.24+rnd()*.1),Pk[i%3],px+Math.cos(a)*rr,py+.08+(i<5?rnd()*.14:.28),Math.sin(a)*rr); b.scale.y=.7; }
+    if(HI&&!small){ roots(.08); for(let i=0;i<7;i++){ const a=rnd()*TAU, d2=.2+rnd()*.55, pt=add(cyl(.03,.03,.004,5),Pk[i%3],Math.cos(a)*d2,.012,Math.sin(a)*d2,false); } } g.userData.sway=1; }      // Kirschbaum mit Blütenblättern am Boden
+  else if(kind==='bamboo'){ const Bm=TM.bam||(TM.bam=M(0x7a9a4a,{roughness:.8})), Bl=TM.bamL||(TM.bamL=M(0x5f8a3a,{roughness:1,side:THREE.DoubleSide})); for(let i=0;i<5+((rnd()*3)|0);i++){ const x=(rnd()-.5)*.4, z=(rnd()-.5)*.4, hh=.9+rnd()*.7, s=add(cyl(.018,.022,hh,5),Bm,x,hh/2,z); s.rotation.z=(rnd()-.5)*.12; for(let k=1;k<4;k++) add(cyl(.025,.025,.012,5),TM.reed,x,hh*k/4,z,false); for(let k=0;k<3;k++){ const lf=add(cone(.035,.22,3),Bl,x+(rnd()-.5)*.16,hh*(.7+k*.12),z+(rnd()-.5)*.16,false); lf.rotation.set(rnd()*2,rnd()*3,1.2); } } g.userData.sway=1; }
+  else if(kind==='torii'){ const Rd=TM.tor||(TM.tor=M(0xc23a2a,{roughness:.7})), Bk=TM.dark; for(const sx of [-1,1]){ const p=add(cyl(.05,.06,1.0,8),Rd,sx*.38,.5,0); p.rotation.z=-sx*.04; add(cyl(.07,.07,.08,8),Bk,sx*.39,.04,0,false); } add(box(1.0,.07,.09),Rd,0,.84,0); const tp=add(box(1.25,.07,.12),Rd,0,1.02,0); add(box(1.3,.03,.15),TM.torD||(TM.torD=M(0x7a2a22,{roughness:.8})),0,1.07,0,false); add(box(.07,.12,.07),Rd,0,.93,0,false); }      // rotes Torii
+  else if(kind==='lantern'){ const Sg=TM.rock2; add(cyl(.09,.11,.06,6),Sg,0,.03,0); add(cyl(.035,.045,.3,6),Sg,0,.2,0); add(cyl(.1,.07,.05,6),Sg,0,.37,0); add(box(.12,.11,.12),TM.glow,0,.45,0,false); for(const sx of [-1,1]) for(const sz of [-1,1]) add(box(.02,.12,.02),Sg,sx*.06,.45,sz*.06,false); const rf=add(cone(.16,.1,4),Sg,0,.56,0); rf.rotation.y=Math.PI/4; add(ball(.025),Sg,0,.63,0,false); }      // Steinlaterne
+  else if(kind==='pagoda'){ const Wd=TM.pagW||(TM.pagW=M(0x8a3a2a,{roughness:.8})), Rf=TM.pagR||(TM.pagR=M(0x3a3d42,{roughness:.8})), Wl=TM.sign; add(box(.7,.08,.7),TM.rock,0,.04,0); for(let k=0;k<3;k++){ const w=.5-k*.11, y=.08+k*.36; add(box(w,.26,w),k%2?Wl:Wd,0,y+.13,0); const rf=add(cone(w*1.05,.14,4),Rf,0,y+.33,0); rf.rotation.y=Math.PI/4; rf.scale.set(1.25,1,1.25); } add(cyl(.01,.01,.22,4),TM.lamp,0,1.3,0,false); }      // kleine Pagode
+  else if(kind==='petal'){ const Pk=TM.sak||(TM.sak=[M(0xf4b8cc,{roughness:1}),M(0xf7d0dc,{roughness:1}),M(0xe895b0,{roughness:1})]); for(let i=0;i<6;i++) add(cyl(.028,.028,.004,5),Pk[i%3],(rnd()-.5)*.4,.012,(rnd()-.5)*.4,false); }
+  else if(kind==='pumpkin'){ const Pm=TM.pum||(TM.pum=M(0xd9742a,{roughness:.8})); for(let i=0;i<1+((rnd()*3)|0);i++){ const x=(rnd()-.5)*.3, z=(rnd()-.5)*.3, s=.06+rnd()*.05, p=add(ball(s),Pm,x,s*.8,z); p.scale.y=.75; add(cyl(.008,.012,.03,4),TM.fern,x,s*1.55,z,false); } }
+  else if(kind==='willow'){ add(cyl(.08,.12,.6,6),TM.trunk,0,.3,0); const Wl=TM.wil||(TM.wil=M(0x5a6a38,{roughness:1})); add(ico(.4),Wl,0,.85,0).scale.y=.6; for(let i=0;i<9;i++){ const a=i*.7, st=add(cyl(.012,.02,.5+rnd()*.25,3),Wl,Math.cos(a)*.34,.6,Math.sin(a)*.34,false); st.rotation.set(Math.sin(a)*.15,0,-Math.cos(a)*.15); } if(HI&&!small) roots(.12); g.userData.sway=1; }      // Trauerweide im Sumpf
   else if(kind==='lamp'){ add(cyl(.025,.035,1.3,6),TM.lamp,0,.65,0); const a=add(box(.3,.03,.03),TM.lamp,.14,1.29,0); add(box(.1,.035,.06),TM.glow,.26,1.27,0,false); g.rotation.z=(rnd()-.5)*.25; }
   else if(kind==='hay'){ const b=add(cyl(.24,.24,.36,10),TM.hay,0,.24,0); b.rotation.z=H; }
   else if(kind==='reed'){ for(let i=0;i<5;i++){ const x=(rnd()-.5)*.26, z=(rnd()-.5)*.26, h=.3+rnd()*.25; add(cyl(.008,.012,h,4),TM.reed,x,h/2,z,false); if(i%2) add(cyl(.02,.02,.09,5),TM.reedT,x,h,z,false); } g.userData.sway=2; }
@@ -2248,7 +2301,7 @@ function obstacle(kind,p,rnd,joined){             // was auf einem gesperrten Fe
     if(th!=='winter'&&th!=='wueste'&&th!=='ruine') for(let i=0;i<(big?3:1);i++) if(rnd()<.7){ const q=at(rnd()*TAU,.25+rnd()*.5), l=mesh(cyl(.09,.09,.012,8),TM.lily,q[0],.014,q[1]); l.castShadow=false; g.add(l); if(rnd()<.5){ const f=mesh(new THREE.IcosahedronGeometry(.03,0),TM.flowC,q[0],.035,q[1]); f.castShadow=false; g.add(f); } }      // Seerosen
     if(th!=='winter'&&th!=='ruine') for(let i=0;i<(big?4:2);i++) if(rnd()<.7){ const r=prop('reed',rnd); onRim(r,rnd()*TAU,.9); TER.sway.push({o:r,ph:rnd()*6,k:2}); }                                                        // Schilf am Ufer
     if(HI){ for(let i=0;i<(big?7:4);i++){ const a=rnd()*TAU, st=mesh(new THREE.DodecahedronGeometry(.05+rnd()*.06,0),i%2?TM.rock:TM.rock2,0,.03,0); st.scale.y=.55; st.castShadow=false; onRim(st,a,1.03); }                                // Ufersteine
-      if(th==='wueste'){ for(let i=0;i<(big?3:2);i++){ const a=rnd()*TAU, pl=prop('palm',rnd); pl.scale.setScalar(.55+rnd()*.2); pl.rotation.y=rnd()*TAU; const q=at(a,1); pl.position.set(q[0]+Math.sin(a)*.18,0,q[1]+Math.cos(a)*.18); g.add(pl); TER.sway.push({o:pl,ph:rnd()*6,k:1}); } for(let i=0;i<3;i++){ const tf=prop('tuft',rnd,true); onRim(tf,rnd()*TAU,1.08); } }      // Oase: Palmen und Gras
+      if(th==='wueste'){ for(let i=0;i<(P&&P.joined?(rnd()<.3?1:0):big?3:2);i++){ const a=rnd()*TAU, pl=prop('palm',rnd); pl.scale.setScalar(.55+rnd()*.2); pl.rotation.y=rnd()*TAU; const q=at(a,1); pl.position.set(q[0]+Math.sin(a)*.18,0,q[1]+Math.cos(a)*.18); g.add(pl); TER.sway.push({o:pl,ph:rnd()*6,k:1}); } for(let i=0;i<3;i++){ const tf=prop('tuft',rnd,true); onRim(tf,rnd()*TAU,1.08); } }      // Oase: Palmen und Gras
       else if(th==='winter'){ for(let i=0;i<(big?5:3);i++){ const q=at(rnd()*TAU,.2+rnd()*.6), fl=mesh(new THREE.CylinderGeometry(.1+rnd()*.1,.1+rnd()*.1,.03,6),TM.snowS||(TM.snowS=M(0xe6edf3,{roughness:1,flatShading:false})),q[0],.02,q[1]); fl.scale.z=.6+rnd()*.4; fl.rotation.y=rnd()*3; fl.castShadow=false; g.add(fl); } }                // Eisloch: Schollen
       else if(th==='ruine'){ for(let i=0;i<3;i++){ const q=at(rnd()*TAU,.3+rnd()*.5), b=mesh(new THREE.BoxGeometry(.14,.1,.2),i%2?TM.brick:TM.conc,q[0],.02,q[1]); b.rotation.set(rnd(),rnd()*3,rnd()); b.castShadow=false; g.add(b); } { const q=at(rnd()*TAU,.5), d=mesh(cyl(.09,.09,.26,8),TM.drum,q[0],.05,q[1]); d.rotation.set(H*.8,rnd()*3,0); g.add(d); } }      // Tümpel: Trümmer und ein Fass
       else if(th==='fels'){ for(let i=0;i<3;i++){ const q=at(rnd()*TAU,.4+rnd()*.5), b=mesh(new THREE.DodecahedronGeometry(.1+rnd()*.08,0),i%2?TM.rock:TM.rock2,q[0],.05,q[1]); b.rotation.set(rnd()*3,rnd()*3,0); g.add(b); } }
@@ -2277,7 +2330,7 @@ function pondBuild(m){ PONDS={}; const segs=[], maze=m.mode==='maze', th=MAP_THE
     let mean=0; for(let k=0;k<NP;k++) mean+=rr[k]/NP; PONDS[idx(c,r)]={x:p.x,z:p.z,c,r,rr,mean,joined,th,seed:c*31+r*17}; } }
 function pondR(P,a){ const u=((a%TAU)+TAU)%TAU/TAU*NP, k=Math.floor(u)%NP, f=u-Math.floor(u); return P.rr[k]*(1-f)+P.rr[(k+1)%NP]*f; }
 function inPond(x,z,margin){ for(const i in PONDS){ const P=PONDS[i], dx=x-P.x, dz=z-P.z, d=Math.hypot(dx,dz); if(d<P.mean*1.6+margin && d<pondR(P,Math.atan2(dx,dz))+margin) return true; } return false; }
-const POND_LOOK={ wiese:{shore:'#b9a676',water:'#3f86a6',deep:'20,60,95'}, wald:{shore:'#6f6a4a',water:'#3a7a8c',deep:'18,52,70'}, see:{shore:'#b9a676',water:'#3f86a6',deep:'20,60,95'}, wueste:{shore:'#7fa64e',water:'#39a6b4',deep:'16,84,110'}, winter:{shore:'#eef4f8',water:'#7fb6cf',deep:'60,120,160'}, ruine:{shore:'#56564c',water:'#50705c',deep:'34,60,46'}, fels:{shore:'#8c8c82',water:'#2f6f95',deep:'14,44,80'} };
+const POND_LOOK={ herbst:{shore:'#8a7a4a',water:'#3f7f96',deep:'20,56,84'}, sumpf:{shore:'#4a4a30',water:'#3d5a44',deep:'24,44,30'}, japan:{shore:'#c9c2b0',water:'#3f96a6',deep:'18,72,96'}, wiese:{shore:'#b9a676',water:'#3f86a6',deep:'20,60,95'}, wald:{shore:'#6f6a4a',water:'#3a7a8c',deep:'18,52,70'}, see:{shore:'#b9a676',water:'#3f86a6',deep:'20,60,95'}, wueste:{shore:'#7fa64e',water:'#39a6b4',deep:'16,84,110'}, winter:{shore:'#eef4f8',water:'#7fb6cf',deep:'60,120,160'}, ruine:{shore:'#56564c',water:'#50705c',deep:'34,60,46'}, fels:{shore:'#8c8c82',water:'#2f6f95',deep:'14,44,80'} };
 function buildTerrain(m,group){
   pondBuild(m);
   const T=themeOf(m), P=TER.pad, rnd=rnd32(seedOf(m.id)*3+1); TER.sway=[]; TER.water=[]; TER.smoke=[]; TER.theme=T;
@@ -2311,7 +2364,7 @@ function buildTerrain(m,group){
   for(const q of mergeStatic(envG)) TER.env.add(q); for(const q of mergeStatic(envNear)){ q.castShadow=true; TER.env.add(q); }      // nur was nah am Feld steht, wirft Schatten                                       // unbewegte Umgebung verschmolzen
   /* Vögel: Art je nach Karte */
   for(const b of TER.birds){ scene.remove(b); scene.remove(b.userData.sh); b.userData.sh.geometry.dispose(); disposeGroup(b); } TER.birds.length=0;
-  { const th=MAP_THEME_OF[m.id]||'wiese', SP = th==='see' ? {n:4,body:0xf2f2ee,tip:0x8a8f96,size:.85,h:5.2,r:7,sp:.17,glide:.55} : th==='wueste' ? {n:3,body:0x4a3c32,tip:0x241d18,size:1.15,h:6.5,r:5,sp:.08,glide:.9} : {n:th==='wiese'||th==='wald'?5:3,body:0x1c1c1e,tip:0x101012,size:.8,h:5.6,r:8,sp:.16,glide:.3};
+  { const th=MAP_THEME_OF[m.id]||'wiese', SP = th==='see'||th==='japan' ? {n:4,body:0xf2f2ee,tip:0x8a8f96,size:.85,h:5.2,r:7,sp:.17,glide:.55} : th==='wueste' ? {n:3,body:0x4a3c32,tip:0x241d18,size:1.15,h:6.5,r:5,sp:.08,glide:.9} : {n:th==='wiese'||th==='wald'?5:3,body:0x1c1c1e,tip:0x101012,size:.8,h:5.6,r:8,sp:.16,glide:.3};
     const Bm=new THREE.MeshStandardMaterial({color:SP.body,roughness:.9,flatShading:true}), Tm=new THREE.MeshStandardMaterial({color:SP.tip,roughness:.9,flatShading:true,side:THREE.DoubleSide}), shM=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.16,depthWrite:false});
     for(let i=0;i<SP.n;i++){ const b=new THREE.Group(), ad=(geo,mt,x,y,z)=>{ const q=new THREE.Mesh(geo,mt); q.position.set(x,y,z); q.userData.own=i===0; b.add(q); return q; };
       ad(new THREE.IcosahedronGeometry(.05,0),Bm,0,0,0).scale.set(.8,.7,2.2); ad(new THREE.IcosahedronGeometry(.032,0),Bm,0,.02,.12); ad(new THREE.ConeGeometry(.012,.05,4),Tm,0,.015,.17).rotation.x=H; { const tl=ad(new THREE.BoxGeometry(.07,.006,.09),Tm,0,0,-.13); tl.scale.x=1.2; }
@@ -2335,6 +2388,7 @@ function terrainTick(t){
   for(const w of TER.water){ const u=(t*.45+w.ph)%1; w.rp.scale.setScalar(.6+u*2.2); w.rp.material.opacity=.4*(1-u); }
   WATER_J.emissiveIntensity=WATER_MAT.emissiveIntensity=.22+.1*Math.sin(t*1.7);
   TER.clock=t;
+  if(MAP && MAP.alt && TER.tags){ const act=(waveRunning()||spawnQueue.length?state.wave-1:state.wave)%SPAWNS.length; TER.tags.forEach((l,i)=>{ if(!l.material) return; l.material.opacity=i===act?1:.22; const s0=l.userData.s0||(l.userData.s0=l.scale.clone()); l.scale.copy(s0).multiplyScalar(i===act?1.25+Math.sin(t*4)*.06:.8); }); }      // Tempelpfad: der Eingang der laufenden oder nächsten Welle ist hervorgehoben
   for(const f of TER.flags||[]){ const p=f.p, b=f.base; for(let k=0;k<p.count;k++){ const x=b[k*3], u=x/.42; p.setXYZ(k,x,b[k*3+1]-u*u*.03+Math.sin(u*5-t*4+f.ph)*.012*u,Math.sin(u*6-t*5+f.ph)*.05*u); } p.needsUpdate=true; f.geo.computeVertexNormals(); }      // Fahnen wehen
   for(const b of TER.birds){ const u=b.userData, scared=u.sc>t, a=t*u.sp*(scared?2.2:1)+u.ph+(u.off||0); if(scared) u.off=(u.off||0)+.0; const lift=scared?Math.min(1,(u.sc-t))*2.2:0;
     b.position.set(Math.cos(a)*u.r*1.3,u.h+Math.sin(a*2.3)*.4+lift,Math.sin(a)*u.r); b.rotation.y=-a+Math.PI; b.rotation.z=-.25;                                    // fliegt in Kreisrichtung, leicht in die Kurve gelegt
@@ -3238,7 +3292,9 @@ function startWave(){
   if(NET.client){ netSend({t:'cmd',a:'wave'}); return; }
   const early=waveRunning(); state.wave++; state.autoTimer=0; undo.length=0;
   const w=makeWave(state.wave); let t=state.time+.4, i=0;
-  for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul,sp:i++}); t+=it.gap; }
+  const one=MAP.alt?(state.wave-1)%SPAWNS.length:-1;                                                    // Tempelpfad: jede Welle kommt reihum aus einem anderen Eingang
+  for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul,sp:one>=0?one:i++}); t+=it.gap; }
+  if(one>=0 && typeof entryMark==='function') entryMark();
   spawnQueue.sort((a,b)=>a.at-b.at);
   state.pendingBonus+=10+state.wave*2+(NET.on?0:hero?hero.art.wgold:0); state.hadWave=true; sfx('wave');
   for(const h of heroes) if(heroLvl()>h.lvl){ h.lvl=heroLvl(); if(h===me) toast(`${h.def.name} ist jetzt Stufe ${h.lvl}`);
@@ -3879,7 +3935,7 @@ function updateUI(){
   if(!MAP) return;
   { const ge=$('gold'), old=+ge.textContent; ge.textContent=state.gold; if(state.gold>old){ const ch=ge.parentElement; ch.classList.remove('bump'); void ch.offsetWidth; ch.classList.add('bump'); } } { const le=$('lives'); if(state.lives<+le.textContent && state.started && state.wave>0) buzz([45,35,45]); le.textContent=state.lives; } $('wavenum').textContent=state.wave;
   for(const b of document.querySelectorAll('.tb')){ const k=b.dataset.k; b.classList.toggle('sel',k===state.build); b.classList.toggle('poor',!!TOWERS[k]&&state.gold<price(TOWERS[k].cost)); }
-  $('wave').innerHTML = waveRunning()?`Welle ${state.wave+1}<small>früh rufen +5</small>`:`Welle ${state.wave+1}<small>${state.autoTimer>0?'startet gleich':'starten'}</small>`;
+  { const from=MAP&&MAP.alt?' · von '+entryName(state.wave%SPAWNS.length):''; $('wave').innerHTML = waveRunning()?`Welle ${state.wave+1}<small>früh rufen +5${from}</small>`:`Welle ${state.wave+1}<small>${state.autoTimer>0?'startet gleich':'starten'}${from}</small>`; }
   $('wave').classList.toggle('rdy',!waveRunning()); $('bAuto').classList.toggle('on',state.auto); $('bSpeed').textContent=String(state.speed).replace('.',',')+'×';
   setInfo(); setSel(); if(state.build) updateGhost(); updateAbil(true);
 }
@@ -3903,7 +3959,7 @@ function mapThumb(m){
   const S=12, cv=document.createElement('canvas'); cv.width=COLS*S; cv.height=ROWS*S; const x=cv.getContext('2d'), T=themeOf(m), px=v=>(v+.5)*S, dot=(c,r,rad,col)=>{ x.fillStyle=col; x.beginPath(); x.arc(px(c),px(r),rad*S,0,7); x.fill(); };
   x.fillStyle=T.g[0]; x.fillRect(0,0,cv.width,cv.height); x.fillStyle=T.g[1]; for(let i=0;i<40;i++) x.fillRect((i*37%COLS)*S+(i%5),(i*53%ROWS)*S+(i%7),S*.8,S*.5);      // gemalter Boden wie im Spiel, ohne Felder
   if(m.ways){ x.lineJoin=x.lineCap='round'; for(const [w,col] of [[1,T.edge],[.8,T.road]]){ x.strokeStyle=col; x.lineWidth=w*S; for(const way of m.ways){ x.beginPath(); way.forEach((q,k)=>k?x.lineTo(px(q[0]),px(q[1])):x.moveTo(px(q[0]),px(q[1]))); x.stroke(); } } }
-  for(const [c,r] of m.rocks||[]) dot(c,r,.5,T.obs==='water'?'#3f86a6':T.obs==='tree'?'#24401f':T.obs==='ice'?'#a8cfe6':T.obs==='mesa'?'#9a6e3c':T.obs==='ruin'?'#3c3c38':'#5a5d58');
+  for(const [c,r] of m.rocks||[]) dot(c,r,.5,T.obs==='water'||(m.wet&&m.wet.some(q=>q[0]===c&&q[1]===r))?'#3f86a6':T.obs==='sakura'?'#e895b0':T.obs==='atree'?'#c8622a':T.obs==='dead'?'#3a3326':T.obs==='tree'?'#24401f':T.obs==='ice'?'#a8cfe6':T.obs==='mesa'?'#9a6e3c':T.obs==='ruin'?'#3c3c38':'#5a5d58');
   for(const [c,r,k] of m.bonus||[]) dot(c,r,.34,hex(k==='dmg'?THEME.bonusDmg:THEME.bonusRange));
   const sp=m.spawns||m.ways.map(q=>q[0]), g=m.goal||m.ways[0][m.ways[0].length-1];
   for(const [c,r] of sp) dot(c,r,.42,hex(THEME.spawn)); dot(g[0],g[1],.42,hex(THEME.goal));
@@ -3924,7 +3980,7 @@ function showRanks(){
 function showMenu(){
   if(NET.on) netClose();
   if(state.booted){ tutEnd0(); if(state.started && !state.over) award(false); } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
-  const maps=MAPS.filter(m=>m.mode===prefs.mode); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;
+  const LVO={leicht:0,mittel:1,schwer:2}, maps=MAPS.filter(m=>m.mode===prefs.mode).sort((a,b)=>LVO[a.level]-LVO[b.level]); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;      // nach Stufe geordnet
   const m=MAPS.find(x=>x.id===prefs.map); if(MAP!==m || towers.length || enemies.length || hero) { clearField(); loadMap(m); recomputePaths(); if(state.booted) fitCamera(); }
   const won = x => (wins[x.id]||[]).map(d=>DIFFS[d].name).join(', ');
   if(prefs.unlockAll){ delete prefs.unlockAll; save(); } if(!heroOpen(prefs.hero)) prefs.hero='hunt'; if(!mapOpen(m)) { prefs.map=maps.find(mapOpen).id; return showMenu(); }
@@ -3940,7 +3996,7 @@ function showMenu(){
   </div>
   <h2>Karte</h2>
   <div class="grid">${maps.map(x=>mapOpen(x)?`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}${medal(x)}</b><small>Stufe: ${x.level} · ${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}</small></button>`
-    :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level} · gesperrt<br>Braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}</div>
+    :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level} · gesperrt<br>Braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}<button class="opt" data-map="?"><b>Zufallskarte</b><small>lost eine deiner offenen Karten aus</small></button></div>
   <p class="sub" style="margin:6px 0 0;font-size:12px">Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>
   <h2>Schwierigkeit</h2>
   <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
@@ -4000,7 +4056,7 @@ card.addEventListener('click',e=>{
   const o=e.target.closest('.opt');
   if(o && o.classList.contains('lock')) return;
   if(o && (o.dataset.lmode||o.dataset.lmap||o.dataset.ldiff||NET.lobby&&NET.on)) return;                           // Karten in der Lobby behandelt net.js
-  if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; save(); showMenu(); card.scrollTop=sc; return; }
+  if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; if(prefs.map==='?'){ const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); prefs.map=ms[(Math.random()*ms.length)|0].id; toast('Zufallskarte: '+MAPS.find(x=>x.id===prefs.map).name); } save(); showMenu(); card.scrollTop=sc; return; }
   const lt=e.target.closest('[data-lt],[data-lw]');
   if(lt){ if(lt.dataset.lt) lex.tab=lt.dataset.lt; if(lt.dataset.lw) lex.w=lt.dataset.lw; showLex(); return; }
   const id=e.target.id;
@@ -4413,7 +4469,7 @@ function showLobby(){
   <p class="sub" style="margin:0"><b style="color:var(--txt)">${HEROES[myHero].abil}:</b> ${HEROES[myHero].active} ${HEROES[myHero].passive}</p>
   <h2>Karte und Schwierigkeit</h2>
   ${NET.host?`<div class="seg"><button class="opt ${m.mode==='maze'?'on':''}" data-lmode="maze"><b>Labyrinth</b><small>Ihr baut den Weg der Gegner selbst.</small></button><button class="opt ${m.mode==='track'?'on':''}" data-lmode="track"><b>Strecke</b><small>Fester Weg: Türme stehen daneben.</small></button></div>
-    <div class="grid" style="margin-top:8px">${MAPS.filter(x=>x.mode===m.mode).map(x=>mapOpen(x)?`<button class="opt ${x.id===L.map?'on':''}" data-lmap="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level}</small></button>`:`<button class="opt lock" disabled><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>gesperrt · braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'}</small></button>`).join('')}</div>
+    <div class="grid" style="margin-top:8px">${MAPS.filter(x=>x.mode===m.mode).map(x=>mapOpen(x)?`<button class="opt ${x.id===L.map?'on':''}" data-lmap="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level}</small></button>`:`<button class="opt lock" disabled><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>gesperrt · braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'}</small></button>`).join('')}<button class="opt" data-lmap="?"><b>Zufallskarte</b><small>lost eine offene Karte aus</small></button></div>
     <div class="seg three" style="margin-top:8px">${Object.keys(DIFFS).map(k=>`<button class="opt ${k===L.diff?'on':''}" data-ldiff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>`
    :`<div class="grid"><div class="opt on" style="cursor:default"><img alt="" src="${mapThumb(m)}"><b>${m.name}</b><small>${m.mode==='maze'?'Labyrinth':'Strecke'} · Stufe: ${m.level}</small></div><div class="opt on" style="cursor:default"><b>${DIFFS[L.diff].name}</b><small>${DIFFS[L.diff].lives} Leben · Ziel: Welle ${DIFFS[L.diff].goal}</small></div></div>
     <p class="sub" style="margin:8px 0 0">Der Ersteller wählt Karte und Schwierigkeit und startet das Match.</p>`}
@@ -4422,6 +4478,7 @@ function showLobby(){
 }
 card.addEventListener('click',e=>{ if(!NET.host) return; const b=e.target.closest('[data-lmode],[data-lmap],[data-ldiff]'); if(!b || b.disabled) return; const sc=card.scrollTop;      // Ersteller wählt Modus, Karte und Schwierigkeit per Karte
   if(b.dataset.lmode){ prefs.mode=b.dataset.lmode; const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); if(!ms.some(x=>x.id===prefs.map)) prefs.map=ms[0].id; }
+  if(b.dataset.lmap==='?'){ const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); b.dataset.lmap=ms[(Math.random()*ms.length)|0].id; }
   if(b.dataset.lmap){ prefs.map=b.dataset.lmap; prefs.mode=MAPS.find(x=>x.id===prefs.map).mode; } if(b.dataset.ldiff) prefs.diff=b.dataset.ldiff; save(); sfx('click'); showLobby(); card.scrollTop=sc; });
 function lobbyHero(k){ if(!heroOpen(k)) return; prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; players[0].art=artOf(k); showLobby(); } else { netSend({t:'hero',hero:k,art:artOf(k)}); } }
 function lobbyStart(){

@@ -167,7 +167,7 @@ function updateUI(){
   if(!MAP) return;
   { const ge=$('gold'), old=+ge.textContent; ge.textContent=state.gold; if(state.gold>old){ const ch=ge.parentElement; ch.classList.remove('bump'); void ch.offsetWidth; ch.classList.add('bump'); } } { const le=$('lives'); if(state.lives<+le.textContent && state.started && state.wave>0) buzz([45,35,45]); le.textContent=state.lives; } $('wavenum').textContent=state.wave;
   for(const b of document.querySelectorAll('.tb')){ const k=b.dataset.k; b.classList.toggle('sel',k===state.build); b.classList.toggle('poor',!!TOWERS[k]&&state.gold<price(TOWERS[k].cost)); }
-  $('wave').innerHTML = waveRunning()?`Welle ${state.wave+1}<small>früh rufen +5</small>`:`Welle ${state.wave+1}<small>${state.autoTimer>0?'startet gleich':'starten'}</small>`;
+  { const from=MAP&&MAP.alt?' · von '+entryName(state.wave%SPAWNS.length):''; $('wave').innerHTML = waveRunning()?`Welle ${state.wave+1}<small>früh rufen +5${from}</small>`:`Welle ${state.wave+1}<small>${state.autoTimer>0?'startet gleich':'starten'}${from}</small>`; }
   $('wave').classList.toggle('rdy',!waveRunning()); $('bAuto').classList.toggle('on',state.auto); $('bSpeed').textContent=String(state.speed).replace('.',',')+'×';
   setInfo(); setSel(); if(state.build) updateGhost(); updateAbil(true);
 }
@@ -191,7 +191,7 @@ function mapThumb(m){
   const S=12, cv=document.createElement('canvas'); cv.width=COLS*S; cv.height=ROWS*S; const x=cv.getContext('2d'), T=themeOf(m), px=v=>(v+.5)*S, dot=(c,r,rad,col)=>{ x.fillStyle=col; x.beginPath(); x.arc(px(c),px(r),rad*S,0,7); x.fill(); };
   x.fillStyle=T.g[0]; x.fillRect(0,0,cv.width,cv.height); x.fillStyle=T.g[1]; for(let i=0;i<40;i++) x.fillRect((i*37%COLS)*S+(i%5),(i*53%ROWS)*S+(i%7),S*.8,S*.5);      // gemalter Boden wie im Spiel, ohne Felder
   if(m.ways){ x.lineJoin=x.lineCap='round'; for(const [w,col] of [[1,T.edge],[.8,T.road]]){ x.strokeStyle=col; x.lineWidth=w*S; for(const way of m.ways){ x.beginPath(); way.forEach((q,k)=>k?x.lineTo(px(q[0]),px(q[1])):x.moveTo(px(q[0]),px(q[1]))); x.stroke(); } } }
-  for(const [c,r] of m.rocks||[]) dot(c,r,.5,T.obs==='water'?'#3f86a6':T.obs==='tree'?'#24401f':T.obs==='ice'?'#a8cfe6':T.obs==='mesa'?'#9a6e3c':T.obs==='ruin'?'#3c3c38':'#5a5d58');
+  for(const [c,r] of m.rocks||[]) dot(c,r,.5,T.obs==='water'||(m.wet&&m.wet.some(q=>q[0]===c&&q[1]===r))?'#3f86a6':T.obs==='sakura'?'#e895b0':T.obs==='atree'?'#c8622a':T.obs==='dead'?'#3a3326':T.obs==='tree'?'#24401f':T.obs==='ice'?'#a8cfe6':T.obs==='mesa'?'#9a6e3c':T.obs==='ruin'?'#3c3c38':'#5a5d58');
   for(const [c,r,k] of m.bonus||[]) dot(c,r,.34,hex(k==='dmg'?THEME.bonusDmg:THEME.bonusRange));
   const sp=m.spawns||m.ways.map(q=>q[0]), g=m.goal||m.ways[0][m.ways[0].length-1];
   for(const [c,r] of sp) dot(c,r,.42,hex(THEME.spawn)); dot(g[0],g[1],.42,hex(THEME.goal));
@@ -212,7 +212,7 @@ function showRanks(){
 function showMenu(){
   if(NET.on) netClose();
   if(state.booted){ tutEnd0(); if(state.started && !state.over) award(false); } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
-  const maps=MAPS.filter(m=>m.mode===prefs.mode); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;
+  const LVO={leicht:0,mittel:1,schwer:2}, maps=MAPS.filter(m=>m.mode===prefs.mode).sort((a,b)=>LVO[a.level]-LVO[b.level]); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;      // nach Stufe geordnet
   const m=MAPS.find(x=>x.id===prefs.map); if(MAP!==m || towers.length || enemies.length || hero) { clearField(); loadMap(m); recomputePaths(); if(state.booted) fitCamera(); }
   const won = x => (wins[x.id]||[]).map(d=>DIFFS[d].name).join(', ');
   if(prefs.unlockAll){ delete prefs.unlockAll; save(); } if(!heroOpen(prefs.hero)) prefs.hero='hunt'; if(!mapOpen(m)) { prefs.map=maps.find(mapOpen).id; return showMenu(); }
@@ -228,7 +228,7 @@ function showMenu(){
   </div>
   <h2>Karte</h2>
   <div class="grid">${maps.map(x=>mapOpen(x)?`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}${medal(x)}</b><small>Stufe: ${x.level} · ${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}</small></button>`
-    :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level} · gesperrt<br>Braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}</div>
+    :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level} · gesperrt<br>Braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}<button class="opt" data-map="?"><b>Zufallskarte</b><small>lost eine deiner offenen Karten aus</small></button></div>
   <p class="sub" style="margin:6px 0 0;font-size:12px">Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>
   <h2>Schwierigkeit</h2>
   <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
@@ -288,7 +288,7 @@ card.addEventListener('click',e=>{
   const o=e.target.closest('.opt');
   if(o && o.classList.contains('lock')) return;
   if(o && (o.dataset.lmode||o.dataset.lmap||o.dataset.ldiff||NET.lobby&&NET.on)) return;                           // Karten in der Lobby behandelt net.js
-  if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; save(); showMenu(); card.scrollTop=sc; return; }
+  if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; if(prefs.map==='?'){ const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); prefs.map=ms[(Math.random()*ms.length)|0].id; toast('Zufallskarte: '+MAPS.find(x=>x.id===prefs.map).name); } save(); showMenu(); card.scrollTop=sc; return; }
   const lt=e.target.closest('[data-lt],[data-lw]');
   if(lt){ if(lt.dataset.lt) lex.tab=lt.dataset.lt; if(lt.dataset.lw) lex.w=lt.dataset.lw; showLex(); return; }
   const id=e.target.id;

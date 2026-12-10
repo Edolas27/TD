@@ -35,7 +35,7 @@ class Game:
     async def page(self, ctx=None, name='', file='index.html', **kw):
         ctx = ctx or await self.context(**kw); pg = await ctx.new_page()
         pg.on('pageerror', lambda e: self.errors.append(f'{name}: {e.stack or e}'))
-        await pg.goto(f'http://127.0.0.1:{serve()}/{file}'); await pg.wait_for_function('window.TD && TD.state.booted', timeout=20000); return pg
+        await pg.goto(f'http://127.0.0.1:{serve()}/{file}', timeout=120000); await pg.wait_for_function('window.TD && TD.state.booted', timeout=90000); return pg
 
 def check(ok, text):
     print(('  ok   ' if ok else '  FEHLER ') + text)

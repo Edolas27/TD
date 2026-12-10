@@ -53,7 +53,9 @@ function startWave(){
   if(NET.client){ netSend({t:'cmd',a:'wave'}); return; }
   const early=waveRunning(); state.wave++; state.autoTimer=0; undo.length=0;
   const w=makeWave(state.wave); let t=state.time+.4, i=0;
-  for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul,sp:i++}); t+=it.gap; }
+  const one=MAP.alt?(state.wave-1)%SPAWNS.length:-1;                                                    // Tempelpfad: jede Welle kommt reihum aus einem anderen Eingang
+  for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul,sp:one>=0?one:i++}); t+=it.gap; }
+  if(one>=0 && typeof entryMark==='function') entryMark();
   spawnQueue.sort((a,b)=>a.at-b.at);
   state.pendingBonus+=10+state.wave*2+(NET.on?0:hero?hero.art.wgold:0); state.hadWave=true; sfx('wave');
   for(const h of heroes) if(heroLvl()>h.lvl){ h.lvl=heroLvl(); if(h===me) toast(`${h.def.name} ist jetzt Stufe ${h.lvl}`);
