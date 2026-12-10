@@ -358,53 +358,55 @@ const BUILD = {
         if(d>=3){ add(mesh(cyl(.012,.012,.3,5),S,.22,.15,.2)); const dish=add(mesh(new THREE.ConeGeometry(.1,.06,10,1,true),M(PP(3),{roughness:.6,metalness:.3,side:THREE.DoubleSide}),.22,.33,.2)); dish.rotation.x=-2.2; if(d>=5) spins.push(dish); } }
       mz = .05+Math.sin(el)*(len+.1); mlen = -.06+Math.cos(el)*(len+.1); top = mz+.06;
     }
-    if(type==='frost'){
-      const cs = .24+a*.035, CE = M(T.color,{emissive:T.color,emissiveIntensity:.4,roughness:.2});
-      add(mesh(cyl(.2,.26,.1),A,0,.05,0));
-      add(mesh(cyl(.12,.12,.3),M(0x4a5560,{metalness:.5,roughness:.4,tex:'metal'}),0,.2,-.24));             // Generator
-      for(const y of [.09,.31]) add(mesh(cyl(.128,.128,.03),S,0,y,-.24));
-      { const nz=add(mesh(cone(.075,.2,seg(12)),S,0,.2,.27)); nz.rotation.x=-H; }                           // Düse
-      if(HI){ for(const sx of [-1,1]){ const hs=add(mesh(new THREE.TorusGeometry(.15,.018,6,12,Math.PI),A,sx*.11,.2,0)); hs.rotation.y=H; }
-        add(mesh(cyl(.035,.035,.04),M(THEME.pathColors[0]),0,.37,-.24)); add(mesh(box(.07,.05,.02),M(0x111111),0,.22,-.115)); }
-      const spin = new THREE.Group(); spin.position.y = .44+a*.04; head.add(spin); spins.push(spin);
-      spin.add(mesh(cyl(.028,.028,cs*1.6,8),S));                                                                 // Störsender: Antenne mit Schüssel
-      { const dsh=mesh(new THREE.ConeGeometry(cs*.95,cs*.45,seg(16),1,true),M(T.color,{emissive:T.color,emissiveIntensity:.25,side:THREE.DoubleSide,tex:'metal'}),0,0,.05); dsh.rotation.x=-H; spin.add(dsh); }
-      spin.add(mesh(ball(cs*.22),CE,0,0,cs*.32)); spin.add(mesh(cyl(.012,.012,cs*.5,6),S,0,0,cs*.16,H));
-      if(d) spin.add(mesh(new THREE.TorusGeometry(cs*1.05,.02,6,24),CE));
-      for(let i=0;i<a;i++){ const t=mesh(new THREE.TorusGeometry(cs+.1+i*.06,.02,6,22),Ga); t.rotation.x=H+i*.55; t.rotation.y=i*.7; spin.add(t); }
-      const ns = b?2+2*b:0;
-      for(let i=0;i<ns;i++){ const an=i/ns*TAU, dir=new THREE.Vector3(Math.cos(an),(i%2?.4:-.1),Math.sin(an)).normalize();
-        const sp=mesh(cone(.05,.22+.045*b),Gb); sp.position.copy(dir).multiplyScalar(cs+.08); sp.quaternion.setFromUnitVectors(UP,dir); spin.add(sp); }
-      if(b>=5) spin.add(mesh(cone(.07,.4),Gb,0,cs+.2,0));
-      for(let i=0;i<2*c;i++){ const an=i/(2*c)*TAU, rr=c>=4&&i%2?.62:.44; spin.add(mesh(new THREE.OctahedronGeometry(.08),Gc,Math.cos(an)*rr,(i%2?.12:-.1),Math.sin(an)*rr)); }
-      for(let i=0;i<d*2;i++){ const an=i/(d*2)*TAU+.4; add(mesh(box(.08,.24+.05*d+(i%2)*.08,.08),Gd,Math.cos(an)*.32,.12+.03*d,Math.sin(an)*.32)); }
-      if(d>=5) for(let i=0;i<4;i++){ const an=i/4*TAU; const sh=mesh(box(.05,.2,.05),Gd,Math.cos(an)*.2,cs+.3,Math.sin(an)*.2); sh.rotation.z=.6; spin.add(sh); }
-      mz = .44; mlen = 0; top = .8+a*.06+(b>=5?.2:0);
+    if(type==='frost'){      // Störsender: Elektronikschrank auf Drehkranz, davor eine Richtantenne, die auf den Gegner zielt. Je Pfad: Reflektor und Antennenfelder, Isolatoren mit Funkenhörnern, Sendemast, Kupferspulen mit EMP-Kuppel
+      const CE=M(T.color,{emissive:T.color,emissiveIntensity:.8,roughness:.3}), OLV=M(0x4d5a47,{tex:'metal',roughness:.7}), DKm=M(0x23282c,{roughness:.8}), Cu=M(0xb87333,{metalness:.7,roughness:.35}), Wt=M(0xe8e4d4,{roughness:.6}), Ye=M(0xd9b23a,{roughness:.6}), Rdl=M(0xff5a4a,{emissive:0xff5a4a,emissiveIntensity:1});
+      const ay=.44, L=.5+a*.03+c*.02, z0=.04;
+      add(mesh(cyl(.2,.25,.07),A,0,.035,0)); add(mesh(box(.3,.24,.26),OLV,0,.19,-.14)); add(mesh(box(.32,.03,.28),DKm,0,.325,-.14));                                  // Drehkranz, Schrank mit Dach
+      if(HI){ for(const sx of [-1,1]) for(let i=0;i<4;i++) add(mesh(box(.006,.018,.2),DKm,sx*.152,.12+i*.045,-.14)); for(let i=0;i<3;i++) add(mesh(ball(.013),i?CE:Rdl,.09-i*.05,.27,-.006)); add(mesh(box(.12,.07,.006),M(0x0d1418,{roughness:.3}),-.06,.17,-.008)); }      // Lüftungsschlitze, Leuchten, Anzeige
+      add(mesh(box(.06,ay-.06,.06),S,0,(ay-.06)/2+.07,.05)); add(mesh(box(.1,.05,.09),DKm,0,ay,.05));                                                              // Antennenträger mit Schwenkkopf
+      { const sp=new THREE.Group(); sp.position.set(-.09,.36,-.07); sp.add(mesh(box(.14,.016,.03),S)); sp.add(mesh(cyl(.012,.012,.04,6),S,0,-.02,0)); head.add(sp); spins.push(sp); }      // kleiner Drehbalken auf dem Dach
+      const yagi=(y,len,w0)=>{ bg.add(mesh(box(.022,.022,len),S,0,y,z0+len/2)); const ne=5+Math.min(2,Math.floor(mx/2)); for(let i=0;i<ne;i++){ const u=i/(ne-1), w=w0-(w0*.58)*u, z=z0+.05+u*(len-.07); bg.add(mesh(box(w,.012,.012),i===1?CE:S,0,y,z)); if(a>=3) bg.add(mesh(box(.012,w*.8,.012),S,0,y,z+.012)); } bg.add(mesh(ball(.028),CE,0,y,z0+len+.01)); };
+      yagi(ay,L,.36);
+      if(a>=1){ const rf=mesh(new THREE.ConeGeometry(.15+a*.02,.07,seg(14),1,true),M(0x8a8f88,{metalness:.5,roughness:.45,side:THREE.DoubleSide,tex:'metal'}),0,ay,z0+.03); rf.rotation.x=-H; bg.add(rf); }      // Dauerstörung: Reflektor, ab III Doppelantenne mit Rauschringen, ab V Antennenfelder
+      if(a>=3){ yagi(ay+.16,L*.8,.28); bg.add(mesh(box(.02,.16,.02),S,0,ay+.08,z0+.1)); for(const u of [.5,.8]) bg.add(mesh(new THREE.TorusGeometry(.06,.01,5,14),CE,0,ay,z0+L*u)); }
+      if(a>=5) for(const sx of [-1,1]){ const pn=new THREE.Group(); pn.position.set(sx*.27,ay+.02,z0+.1); pn.rotation.y=sx*.4; pn.add(mesh(box(.18,.24,.02),DKm)); for(let i=0;i<9;i++) pn.add(mesh(box(.03,.04,.008),CE,(i%3-1)*.05,(Math.floor(i/3)-1)*.07,.012)); pn.add(mesh(box(.012,.012,.12),S,-sx*.12,0,-.05)); bg.add(pn); }
+      if(b>=1){ const st=(x)=>{ const n=2+Math.min(b,3); for(let i=0;i<n;i++){ add(mesh(cyl(.05-i*.004,.05-i*.004,.014,10),Wt,x,.35+i*.03,-.2)); add(mesh(cyl(.02,.02,.03,6),DKm,x,.365+i*.03,-.2)); } add(mesh(ball(.034+b*.004),M(0xbfe6ff,{emissive:0x7fc4ff,emissiveIntensity:1}),x,.36+n*.03,-.2)); }; st(.09); if(b>=5) st(-.09);      // Überspannung: Isolatorstapel, ab III Funkenhörner, ab V Kupferring
+        if(b>=3){ for(const sx of [-1,1]){ const hn=mesh(cyl(.007,.007,.16,5),Cu,sx*.035,ay+.07,z0+L+.02); hn.rotation.z=-sx*.42; bg.add(hn); } bg.add(mesh(ball(.02),M(0xffffff,{emissive:0xbfe6ff,emissiveIntensity:1.4}),0,ay+.03,z0+L+.02)); }
+        if(b>=5) bg.add(mesh(new THREE.TorusGeometry(.1,.016,6,18),Cu,0,ay,z0+L-.03)); }
+      if(c>=1){ const mh=.3+c*.09, my=.34; add(mesh(cyl(.012,.016,mh,6),S,0,my+mh/2,-.24)); if(c>=3) for(const sx of [-1,1]){ const gw=add(mesh(cyl(.003,.003,mh*.9,4),DKm,sx*.07,my+mh*.42,-.24)); gw.rotation.z=sx*.18; }      // Breitband: Sendemast mit drehenden Dipolen, Peitschenantennen, ab V Ringstrahler und Warnlicht
+        const sp=new THREE.Group(); sp.position.set(0,my+mh,-.24); for(let i=0;i<2;i++){ const dp=mesh(box(.28+c*.03,.012,.012),S); dp.rotation.y=i*H; sp.add(dp); } if(c>=3) for(let i=0;i<2;i++){ const dp=mesh(box(.2,.012,.012),CE,0,-.1,0); dp.rotation.y=i*H+.78; sp.add(dp); }
+        if(c>=5){ const rg=mesh(new THREE.TorusGeometry(.13,.012,5,20),CE,0,-.05,0); rg.rotation.x=H; sp.add(rg); sp.add(mesh(ball(.022),Rdl,0,.04,0)); } head.add(sp); spins.push(sp);
+        for(let i=0;i<Math.min(2,c);i++) add(mesh(cyl(.004,.004,.26,4),S,(i?-1:1)*.14,.46,-.02)); }
+      if(d>=1){ for(let i=0;i<2+d;i++) bg.add(mesh(new THREE.TorusGeometry(.055+d*.004,.012,5,14),Cu,0,ay,z0+.1+i*.04));                                              // EMP: Kupferspulen, ab III Kondensatoren, ab V leuchtende Kuppel
+        if(d>=3) for(const sx of [-1,1]){ add(mesh(box(.07,.15,.14),Gd,sx*.2,.14,.03)); add(mesh(box(.074,.02,.144),Ye,sx*.2,.2,.03)); add(mesh(cyl(.01,.01,.12,5),DKm,sx*.12,.2,.03)).rotation.z=H; }
+        if(d>=5){ bg.add(mesh(new THREE.SphereGeometry(.1,seg(14),seg(8),0,TAU,0,H),M(T.color,{emissive:T.color,emissiveIntensity:1.1,transparent:true,opacity:.75}),0,ay+.04,z0+.2)); for(let i=0;i<4;i++){ const an=i*H+.78; bg.add(mesh(cyl(.008,.008,.1,5),Cu,Math.cos(an)*.09,ay+.06,z0+.2+Math.sin(an)*.09)); } } }
+      mz = ay; mlen = z0+L; top = Math.max(ay+.16+(a>=3?.16:0)+(a>=5?.02:0), c?.34+.3+c*.09+.08:0, b?.5+Math.min(b,3)*.03:0);
     }
-    if(type==='sniper'){
-      const r = .04+a*.011, len = .72+a*.05+c*.07, nb = b>=5?3:b>=3?2:1;
-      const GD = M(THEME.gold,{metalness:.6,roughness:.3,emissive:THEME.gold,emissiveIntensity:.3});
-      add(mesh(box(.26+a*.025,.2,.44),C,0,.12,-.04));
-      { const nt=add(mesh(box(.52,.02,.58),M(0x4a5a34,{roughness:1}),0,.44,-.1)); nt.rotation.x=.14;                   // Tarnnetz
-        for(const sx of [-1,1]) for(const sz of [-1,1]) add(mesh(box(.02,.36,.02),S,sx*.24,.26,-.1+sz*.26));
-        if(HI) for(let i=0;i<5;i++){ const pt=add(mesh(box(.14,.022,.12),M(i%2?0x3a472a:0x6a7448,{roughness:1}),((i*37)%10-5)*.04,.455+(i%3)*.004,-.3+i*.1)); pt.rotation.x=.14; } }
-      for(let i=0;i<nb;i++) bar(r,len,(i-(nb-1)/2)*(r*2+.03),.17,A);
-      add(mesh(cyl(d?.055:.035,d?.055:.035,d?.28:.2),d?GD:A,0,.32,0,H));
-      for(let i=0;i<a;i++) add(mesh(box(.16+r*2,.09,.05),Ga,0,.17,len+.05-i*.085));
-      if(a>=4) for(const s of [-1,1]){ const lg=add(mesh(box(.035,.34,.035),S,s*.14,.0,.4)); lg.rotation.z=s*.5; }
-      if(a>=5) for(let i=0;i<3;i++){ const rg=add(mesh(new THREE.TorusGeometry(r+.07,.02,6,16),Ga,0,.17,.3+i*.2)); }
-      for(let i=0;i<Math.min(b,2);i++) add(mesh(box(.08,.22,.12),Gb,(i?-1:1)*.18,.08,-.05));
-      if(b>=4) add(mesh(cyl(.11,.11,.1,12),Gb,0,-.0,.08));
-      if(c){ const tip=add(mesh(cone(r+.03+(c>=5?.04:0),.16+(c>=5?.2:0),6),S,0,.17,len+.14+(c>=5?.1:0))); tip.rotation.x=H;
-        for(let i=0;i<c;i++){ const an=i/c*TAU+H; add(mesh(box(.018,.018,len*.75),Gc,Math.cos(an)*(r+.035),.17+Math.sin(an)*(r+.035),len*.45+.1)); } }
-      for(let i=0;i<d;i++) add(mesh(cyl(.1,.1,.035,12),GD,0,.28+i*.045,-.2));
-      if(d>=4) for(let i=0;i<2;i++) add(mesh(cyl(r+.025,r+.025,.06,10),GD,0,.17,.4+i*.25,H));
-      if(d>=5) for(let i=0;i<5;i++){ const an=i/5*TAU; add(mesh(cone(.035,.12,4),GD,Math.cos(an)*.09,.56,-.2+Math.sin(an)*.09)); }
-      if(a>=3){ add(mesh(box(.13+r*2,.08+r,.11),Ga,0,.17,len+.13)); for(const sx of [-1,1]) add(mesh(box(.03,.03,.05),S,sx*(.09+r),.17,len+.13)); }                                   // Hochkaliber: wuchtige Mündungsbremse, ab V Schienen der Railgun
-      if(a>=5) for(const sx of [-1,1]) add(mesh(box(.022,.06,len*.8),M(0x7fd0ff,{emissive:0x4aa8ff,emissiveIntensity:1.1}),sx*(r+.05),.17,len*.5+.12));
-      if(b>=3){ const dm=add(mesh(cyl(.085,.085,.06,12),Gb,0,.06,.24)); dm.rotation.z=H; if(b>=5){ add(mesh(box(.1,.1,.16),Gb,-.2,.1,.12)); const bl=add(mesh(box(.14,.02,.04),M(0xc9a23c,{metalness:.5,roughness:.4}),-.1,.14,.16)); bl.rotation.z=.3; } }      // Halbautomatik: Trommelmagazin, Gurtkasten
-      if(d>=3){ add(mesh(box(.15,.09,.1),GD,.2,.05,-.22)); add(mesh(box(.16,.03,.11),A,.2,.105,-.22)); }                                                                                 // Kopfgeld: Goldkiste
-      mz = .17; mlen = len+.08+(c?.2:0); top = .45+d*.045;
+    if(type==='sniper'){      // Scharfschützennest: offene Plattform, Schütze liegt hinter dem Gewehr, Tarnnetz nur noch als Rückwand. So sieht man von oben, was die Ausbauten ändern
+      const r = .032+a*.011, len = .66+a*.06+c*.07, nb = b>=5?3:b>=3?2:1, ry=.15, gap=r*2+.035;
+      const GD = M(THEME.gold,{metalness:.6,roughness:.3,emissive:THEME.gold,emissiveIntensity:.3}), GH=M(0x4a5a34,{roughness:1}), GH2=M(0x6a7448,{roughness:1}), Dk=M(0x1c1f1a,{roughness:.9}), Gl=M(0x9fd0e8,{roughness:.15,metalness:.5}), Sk=M(0xc79a6e,{roughness:.8});
+      for(const sx of [-1,1]) for(const sz of [-1,1]){ const sb=mesh(box(.2,.09,.12),SAND,sx*(br-.1),bh+.045,sz*(br-.02)); g.add(sb); if(sz>0){ const s2=mesh(box(.12,.09,.2),SAND,sx*(br-.0),bh+.045,br-.2); g.add(s2); } }      // Sandsäcke an den Ecken der Plattform
+      { const tz=-.2; add(mesh(box(.17,.085,.28),GH,.0,.085,tz)); for(const sx of [-1,1]){ const lg=add(mesh(box(.065,.06,.26),GH,sx*.07,.07,tz-.25)); lg.rotation.y=sx*.22; add(mesh(box(.06,.05,.1),Dk,sx*.1,.06,tz-.39)); const ar=add(mesh(box(.05,.05,.2),GH,sx*.1,.1,tz+.2)); ar.rotation.y=-sx*.5; }      // liegender Schütze im Tarnanzug
+        add(mesh(ball(.062),Sk,0,.17,tz+.19)); add(mesh(ball(.07),GH,0,.19,tz+.17)).scale.set(1,.8,1.1); if(HI) for(let i=0;i<6;i++){ const pt=add(mesh(box(.07,.02,.08),i%2?GH2:M(0x3a472a,{roughness:1}),((i*37)%7-3)*.025,.132+(i%2)*.006,tz-.1+((i*53)%9)*.03)); pt.rotation.y=i; } }
+      { const nt=add(mesh(box(.5,.02,.26),GH,0,.3,-.47)); nt.rotation.x=.75; for(const sx of [-1,1]) add(mesh(box(.02,.36,.02),S,sx*.23,.18,-.4)); if(HI) for(let i=0;i<4;i++){ const pt=add(mesh(box(.12,.022,.1),i%2?GH2:M(0x3a472a,{roughness:1}),(i-1.5)*.12,.305+(i%2)*.03,-.47+(i%2)*.04)); pt.rotation.x=.75; } }      // Tarnnetz als Rückwand
+      for(let i=0;i<nb;i++){ const x=(i-(nb-1)/2)*gap; bar(r,len,x,ry,A); bg.add(mesh(cyl(r*.7,r*.7,.006),M(0x050505),x,ry,len+.083,H)); }
+      bg.add(mesh(box(.075+(nb-1)*gap+a*.01,.085+a*.008,.3),A,0,ry,.0)); bg.add(mesh(box(.05+(nb-1)*gap*.6,.07,.2),WOOD,0,ry-.01,-.22)); bg.add(mesh(box(.06+(nb-1)*gap*.6,.09,.03),Dk,0,ry-.01,-.33));      // Verschlussgehäuse, Schaft, Schulterkappe
+      { const sr=d?.04:.028, sl=d?.26:.2; bg.add(mesh(cyl(sr,sr,sl),d?GD:Dk,0,ry+.085+a*.006,.02,H)); bg.add(mesh(cyl(sr*1.25,sr*1.25,.03),d?GD:Dk,0,ry+.085+a*.006,.02+sl/2,H)); bg.add(mesh(cyl(sr*1.05,sr*1.05,.006),Gl,0,ry+.085+a*.006,.036+sl/2,H)); for(const z of [-.04,.08]) bg.add(mesh(box(.02,.04,.02),Dk,0,ry+.05,z)); }      // Zielfernrohr
+      if(a<4) for(const sx of [-1,1]){ const lg=mesh(box(.014,.2,.014),S,sx*.07,ry-.07,len*.62); lg.rotation.z=sx*.5; bg.add(lg); }                                                      // Zweibein
+      for(let i=0;i<a;i++) add(mesh(box(.1+r*2+(nb-1)*gap,.07+r,.05),Ga,0,ry,len+.05-i*.085));                                                                                          // Hochkaliber: Mündungsbremse wächst, ab III Rückstosskufen, ab IV Dreibein, ab V Railgun
+      if(a>=3){ for(const sx of [-1,1]) add(mesh(box(.03,.03,.34),S,sx*(.07+r),.02,.1)); add(mesh(box(.16+r*2,.1,.12),Ga,0,ry,-.04)); }
+      if(a>=4) for(const s of [-1,1]){ const lg=add(mesh(box(.035,.3,.035),S,s*.15,.06,len*.55)); lg.rotation.z=s*.6; }
+      if(a>=5){ for(const sx of [-1,1]) add(mesh(box(.022,.06,len*.8),M(0x7fd0ff,{emissive:0x4aa8ff,emissiveIntensity:1.1}),sx*(r+.05+(nb-1)*gap/2),ry,len*.5+.12)); for(let i=0;i<3;i++) add(mesh(new THREE.TorusGeometry(r+.08+(nb-1)*gap/2,.02,6,16),Ga,0,ry,.3+i*.2)); add(mesh(box(.14,.12,.16),Ga,.2,.07,-.08)); }
+      if(b>=1){ const mg=add(mesh(box(.05,.13,.09),Gb,0,ry-.1,.05)); mg.rotation.x=.25; }                                                                                                 // Halbautomatik: Magazin, ab III Zwillingslauf mit Trommel, ab V Drilling, Gurtkasten, Hülsen
+      if(b>=3){ const dm=add(mesh(cyl(.085,.085,.06,12),Gb,-.11-gap/2,ry-.02,.04)); dm.rotation.z=H; }
+      if(b>=5){ add(mesh(box(.12,.1,.18),Gb,-.24,.06,.05)); const bl=add(mesh(box(.12,.02,.04),M(0xc9a23c,{metalness:.5,roughness:.4}),-.17,.13,.05)); bl.rotation.z=.3; if(HI) for(let i=0;i<6;i++) add(mesh(cyl(.012,.012,.04,5),M(0xc9a23c,{metalness:.5,roughness:.4}),.16+((i*37)%5)*.02,.015,.12+((i*53)%7)*.025)).rotation.z=H; }
+      if(c){ const tip=add(mesh(cone(r+.03+(c>=5?.04:0),.16+(c>=5?.2:0),6),S,0,ry,len+.14+(c>=5?.1:0))); tip.rotation.x=H;                                                           // Durchschlag: Dorn an der Mündung, Leitschienen am Lauf
+        for(let i=0;i<c;i++){ const an=i/c*TAU+H; add(mesh(box(.018,.018,len*.75),Gc,Math.cos(an)*(r+.035),ry+Math.sin(an)*(r+.035),len*.45+.1)); } }
+      for(let i=0;i<d;i++) add(mesh(cyl(.07,.07,.03,12),GD,.2,.03+i*.035,-.26));                                                                                                      // Kopfgeld: Münzstapel, ab III Goldkiste, ab IV goldene Laufringe, ab V Krone
+      if(d>=3){ add(mesh(box(.15,.09,.1),GD,-.2,.05,-.26)); add(mesh(box(.16,.03,.11),A,-.2,.105,-.26)); }
+      if(d>=4) for(let i=0;i<2;i++) add(mesh(cyl(r+.025,r+.025,.06,10),GD,0,ry,.4+i*.22,H));
+      if(d>=5) for(let i=0;i<5;i++){ const an=i/5*TAU; add(mesh(cone(.022,.07,4),GD,Math.cos(an)*.05,.27,-.03+Math.sin(an)*.05)); }
+      mz = ry; mlen = len+.08+(c?.2:0); top = .42+(a>=5?.06:0);
     }
     if(type==='mg'){
       for(let i=0;i<5;i++) for(let k=0;k<(i%2?1:2);k++){ const an=(i-2)*.46+k*.12, sb=mesh(box(.21,.1,.13),SAND,Math.sin(an)*.36,bh+.05+k*.1,Math.cos(an)*.36); sb.rotation.y=an; g.add(sb); }    // Sandsack-Stellung
@@ -460,22 +462,33 @@ const BUILD = {
       if(d>=5) bg.add(mesh(box(.32,.03,.09),Gd,0,.22,len+.16));                                                                                                                       // Feuerwand: Fächerdüse
       mz=.22; mlen=len+.1; top=.52;
     }
-    if(type==='arty'){
-      for(const sx of [-1,1]){ const w=add(mesh(cyl(.15,.15,.07,seg(16)),M(0x1c1f1a,{roughness:.9}),sx*.26,.15,0)); w.rotation.z=H; if(HI){ const hb=add(mesh(cyl(.06,.06,.08,8),S,sx*.26,.15,0)); hb.rotation.z=H; }
-        const tr=add(mesh(box(.05,.05,.52),A,sx*.15,.06,-.3)); tr.rotation.y=sx*.35; add(mesh(box(.1,.03,.1),S,sx*.24,.02,-.54)); }                                 // Räder, Spreizlafette
-      add(mesh(box(.3,.16,.26),C,0,.22,0)); { const sh=add(mesh(box(.52,.3,.03),C2,0,.3,.15)); sh.rotation.x=-.2; }
-      const el=new THREE.Group(), len=.75+a*.06, r=.045+a*.008; el.position.set(0,.3,.02); el.rotation.x=-.5; bg.add(el);
-      el.add(mesh(cyl(r,r*1.2,len,seg(14)),A,0,0,len/2,H)); el.add(mesh(cyl(r+.028,r+.028,.11,seg(14)),M(0x2a2a27,{tex:'metal',roughness:.9}),0,0,len,H)); el.add(mesh(box(.13,.13,.2),A,0,0,-.05));
-      for(const sx of [-1,1]) el.add(mesh(cyl(.018,.018,.32,6),S,sx*.075,.0,.22,H)); if(HI) el.add(mesh(cyl(.02,.02,.1,6),S,.1,.04,-.05));
-      for(let i=0;i<a;i++) el.add(mesh(new THREE.TorusGeometry(r+.02,.014,6,14),Ga,0,0,len*.35+i*.07));                             // Kaliber: Rohrringe, ab III Mündungsbremse mit Flügeln
-      if(a>=3) el.add(mesh(box(r*2+.13,.05,.1),Ga,0,0,len+.02));
-      for(let i=0;i<b;i++){ g.add(mesh(cyl(.03,.03,.13,8),M(THEME.gold,{metalness:.6,roughness:.4}),.37,bh+.065,-.28+i*.075)); g.add(mesh(cone(.03,.05,8),Gb,.37,bh+.155,-.28+i*.075)); }   // Ladetempo: Granaten, ab III Ladeautomat
-      if(b>=3) el.add(mesh(box(.17,.12,.16),Gb,0,.1,-.08));
-      if(c){ for(let i=0;i<3;i++){ const an=i/3*TAU, lg=mesh(cyl(.01,.01,.3,5),S,-.38+Math.sin(an)*.06,bh+.14,.2+Math.cos(an)*.06); lg.rotation.z=-Math.sin(an)*.4; lg.rotation.x=Math.cos(an)*.4; g.add(lg); }      // Präzision: Entfernungsmesser, Laser
+    if(type==='arty'){      // Feldhaubitze: geteilter Schild, Rohr mit Mantel, Rücklaufzylindern und Mündungsbremse. Kaliber macht sie ab III zum Festungsgeschütz auf Drehlafette, Ladetempo zur Batterie mit zwei und drei Rohren
+      const Dk=M(0x1c1f1a,{roughness:.9}), DM=M(0x2a2a27,{tex:'metal',roughness:.9}), GDm=M(THEME.gold,{metalness:.6,roughness:.4}), heavy=a>=3, nb=b>=4?3:b>=2?2:1, len=.75+a*.075, r=(.045+a*.009)*(nb>1?.82:1), elv=.5+(a>=5?.1:0), gap=r*2+.06, wsp=(nb-1)*gap;
+      if(!heavy){ for(const sx of [-1,1]){ const w=add(mesh(cyl(.15,.15,.07,seg(16)),Dk,sx*(.26+wsp/2),.15,0)); w.rotation.z=H; { const hb=add(mesh(cyl(.06,.06,.08,8),S,sx*(.26+wsp/2),.15,0)); hb.rotation.z=H; }
+          const tr=add(mesh(box(.05,.05,.52),A,sx*.15,.06,-.3)); tr.rotation.y=sx*.35; add(mesh(box(.1,.03,.1),S,sx*.24,.02,-.54)); } }                                                 // Räder, Spreizlafette mit Spornen
+      else { add(mesh(cyl(.3,.33,.07,seg(18)),A,0,.035,0)); add(mesh(cyl(.24,.24,.04,seg(18)),S,0,.09,0)); for(const sx of [-1,1]){ add(mesh(box(.05,.3,.36),C,sx*(.19+wsp/2),.26,-.02)); add(mesh(box(.055,.05,.37),Ga,sx*(.19+wsp/2),.42,-.02)); }      // Drehlafette mit Seitenwangen
+        add(mesh(box(.34+wsp,.03,.2),S,0,.11,-.3)); if(HI) for(const sx of [-1,1]) add(mesh(box(.012,.1,.012),S,sx*(.16+wsp/2),.17,-.39));
+        if(a>=4) for(const sx of [-1,1]) for(const sz of [-1,1]){ const og=add(mesh(box(.04,.04,.3),S,sx*.3,.03,sz*.3)); og.rotation.y=sx*sz*.8; add(mesh(cyl(.05,.06,.03,8),A,sx*.38,.015,sz*.4)); } }      // Stützbeine
+      add(mesh(box(.3+wsp,.16,.26),C,0,.22,0));
+      for(const sx of [-1,1]){ const sw=.2+wsp/2, sh=add(mesh(box(sw,.3,.03),C2,sx*(.04+r+sw/2+wsp/2),.31,.15)); sh.rotation.x=-.2; const tp=add(mesh(box(sw,.09,.03),C2,sx*(.04+r+sw/2+wsp/2),.475,.1)); tp.rotation.x=-.8; }      // zweigeteilter Schild mit abgewinkelter Oberkante
+      if(HI) add(mesh(box(.07,.02,.036),Dk,-(.1+r+wsp/2),.38,.135)).rotation.x=-.2;
+      const el=new THREE.Group(); el.position.set(0,.3,.02); el.rotation.x=-elv; bg.add(el);
+      for(let i=0;i<nb;i++){ const x=(i-(nb-1)/2)*gap; el.add(mesh(cyl(r,r*1.22,len,seg(14)),A,x,0,len/2,H)); el.add(mesh(cyl(r*1.5,r*1.55,len*.36,seg(14)),A,x,0,len*.18,H));
+        for(const z of [len-.02,len-.1]) el.add(mesh(cyl(r+.032,r+.032,.04,seg(14)),DM,x,0,z,H)); el.add(mesh(box(r*2+.09,.03,.05),DM,x,0,len-.06)); el.add(mesh(cyl(r*.72,r*.72,.006),M(0x050505),x,0,len+.003,H));      // Rohr mit Mantel, Mündungsbremse, Seele
+        for(let k=0;k<a;k++) el.add(mesh(new THREE.TorusGeometry(r+.02,.014,6,14),Ga,x,0,len*.42+k*.07)); if(d>=5) el.add(mesh(cyl(r+.045,r+.034,.04,10),Gd,x,0,len+.025,H)); }
+      el.add(mesh(box(.13+wsp,.14,.2),A,0,0,-.05)); el.add(mesh(cyl(.024,.024,.34,8),S,0,r*1.5+.03,.2,H)); for(const sx of [-1,1]) el.add(mesh(cyl(.018,.018,.32,6),S,sx*(.075+wsp/2),-.02,.22,H)); if(HI){ el.add(mesh(cyl(.02,.02,.1,6),S,.1+wsp/2,.04,-.05)); el.add(mesh(box(.02,.06,.02),Dk,-.085-wsp/2,.05,-.1)); }      // Verschluss, Rücklaufzylinder
+      if(a>=3) el.add(mesh(box(r*2+.13+wsp,.05,.1),Ga,0,0,len+.02));
+      if(a>=5) for(const sx of [-1,1]){ const st=add(mesh(box(.03,.42,.03),S,sx*(.1+wsp/2),.32,.36)); st.rotation.x=.75; }                                                               // Rohrstützen des Riesengeschützes
+      for(let i=0;i<b;i++){ g.add(mesh(cyl(.03,.03,.13,8),GDm,.37,bh+.065,-.28+i*.075)); g.add(mesh(cone(.03,.05,8),Gb,.37,bh+.155,-.28+i*.075)); }                                        // Ladetempo: Granaten, ab II Ladeautomat mit Ladeschale
+      if(b>=2){ el.add(mesh(box(.17+wsp,.12,.16),Gb,0,.1,-.08)); el.add(mesh(box(.08,.02,.2),S,0,-.04,-.24)); el.add(mesh(cyl(.028,.028,.12,8),GDm,0,-.005,-.24,H)); }
+      if(c){ for(let i=0;i<3;i++){ const an=i/3*TAU, lg=mesh(cyl(.01,.01,.3,5),S,-.38+Math.sin(an)*.06,bh+.14,.2+Math.cos(an)*.06); lg.rotation.z=-Math.sin(an)*.4; lg.rotation.x=Math.cos(an)*.4; g.add(lg); }      // Präzision: Entfernungsmesser, ab II Rechner, ab III Laser, ab V Radarschüssel
         g.add(mesh(box(.1+c*.01,.05,.07),S,-.38,bh+.31,.2)); g.add(mesh(cyl(.02,.02,.012,8),Gc,-.38,bh+.31,.24,H)); }
-      if(c>=3) el.add(mesh(cyl(.012,.012,len*.6,5),Gc,0,r+.035,len*.5,H));
-      if(d){ el.add(mesh(cyl(.085,.085,.09,12),Gd,0,0,-.19,H)); for(let i=0;i<d;i++){ const an=i/d*TAU; el.add(mesh(ball(.022),S,Math.cos(an)*.05,Math.sin(an)*.05,-.245)); } }      // Streumunition: Trommel mit Bomblets
-      mz=.3+Math.sin(.5)*len; mlen=Math.cos(.5)*len; top=.78;
+      if(c>=2){ g.add(mesh(box(.13,.1,.1),Gc,-.38,bh+.05,-.12)); g.add(mesh(box(.1,.06,.006),M(0x7dff9a,{emissive:0x39d86a,emissiveIntensity:.9}),-.38,bh+.06,-.068)); }
+      if(c>=3){ el.add(mesh(cyl(.012,.012,len*.6,5),Gc,0,r*1.5+.06,len*.5,H)); el.add(mesh(ball(.016),M(0xff3b3b,{emissive:0xff3b3b,emissiveIntensity:1.2}),0,r*1.5+.06,len*.8)); }
+      if(c>=5){ const ds=add(mesh(new THREE.ConeGeometry(.09,.05,12,1,true),M(0x8a8f88,{metalness:.5,roughness:.45,side:THREE.DoubleSide}),.2+wsp/2,.58,.08)); ds.rotation.x=-2.2; add(mesh(cyl(.008,.008,.1,5),S,.2+wsp/2,.52,.1)); }
+      if(d){ el.add(mesh(cyl(.085+d*.005,.085+d*.005,.09,12),Gd,0,0,-.19,H)); for(let i=0;i<d;i++){ const an=i/d*TAU; el.add(mesh(ball(.022),S,Math.cos(an)*.05,Math.sin(an)*.05,-.245)); } }      // Streumunition: Trommel mit Bomblets, ab III Streubehälter, ab V Streukopf an der Mündung
+      if(d>=3) for(let i=0;i<3;i++){ g.add(mesh(cyl(.05,.05,.16,10),Gd,-.37,bh+.08,-.32+i*.11)); g.add(mesh(cyl(.052,.052,.02,10),S,-.37,bh+.15,-.32+i*.11)); }
+      mz=.3+Math.sin(elv)*len; mlen=Math.cos(elv)*len; top=.78+(a>=5?.12:0);
     }
     if(type==='radar'){                                                           // Radarturm: wächst mit jeder Stufe vom Dreibein zur Radarstation; jeder Pfad hat sein eigenes Hauptmerkmal
       const Y = new THREE.Vector3(0,1,0), V = (x,y,z) => new THREE.Vector3(x,y,z), Dk = M(0x1c1f1a,{roughness:.9}), Rd = M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:.9}), Wh = M(0xdcdcd2,{roughness:.6});
