@@ -36,7 +36,7 @@ $('bFold').addEventListener('click',()=>{ setFold(!fold); sfx('ui'); });
   botEl.addEventListener('touchend',e=>{ if(!sw||!PHONE) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y; sw=null; if(Math.abs(dy)>28 && Math.abs(dy)>Math.abs(dx)*1.5 && !document.body.classList.contains('rail')){ if(dy<0&&fold) setFold(false); else if(dy>0&&!fold) setFold(true); } },{passive:true}); }
 function layout(){                // Handy-Layout, Schiene und Dreh-Hinweis an die Fenstergrösse anpassen
   const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=ph&&!!prefs.rail&&W>Hh*1.3&&!fold, cl=document.body.classList;
-  cl.toggle('fold',fold&&ph); $('bFold').textContent=fold?'▲ Bauen':'▼';
+  cl.toggle('fold',fold&&ph); if($('bFold')) $('bFold').textContent=fold?'▲ Bauen':'▼';
   const turn=coarse && W<Hh && Math.min(W,Hh)<560 && state.started && !state.menu && !state.over;
   if(ph!==PHONE || rail!==cl.contains('rail')){ PHONE=ph; cl.toggle('phone',ph); cl.toggle('rail',rail); lastSel=''; lastInfo=''; $('more').hidden=true; if(MAP&&state.started) updateUI(); }
   if(turn!==cl.contains('turn')){ cl.toggle('turn',turn);
