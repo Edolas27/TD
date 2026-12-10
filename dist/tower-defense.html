@@ -325,6 +325,19 @@ body.phone .card li{margin:6px 0}
 #bossbar span{display:block;position:relative;height:14px;border-radius:7px;background:#000000b0;border:2px solid #1c1f1a;box-shadow:0 2px 0 #0008;overflow:hidden}
 #bossbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff6a55,#b3261c)}
 #bossbar u{position:absolute;left:0;top:0;height:4px;background:#7fe0f0}
+
+/* ---------- Handy: Bauleiste und Turmfenster einklappbar ---------- */
+#bFold{display:none}
+body.phone #bFold{display:block;position:absolute;left:calc(env(safe-area-inset-left) + 8px);top:-27px;height:27px;min-width:52px;padding:0 12px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;background:#1c2216;color:var(--txt);font:800 12px/27px Rubik,system-ui,sans-serif;z-index:1}
+body.rail #bFold{left:-27px;top:8px;width:27px;min-width:0;height:52px;padding:0;border-radius:10px 0 0 10px;border:1px solid var(--line);border-right:0;line-height:52px}
+body.fold #bottom{display:flex;align-items:center}
+body.fold #info{flex:1;min-width:0;border-bottom:0}
+body.fold #towers{display:none}
+body.fold #row{flex:none;padding:3px calc(env(safe-area-inset-right) + 8px) 3px 0}
+body.fold #abil,body.fold #wave{height:30px} body.fold #abil small,body.fold #wave small{display:inline;margin-left:5px}
+body.phone .grab{height:22px;cursor:pointer} body.phone .grab::after{top:9px}
+body.phone #panel.min .pR,body.phone #panel.min .pL>*:not(.ph){display:none}
+body.phone #panel.min{grid-template-columns:1fr}
 </style>
 <style>
 /* =====================================================================
@@ -548,6 +561,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="rot"><div class="ico">📱</div><div>Bitte das Handy quer halten</div><small id="rotS"></small></div>
 
 <div id="bottom">
+  <button id="bFold" aria-label="Bauleiste ein- und ausklappen">▼</button>
   <div id="info"></div>
   <div id="row">
     <div id="towers"></div>
@@ -563,7 +577,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='9.12. – 35', GAME_NAME='Crossfire';</script>
+<script>const VERSION='10.12. – 36', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -3127,8 +3141,14 @@ function liftSel(){               // am Handy: gewählten Turm über das Blatt h
   view.liftT=L;
 }
 let turnPaused=false;
+let fold=!!prefs.fold;                                  // Handy: Bauleiste eingeklappt (nur eine schmale Zeile mit Hinweis, Fähigkeit und Welle)
+function setFold(v,temp){ fold=!!v; if(!temp){ prefs.fold=fold; save(); } lastInfo=''; fitCamera(); if(MAP&&state.started) updateUI(); }
+$('bFold').addEventListener('click',()=>{ setFold(!fold); sfx('ui'); });
+{ let sw=null; botEl.addEventListener('touchstart',e=>{ const t=e.touches[0]; sw={x:t.clientX,y:t.clientY}; },{passive:true});      // nach oben wischen klappt auf, nach unten zu
+  botEl.addEventListener('touchend',e=>{ if(!sw||!PHONE) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y; sw=null; if(Math.abs(dy)>28 && Math.abs(dy)>Math.abs(dx)*1.5 && !document.body.classList.contains('rail')){ if(dy<0&&fold) setFold(false); else if(dy>0&&!fold) setFold(true); } },{passive:true}); }
 function layout(){                // Handy-Layout, Schiene und Dreh-Hinweis an die Fenstergrösse anpassen
-  const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=ph&&!!prefs.rail&&W>Hh*1.3, cl=document.body.classList;
+  const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=ph&&!!prefs.rail&&W>Hh*1.3&&!fold, cl=document.body.classList;
+  cl.toggle('fold',fold&&ph); $('bFold').textContent=fold?'▲ Bauen':'▼';
   const turn=coarse && W<Hh && Math.min(W,Hh)<560 && state.started && !state.menu && !state.over;
   if(ph!==PHONE || rail!==cl.contains('rail')){ PHONE=ph; cl.toggle('phone',ph); cl.toggle('rail',rail); lastSel=''; lastInfo=''; $('more').hidden=true; if(MAP&&state.started) updateUI(); }
   if(turn!==cl.contains('turn')){ cl.toggle('turn',turn);
@@ -3171,8 +3191,39 @@ function lineCells(a,b){      // Felder zwischen zwei Zellen, ohne diagonale Lü
 const occAt = cell => { if(!cell) return null; if(FREE()){ const p=cellPos(cell.c,cell.r); return unitNear(p.x,p.z,.55); } const o=grid[idx(cell.c,cell.r)]; return o&&o.type==='base'?o.owner:o; };
 function razeAt(cell){ const o=cell&&gget(cell.c,cell.r); if(o&&o.type==='wall'){ sell(o,true); return true; } return false; }
 let ghost=null;
+/* ---------- Entwurf am Handy: Mauern und Stacheldraht erst mit dem Finger zeichnen, dann mit «Bauen» bestätigen ---------- */
+const draft={add:[],del:[],grp:null,cost:0,back:0,bad:0};
+const draftOn = () => state.touch && (state.build==='wall'||state.build==='wire');
+const draftGap = () => state.build==='wire' ? .72 : FREE() ? TOWER_GAP+.02 : 0;
+const draftFind = (c,rad) => draft.add.findIndex(k => draftGap() ? Math.hypot(k.c-c.c,k.r-c.r)<(rad||draftGap()) : same(k,c));
+function builtWall(c){ if(state.build!=='wall') return null; if(!FREE()){ const o=gget(c.c,c.r); return o&&o.type==='wall'?o:null; } const p=cellPos(c.c,c.r), o=unitNear(p.x,p.z,.5); return o&&o.type==='wall'?o:null; }
+function draftOp(c,op,tap){                              // ein Feld bearbeiten; die erste Berührung legt fest, ob gezeichnet, weggenommen oder zum Abriss markiert wird
+  if(!c) return op; const i=draftFind(c,draftGap()?draftGap()*.55:0), w=builtWall(c);
+  if(!op) op = i>=0 ? 'rem' : w ? (draft.del.includes(w)?'unmark':'mark') : 'add';
+  if(op==='rem'){ if(i>=0) draft.add.splice(i,1); }
+  else if(op==='mark'){ if(w && !draft.del.includes(w)) draft.del.push(w); }
+  else if(op==='unmark'){ const j=draft.del.indexOf(w); if(j>=0) draft.del.splice(j,1); }
+  else if(!w && draftFind(c)<0){ const why=placeCheck(c.c,c.r); if(!why || /blockiert|Gegner/.test(why)) draft.add.push({c:c.c,r:c.r}); else if(tap) toast(why); }
+  return op;
+}
+function draftEval(){                                    // der Reihe nach prüfen, als wären die früheren Stücke schon gebaut; was nicht geht oder zu teuer ist, wird rot
+  const b=state.build, one=b&&TOWERS[b]?price(TOWERS[b].cost):0, tmp=[]; let gold=state.gold; draft.back=0; draft.cost=0; draft.bad=0;
+  draft.del=draft.del.filter(t=>towers.includes(t)); for(const t of draft.del){ draft.back+=refund(t); } gold+=draft.back;
+  for(const t of draft.del) gset(t.c,t.r,null);
+  for(const k of draft.add){ const why=placeCheck(k.c,k.r); k.ok=!why && gold>=one; k.why=why||(gold<one?'Nicht genug Gold':null); if(k.ok){ gold-=one; draft.cost+=one; if(b==='wall'&&!FREE()){ gset(k.c,k.r,{type:'wall',tmp:1}); tmp.push(k); } } else draft.bad++; }
+  for(const k of tmp) gset(k.c,k.r,null); for(const t of draft.del) gset(t.c,t.r,t);
+  if(draft.grp){ scene.remove(draft.grp); disposeGroup(draft.grp,true); draft.grp=null; }
+  if(!draft.add.length && !draft.del.length) return; const g=draft.grp=new THREE.Group(), wire=b==='wire';
+  const mk=(c,r,col,del)=>{ const p=cellPos(c,r), m=new THREE.Mesh(new THREE.BoxGeometry(del?1:wire?.8:.86,del?.7:wire?.14:.46,del?1:wire?.5:.86),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:del?.42:.6,depthWrite:false})); m.position.set(p.x,del?.36:wire?.08:.24,p.z);
+    const ed=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:col})); m.add(ed); g.add(m); };
+  for(const k of draft.add) mk(k.c,k.r,k.ok?0xe9e4cf:THEME.bad); for(const t of draft.del) mk(t.c,t.r,THEME.bad,true); scene.add(g);
+}
+function draftClear(){ draft.add.length=0; draft.del.length=0; if(draft.grp){ scene.remove(draft.grp); disposeGroup(draft.grp,true); draft.grp=null; } draft.cost=draft.back=draft.bad=0; }
+function draftBuild(){ draftEval(); const del=draft.del.slice(), add=draft.add.filter(k=>k.ok), skip=draft.add.length-add.length; let n=0;
+  for(const t of del) sell(t,true); for(const k of add) if(!place(k.c,k.r)) n++;
+  draftClear(); if(del.length) sfx('sell'); if(skip||n<add.length) toast(`${n} gebaut, ${skip+add.length-n} ging${skip+add.length-n===1?'':'en'} nicht`); updateUI(); }
 function setBuild(key){
-  state.build = (!key||state.build===key)?null:key; state.sel=null; state.fuse=null; state.aim=false; showSel(); if(state.touch) state.hover=null;
+  state.build = (!key||state.build===key)?null:key; draftClear(); if(!state.build && PHONE && fold!==!!prefs.fold) setTimeout(()=>{ if(!state.build) setFold(prefs.fold,true); },0); state.sel=null; state.fuse=null; state.aim=false; showSel(); if(state.touch) state.hover=null;
   if(ghost){ scene.remove(ghost); disposeGroup(ghost,true); ghost=null; }
   if(state.build && state.build!=='raze'){ ghost = state.build==='hero' ? BUILD.hero(hero.id).group : BUILD.tower(state.build).group;
     ghost.traverse(o=>{ if(o.material){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.55; o.castShadow=false; } });
@@ -3232,12 +3283,15 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===2 && !raze) return;
   if(raze){ drag={mode:'raze',start:c,last:c,n:0,active:!state.touch||false,moved:false,right:e.button===2};
     if(drag.active && !drag.right && razeAt(c)) drag.n++; }
+  else if(state.touch && (b==='wall'||b==='wire')) drag={mode:'draft',start:c,last:c,op:null,active:false,moved:false};
   else if(b==='wall'){ drag={mode:'wall',start:c,last:c,n:0,active:false,moved:false,why:null};
     if(!state.touch){ drag.active=true; drag.why=place(c.c,c.r); if(!drag.why) drag.n++; } }
 });
 let glide=null, edge=null;
 function previewTo(x,y){ const c2=cellAt(x,y-Math.min(64,innerHeight*.13)); if(c2 && !same(c2,state.hover)){ state.hover=c2; updateGhost(); updateUI(); } }
 function dragTo(c){
+  if(drag.mode==='draft'){ if(!c) return; if(!drag.active){ drag.active=true; drag.op=draftOp(drag.start,null); } else if(nearCell(c,drag.last)&&same(c,drag.last)) return;
+    for(const k of lineCells(drag.last,c)) draftOp(k,drag.op); drag.last=c; drag.moved=true; draftEval(); updateUI(); return; }
   if(c && !same(c,drag.last)){
     const act = k => { if(drag.mode==='raze'){ if(razeAt(k)) drag.n++; } else { const why=place(k.c,k.r); if(!why) drag.n++; else if(why==='Nicht genug Gold') drag.poor=true; } };
     if(!drag.moved && (drag.right || !drag.active)){ drag.active=true; act(drag.start); }
@@ -3267,7 +3321,7 @@ canvas.addEventListener('pointermove',e=>{
     if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>12){ edge={x:e.clientX,y:e.clientY}; previewTo(e.clientX,e.clientY); }
     return; }
   const c=cellAt(e.clientX,e.clientY);
-  if(drag){ edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
+  if(drag){ if(drag.mode==='draft' && !drag.active && down && Math.hypot(e.clientX-down.x,e.clientY-down.y)<12) return; edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
   if(e.pointerType!=='mouse') return;
   const h=state.hover; if(same(c,h)||(!c&&!h)) return; state.hover=c; updateGhost();
   if(state.fuse){ const o=occAt(c); if(o&&o.members&&canFuse(state.fuse,o)){ const lv=lvOf(state.fuse); lvOf(o).forEach((v,i)=>{ if(v) lv[i]=v; }); setBig(state.fuse.type,lv,FUSION[o.type][mainMask(state.fuse)|mainMask(o)]); } else setSel(true); }
@@ -3282,6 +3336,7 @@ canvas.addEventListener('pointerup',e=>{
   if(peek){ endPeek(); down=null; drag=null; return; } endPeek();
   if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); down=null;
   const dg=drag; drag=null;
+  if(dg && dg.mode==='draft'){ if(!dg.active && moved<=14) draftOp(dg.start,null,true); draftEval(); updateUI(); return; }
   if(dg && dg.active && (dg.moved || !dg.right)){
     if(dg.mode==='raze'){ if(dg.n) sfx('sell'); }
     else if(dg.poor) toast('Nicht genug Gold'); else if(!dg.moved && dg.why) toast(dg.why);
@@ -3345,7 +3400,7 @@ function buildBar(){
     +(raze?`<button class="tb" data-k="raze"><span class="k">X</span><span class="x">✕</span>Abriss<span class="c">Mauern</span></button>`:'');
 }
 $('towers').addEventListener('wheel',e=>{ const el=$('towers'); if(el.scrollWidth>el.clientWidth){ el.scrollLeft+=e.deltaY||e.deltaX; e.preventDefault(); } },{passive:false});      // Mausrad blättert durch die Leiste
-$('towers').addEventListener('click',e=>{ const tb=e.target.closest('.tabb'); if(tb){ state.tab=tb.dataset.tab; buildBar(); updateUI(); return; } const b=e.target.closest('.tb'); if(b) setBuild(b.dataset.k); });
+$('towers').addEventListener('click',e=>{ const tb=e.target.closest('.tabb'); if(tb){ state.tab=tb.dataset.tab; buildBar(); updateUI(); return; } const b=e.target.closest('.tb'); if(b){ setBuild(b.dataset.k); if(PHONE && state.build && !fold) setFold(true,true); } });      // Handy: nach der Wahl klappt die Leiste ein, damit man die Karte sieht
 $('wave').addEventListener('click',()=>startWave());
 $('bAuto').addEventListener('click',()=>{ if(NET.client){ toast('Auto-Wellen steuert der Ersteller des Raums'); return; } state.auto=!state.auto; if(state.auto&&!waveRunning()&&state.wave>0) state.autoTimer=1; updateUI(); });
 function setSpeed(d){ if(NET.client){ toast('Tempo und Pause steuert der Ersteller des Raums'); return; } const i=SPEEDS.indexOf(state.speed); state.speed=SPEEDS[d===0?(i+1)%SPEEDS.length:Math.max(0,Math.min(SPEEDS.length-1,i+d))]; updateUI(); }
@@ -3400,13 +3455,14 @@ function abilClick(){
 }
 $('abil').addEventListener('click',abilClick);
 
-infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='build'&&state.hover){ const hv=state.hover; tryPlace(hv.c,hv.r); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
+infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ const hv=state.hover; tryPlace(hv.c,hv.r); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
 let pipInfo = null; const selTab={t:null,p:0};
 selEl.addEventListener('click',e=>{
   const t=state.sel; if(!t) return;
   const pt=e.target.closest('.pt'); if(pt){ selTab.p=+pt.dataset.pt; pipInfo=null; updateUI(); return; }
   const pip=e.target.closest('.pip'); if(pip){ const v=pip.dataset.pip.split(',').map(Number); pipInfo=pipInfo&&pipInfo[0]===v[0]&&pipInfo[1]===v[1]?null:v; updateUI(); return; }
   const u=e.target.closest('.ub'); if(u&&u.dataset.p!==undefined){ pipInfo=null; upgrade(t,+u.dataset.p); return; }
+  if(e.target.closest('.grab')){ selEl.classList.toggle('min'); liftSel(); return; }      // Handy: Griff klappt das Fenster auf den Kopf zusammen
   const b=e.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act;
   if(a==='sell') sell(t);
   if(a==='close') deselect();
@@ -3434,6 +3490,9 @@ function setInfo(){
   if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
   else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
+  else if(b && draftOn()){ const d=TOWERS[b], n=draft.add.length, m=draft.del.length, good=n-draft.bad;
+    h = n||m ? `<div class="t"><b>Entwurf:</b> ${good?`${good}× ${d.name} für ${draft.cost} Gold`:''}${good&&m?' · ':''}${m?`${m} abreissen (+${draft.back})`:''}${draft.bad?` · <span class="w">${draft.bad} rot: ${(draft.add.find(k=>!k.ok)||{}).why||'geht nicht'}</span>`:''}</div>${good||m?`<button class="a hot" data-act="dbuild">${good?'Bauen':'Abreissen'}</button>`:''}<button class="a" data-act="ddrop">Verwerfen</button>`
+      : `<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – mit dem Finger über das Feld ziehen. Nochmals tippen oder ziehen nimmt Stücke wieder weg${b==='wall'?', auf gebauten Mauern markiert es sie zum Abriss':''}.</div><button class="a" data-act="cancel">Fertig</button>`; }
   else if(b){ const d=TOWERS[b], hv=state.hover, bn=hv?bonusAt(hv.c,hv.r):null;
     h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?' Feld antippen, nochmals tippen zum Bauen.':''}</div>${state.touch&&hv&&!d.wall?'<button class="a hot" data-act="build">Bauen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
   else {
@@ -3661,7 +3720,7 @@ const TUT = [
   {t:'Wähle unten das <b>MG-Nest</b> und baue es neben den Weg. Die Pfeile zeigen, wo die Gegner laufen.', hl:'.tb[data-k="mg"]', ok:()=>towers.some(t=>t.type==='mg')},
   {t:'Starte die erste Welle mit dem gelben Knopf.', hl:'#wave', pre:()=>setBuild(null), ok:()=>state.wave>=1},
   {t:'Türme und Spezialist schiessen von selbst. Jeder Abschuss bringt Gold, jeder Gegner, der durchkommt, kostet Leben.', ok:()=>state.wave>=1&&!waveRunning()},
-  {t:'Jetzt das Labyrinth: Öffne <b>Bauten</b>, wähle die <b>Mauer</b> und ziehe eine Reihe quer über den Weg. Die Gegner müssen aussen herum, ihr Weg wird länger. Ganz zumauern geht nicht.',
+  {t:'Jetzt das Labyrinth: Öffne <b>Bauten</b>, wähle die <b>Mauer</b> und ziehe eine Reihe quer über den Weg (am Handy danach auf «Bauen» tippen). Die Gegner müssen aussen herum, ihr Weg wird länger. Ganz zumauern geht nicht.',
     hl:()=>state.tab==='b'?'.tb[data-k="wall"]':'.tabb[data-tab="b"]', pre:()=>gain(40), ok:()=>towers.filter(t=>t.type==='wall').length>=4},
   {t:'Tippe dein MG-Nest an und kaufe einen <b>Ausbau</b>. Jeder Turm hat vier Pfade: einer geht bis Stufe V, ein zweiter bis Stufe II.', pre:()=>{ gain(40); setBuild(null); }, ok:()=>towers.some(t=>t.members&&t.members.some(m=>m.lv&&m.lv.some(v=>v>0)))},
   {t:'Baue mit deinem Gold noch ein oder zwei Türme und starte dann Welle 2. Die Fähigkeit deines Spezialisten lädt sich auf, ihr Knopf sitzt neben «Welle starten».', hl:'#wave', pre:()=>deselect(), ok:()=>state.wave>=2&&!waveRunning()},

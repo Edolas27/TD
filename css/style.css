@@ -307,3 +307,16 @@ body.phone .card li{margin:6px 0}
 #bossbar span{display:block;position:relative;height:14px;border-radius:7px;background:#000000b0;border:2px solid #1c1f1a;box-shadow:0 2px 0 #0008;overflow:hidden}
 #bossbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff6a55,#b3261c)}
 #bossbar u{position:absolute;left:0;top:0;height:4px;background:#7fe0f0}
+
+/* ---------- Handy: Bauleiste und Turmfenster einklappbar ---------- */
+#bFold{display:none}
+body.phone #bFold{display:block;position:absolute;left:calc(env(safe-area-inset-left) + 8px);top:-27px;height:27px;min-width:52px;padding:0 12px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;background:#1c2216;color:var(--txt);font:800 12px/27px Rubik,system-ui,sans-serif;z-index:1}
+body.rail #bFold{left:-27px;top:8px;width:27px;min-width:0;height:52px;padding:0;border-radius:10px 0 0 10px;border:1px solid var(--line);border-right:0;line-height:52px}
+body.fold #bottom{display:flex;align-items:center}
+body.fold #info{flex:1;min-width:0;border-bottom:0}
+body.fold #towers{display:none}
+body.fold #row{flex:none;padding:3px calc(env(safe-area-inset-right) + 8px) 3px 0}
+body.fold #abil,body.fold #wave{height:30px} body.fold #abil small,body.fold #wave small{display:inline;margin-left:5px}
+body.phone .grab{height:22px;cursor:pointer} body.phone .grab::after{top:9px}
+body.phone #panel.min .pR,body.phone #panel.min .pL>*:not(.ph){display:none}
+body.phone #panel.min{grid-template-columns:1fr}

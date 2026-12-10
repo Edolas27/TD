@@ -29,8 +29,14 @@ function liftSel(){               // am Handy: gewählten Turm über das Blatt h
   view.liftT=L;
 }
 let turnPaused=false;
+let fold=!!prefs.fold;                                  // Handy: Bauleiste eingeklappt (nur eine schmale Zeile mit Hinweis, Fähigkeit und Welle)
+function setFold(v,temp){ fold=!!v; if(!temp){ prefs.fold=fold; save(); } lastInfo=''; fitCamera(); if(MAP&&state.started) updateUI(); }
+$('bFold').addEventListener('click',()=>{ setFold(!fold); sfx('ui'); });
+{ let sw=null; botEl.addEventListener('touchstart',e=>{ const t=e.touches[0]; sw={x:t.clientX,y:t.clientY}; },{passive:true});      // nach oben wischen klappt auf, nach unten zu
+  botEl.addEventListener('touchend',e=>{ if(!sw||!PHONE) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y; sw=null; if(Math.abs(dy)>28 && Math.abs(dy)>Math.abs(dx)*1.5 && !document.body.classList.contains('rail')){ if(dy<0&&fold) setFold(false); else if(dy>0&&!fold) setFold(true); } },{passive:true}); }
 function layout(){                // Handy-Layout, Schiene und Dreh-Hinweis an die Fenstergrösse anpassen
-  const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=ph&&!!prefs.rail&&W>Hh*1.3, cl=document.body.classList;
+  const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=ph&&!!prefs.rail&&W>Hh*1.3&&!fold, cl=document.body.classList;
+  cl.toggle('fold',fold&&ph); $('bFold').textContent=fold?'▲ Bauen':'▼';
   const turn=coarse && W<Hh && Math.min(W,Hh)<560 && state.started && !state.menu && !state.over;
   if(ph!==PHONE || rail!==cl.contains('rail')){ PHONE=ph; cl.toggle('phone',ph); cl.toggle('rail',rail); lastSel=''; lastInfo=''; $('more').hidden=true; if(MAP&&state.started) updateUI(); }
   if(turn!==cl.contains('turn')){ cl.toggle('turn',turn);
@@ -73,8 +79,39 @@ function lineCells(a,b){      // Felder zwischen zwei Zellen, ohne diagonale Lü
 const occAt = cell => { if(!cell) return null; if(FREE()){ const p=cellPos(cell.c,cell.r); return unitNear(p.x,p.z,.55); } const o=grid[idx(cell.c,cell.r)]; return o&&o.type==='base'?o.owner:o; };
 function razeAt(cell){ const o=cell&&gget(cell.c,cell.r); if(o&&o.type==='wall'){ sell(o,true); return true; } return false; }
 let ghost=null;
+/* ---------- Entwurf am Handy: Mauern und Stacheldraht erst mit dem Finger zeichnen, dann mit «Bauen» bestätigen ---------- */
+const draft={add:[],del:[],grp:null,cost:0,back:0,bad:0};
+const draftOn = () => state.touch && (state.build==='wall'||state.build==='wire');
+const draftGap = () => state.build==='wire' ? .72 : FREE() ? TOWER_GAP+.02 : 0;
+const draftFind = (c,rad) => draft.add.findIndex(k => draftGap() ? Math.hypot(k.c-c.c,k.r-c.r)<(rad||draftGap()) : same(k,c));
+function builtWall(c){ if(state.build!=='wall') return null; if(!FREE()){ const o=gget(c.c,c.r); return o&&o.type==='wall'?o:null; } const p=cellPos(c.c,c.r), o=unitNear(p.x,p.z,.5); return o&&o.type==='wall'?o:null; }
+function draftOp(c,op,tap){                              // ein Feld bearbeiten; die erste Berührung legt fest, ob gezeichnet, weggenommen oder zum Abriss markiert wird
+  if(!c) return op; const i=draftFind(c,draftGap()?draftGap()*.55:0), w=builtWall(c);
+  if(!op) op = i>=0 ? 'rem' : w ? (draft.del.includes(w)?'unmark':'mark') : 'add';
+  if(op==='rem'){ if(i>=0) draft.add.splice(i,1); }
+  else if(op==='mark'){ if(w && !draft.del.includes(w)) draft.del.push(w); }
+  else if(op==='unmark'){ const j=draft.del.indexOf(w); if(j>=0) draft.del.splice(j,1); }
+  else if(!w && draftFind(c)<0){ const why=placeCheck(c.c,c.r); if(!why || /blockiert|Gegner/.test(why)) draft.add.push({c:c.c,r:c.r}); else if(tap) toast(why); }
+  return op;
+}
+function draftEval(){                                    // der Reihe nach prüfen, als wären die früheren Stücke schon gebaut; was nicht geht oder zu teuer ist, wird rot
+  const b=state.build, one=b&&TOWERS[b]?price(TOWERS[b].cost):0, tmp=[]; let gold=state.gold; draft.back=0; draft.cost=0; draft.bad=0;
+  draft.del=draft.del.filter(t=>towers.includes(t)); for(const t of draft.del){ draft.back+=refund(t); } gold+=draft.back;
+  for(const t of draft.del) gset(t.c,t.r,null);
+  for(const k of draft.add){ const why=placeCheck(k.c,k.r); k.ok=!why && gold>=one; k.why=why||(gold<one?'Nicht genug Gold':null); if(k.ok){ gold-=one; draft.cost+=one; if(b==='wall'&&!FREE()){ gset(k.c,k.r,{type:'wall',tmp:1}); tmp.push(k); } } else draft.bad++; }
+  for(const k of tmp) gset(k.c,k.r,null); for(const t of draft.del) gset(t.c,t.r,t);
+  if(draft.grp){ scene.remove(draft.grp); disposeGroup(draft.grp,true); draft.grp=null; }
+  if(!draft.add.length && !draft.del.length) return; const g=draft.grp=new THREE.Group(), wire=b==='wire';
+  const mk=(c,r,col,del)=>{ const p=cellPos(c,r), m=new THREE.Mesh(new THREE.BoxGeometry(del?1:wire?.8:.86,del?.7:wire?.14:.46,del?1:wire?.5:.86),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:del?.42:.6,depthWrite:false})); m.position.set(p.x,del?.36:wire?.08:.24,p.z);
+    const ed=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:col})); m.add(ed); g.add(m); };
+  for(const k of draft.add) mk(k.c,k.r,k.ok?0xe9e4cf:THEME.bad); for(const t of draft.del) mk(t.c,t.r,THEME.bad,true); scene.add(g);
+}
+function draftClear(){ draft.add.length=0; draft.del.length=0; if(draft.grp){ scene.remove(draft.grp); disposeGroup(draft.grp,true); draft.grp=null; } draft.cost=draft.back=draft.bad=0; }
+function draftBuild(){ draftEval(); const del=draft.del.slice(), add=draft.add.filter(k=>k.ok), skip=draft.add.length-add.length; let n=0;
+  for(const t of del) sell(t,true); for(const k of add) if(!place(k.c,k.r)) n++;
+  draftClear(); if(del.length) sfx('sell'); if(skip||n<add.length) toast(`${n} gebaut, ${skip+add.length-n} ging${skip+add.length-n===1?'':'en'} nicht`); updateUI(); }
 function setBuild(key){
-  state.build = (!key||state.build===key)?null:key; state.sel=null; state.fuse=null; state.aim=false; showSel(); if(state.touch) state.hover=null;
+  state.build = (!key||state.build===key)?null:key; draftClear(); if(!state.build && PHONE && fold!==!!prefs.fold) setTimeout(()=>{ if(!state.build) setFold(prefs.fold,true); },0); state.sel=null; state.fuse=null; state.aim=false; showSel(); if(state.touch) state.hover=null;
   if(ghost){ scene.remove(ghost); disposeGroup(ghost,true); ghost=null; }
   if(state.build && state.build!=='raze'){ ghost = state.build==='hero' ? BUILD.hero(hero.id).group : BUILD.tower(state.build).group;
     ghost.traverse(o=>{ if(o.material){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.55; o.castShadow=false; } });
@@ -134,12 +171,15 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===2 && !raze) return;
   if(raze){ drag={mode:'raze',start:c,last:c,n:0,active:!state.touch||false,moved:false,right:e.button===2};
     if(drag.active && !drag.right && razeAt(c)) drag.n++; }
+  else if(state.touch && (b==='wall'||b==='wire')) drag={mode:'draft',start:c,last:c,op:null,active:false,moved:false};
   else if(b==='wall'){ drag={mode:'wall',start:c,last:c,n:0,active:false,moved:false,why:null};
     if(!state.touch){ drag.active=true; drag.why=place(c.c,c.r); if(!drag.why) drag.n++; } }
 });
 let glide=null, edge=null;
 function previewTo(x,y){ const c2=cellAt(x,y-Math.min(64,innerHeight*.13)); if(c2 && !same(c2,state.hover)){ state.hover=c2; updateGhost(); updateUI(); } }
 function dragTo(c){
+  if(drag.mode==='draft'){ if(!c) return; if(!drag.active){ drag.active=true; drag.op=draftOp(drag.start,null); } else if(nearCell(c,drag.last)&&same(c,drag.last)) return;
+    for(const k of lineCells(drag.last,c)) draftOp(k,drag.op); drag.last=c; drag.moved=true; draftEval(); updateUI(); return; }
   if(c && !same(c,drag.last)){
     const act = k => { if(drag.mode==='raze'){ if(razeAt(k)) drag.n++; } else { const why=place(k.c,k.r); if(!why) drag.n++; else if(why==='Nicht genug Gold') drag.poor=true; } };
     if(!drag.moved && (drag.right || !drag.active)){ drag.active=true; act(drag.start); }
@@ -169,7 +209,7 @@ canvas.addEventListener('pointermove',e=>{
     if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>12){ edge={x:e.clientX,y:e.clientY}; previewTo(e.clientX,e.clientY); }
     return; }
   const c=cellAt(e.clientX,e.clientY);
-  if(drag){ edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
+  if(drag){ if(drag.mode==='draft' && !drag.active && down && Math.hypot(e.clientX-down.x,e.clientY-down.y)<12) return; edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
   if(e.pointerType!=='mouse') return;
   const h=state.hover; if(same(c,h)||(!c&&!h)) return; state.hover=c; updateGhost();
   if(state.fuse){ const o=occAt(c); if(o&&o.members&&canFuse(state.fuse,o)){ const lv=lvOf(state.fuse); lvOf(o).forEach((v,i)=>{ if(v) lv[i]=v; }); setBig(state.fuse.type,lv,FUSION[o.type][mainMask(state.fuse)|mainMask(o)]); } else setSel(true); }
@@ -184,6 +224,7 @@ canvas.addEventListener('pointerup',e=>{
   if(peek){ endPeek(); down=null; drag=null; return; } endPeek();
   if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); down=null;
   const dg=drag; drag=null;
+  if(dg && dg.mode==='draft'){ if(!dg.active && moved<=14) draftOp(dg.start,null,true); draftEval(); updateUI(); return; }
   if(dg && dg.active && (dg.moved || !dg.right)){
     if(dg.mode==='raze'){ if(dg.n) sfx('sell'); }
     else if(dg.poor) toast('Nicht genug Gold'); else if(!dg.moved && dg.why) toast(dg.why);

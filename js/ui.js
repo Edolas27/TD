@@ -9,7 +9,7 @@ function buildBar(){
     +(raze?`<button class="tb" data-k="raze"><span class="k">X</span><span class="x">✕</span>Abriss<span class="c">Mauern</span></button>`:'');
 }
 $('towers').addEventListener('wheel',e=>{ const el=$('towers'); if(el.scrollWidth>el.clientWidth){ el.scrollLeft+=e.deltaY||e.deltaX; e.preventDefault(); } },{passive:false});      // Mausrad blättert durch die Leiste
-$('towers').addEventListener('click',e=>{ const tb=e.target.closest('.tabb'); if(tb){ state.tab=tb.dataset.tab; buildBar(); updateUI(); return; } const b=e.target.closest('.tb'); if(b) setBuild(b.dataset.k); });
+$('towers').addEventListener('click',e=>{ const tb=e.target.closest('.tabb'); if(tb){ state.tab=tb.dataset.tab; buildBar(); updateUI(); return; } const b=e.target.closest('.tb'); if(b){ setBuild(b.dataset.k); if(PHONE && state.build && !fold) setFold(true,true); } });      // Handy: nach der Wahl klappt die Leiste ein, damit man die Karte sieht
 $('wave').addEventListener('click',()=>startWave());
 $('bAuto').addEventListener('click',()=>{ if(NET.client){ toast('Auto-Wellen steuert der Ersteller des Raums'); return; } state.auto=!state.auto; if(state.auto&&!waveRunning()&&state.wave>0) state.autoTimer=1; updateUI(); });
 function setSpeed(d){ if(NET.client){ toast('Tempo und Pause steuert der Ersteller des Raums'); return; } const i=SPEEDS.indexOf(state.speed); state.speed=SPEEDS[d===0?(i+1)%SPEEDS.length:Math.max(0,Math.min(SPEEDS.length-1,i+d))]; updateUI(); }
@@ -64,13 +64,14 @@ function abilClick(){
 }
 $('abil').addEventListener('click',abilClick);
 
-infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='build'&&state.hover){ const hv=state.hover; tryPlace(hv.c,hv.r); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
+infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ const hv=state.hover; tryPlace(hv.c,hv.r); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
 let pipInfo = null; const selTab={t:null,p:0};
 selEl.addEventListener('click',e=>{
   const t=state.sel; if(!t) return;
   const pt=e.target.closest('.pt'); if(pt){ selTab.p=+pt.dataset.pt; pipInfo=null; updateUI(); return; }
   const pip=e.target.closest('.pip'); if(pip){ const v=pip.dataset.pip.split(',').map(Number); pipInfo=pipInfo&&pipInfo[0]===v[0]&&pipInfo[1]===v[1]?null:v; updateUI(); return; }
   const u=e.target.closest('.ub'); if(u&&u.dataset.p!==undefined){ pipInfo=null; upgrade(t,+u.dataset.p); return; }
+  if(e.target.closest('.grab')){ selEl.classList.toggle('min'); liftSel(); return; }      // Handy: Griff klappt das Fenster auf den Kopf zusammen
   const b=e.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act;
   if(a==='sell') sell(t);
   if(a==='close') deselect();
@@ -98,6 +99,9 @@ function setInfo(){
   if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
   else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
+  else if(b && draftOn()){ const d=TOWERS[b], n=draft.add.length, m=draft.del.length, good=n-draft.bad;
+    h = n||m ? `<div class="t"><b>Entwurf:</b> ${good?`${good}× ${d.name} für ${draft.cost} Gold`:''}${good&&m?' · ':''}${m?`${m} abreissen (+${draft.back})`:''}${draft.bad?` · <span class="w">${draft.bad} rot: ${(draft.add.find(k=>!k.ok)||{}).why||'geht nicht'}</span>`:''}</div>${good||m?`<button class="a hot" data-act="dbuild">${good?'Bauen':'Abreissen'}</button>`:''}<button class="a" data-act="ddrop">Verwerfen</button>`
+      : `<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – mit dem Finger über das Feld ziehen. Nochmals tippen oder ziehen nimmt Stücke wieder weg${b==='wall'?', auf gebauten Mauern markiert es sie zum Abriss':''}.</div><button class="a" data-act="cancel">Fertig</button>`; }
   else if(b){ const d=TOWERS[b], hv=state.hover, bn=hv?bonusAt(hv.c,hv.r):null;
     h=`<div class="t"><b>${d.name}</b> (${price(d.cost)} Gold) – ${bn?`<b>Bonusfeld: ${bn==='dmg'?'+25 % Schaden':'+20 % Reichweite'}.</b> `:''}${d.desc}${state.touch&&!d.wall?' Feld antippen, nochmals tippen zum Bauen.':''}</div>${state.touch&&hv&&!d.wall?'<button class="a hot" data-act="build">Bauen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
   else {
@@ -325,7 +329,7 @@ const TUT = [
   {t:'Wähle unten das <b>MG-Nest</b> und baue es neben den Weg. Die Pfeile zeigen, wo die Gegner laufen.', hl:'.tb[data-k="mg"]', ok:()=>towers.some(t=>t.type==='mg')},
   {t:'Starte die erste Welle mit dem gelben Knopf.', hl:'#wave', pre:()=>setBuild(null), ok:()=>state.wave>=1},
   {t:'Türme und Spezialist schiessen von selbst. Jeder Abschuss bringt Gold, jeder Gegner, der durchkommt, kostet Leben.', ok:()=>state.wave>=1&&!waveRunning()},
-  {t:'Jetzt das Labyrinth: Öffne <b>Bauten</b>, wähle die <b>Mauer</b> und ziehe eine Reihe quer über den Weg. Die Gegner müssen aussen herum, ihr Weg wird länger. Ganz zumauern geht nicht.',
+  {t:'Jetzt das Labyrinth: Öffne <b>Bauten</b>, wähle die <b>Mauer</b> und ziehe eine Reihe quer über den Weg (am Handy danach auf «Bauen» tippen). Die Gegner müssen aussen herum, ihr Weg wird länger. Ganz zumauern geht nicht.',
     hl:()=>state.tab==='b'?'.tb[data-k="wall"]':'.tabb[data-tab="b"]', pre:()=>gain(40), ok:()=>towers.filter(t=>t.type==='wall').length>=4},
   {t:'Tippe dein MG-Nest an und kaufe einen <b>Ausbau</b>. Jeder Turm hat vier Pfade: einer geht bis Stufe V, ein zweiter bis Stufe II.', pre:()=>{ gain(40); setBuild(null); }, ok:()=>towers.some(t=>t.members&&t.members.some(m=>m.lv&&m.lv.some(v=>v>0)))},
   {t:'Baue mit deinem Gold noch ein oder zwei Türme und starte dann Welle 2. Die Fähigkeit deines Spezialisten lädt sich auf, ihr Knopf sitzt neben «Welle starten».', hl:'#wave', pre:()=>deselect(), ok:()=>state.wave>=2&&!waveRunning()},
