@@ -249,7 +249,7 @@ function applySnap(S){
     if(ev.k==='ping') showPing(ev.x,ev.z,ev.pid);
     if(ev.k==='aa'){ const e=netIdx.E[ev.id], t=netIdx.T[ev.t]; if(e&&t&&!e.dead) aaFx(e,t,ev.i); }
     if(ev.k==='emp'){ const e=netIdx.E[ev.id]; if(e&&!e.dead) empFx(e,(ev.ts||[]).map(id=>netIdx.T[id]).filter(Boolean)); }
-    if(ev.k==='phase'){ const e=netIdx.E[ev.id]; if(e&&!e.dead){ const c=THEME.enemies[e.type].accent; e.sh=e.maxHp*.07; pulse(e.pos,c,3); column(e.pos,c,2); shake(9); sfx('boom'); } }
+    if(ev.k==='phase'){ const e=netIdx.E[ev.id]; if(e&&!e.dead){ const c=THEME.enemies[e.type].accent; e.sh=e.maxHp*.07; pulse(e.pos,c,3); column(e.pos,c,2); shake(9); sfx('boom2'); } }
     if(ev.k==='abil'){ const h=heroes[ev.pid]; if(h){ h.gest=1; const c=THEME.heroes[h.id], p=ev.x!=null?new THREE.Vector3(ev.x,0,ev.z):h.placed?new THREE.Vector3(h.t.x,0,h.t.z):null;
       if(p){ column(p,c,2); pulse(p,c,2); if(ev.x!=null) burst(new THREE.Vector3(p.x,.4,p.z),0xffb347,24); if(ev.x!=null){ blast(p,2); shake(8); } } sfx('abil'); } }
   }

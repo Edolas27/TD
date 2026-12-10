@@ -320,3 +320,5 @@ body.fold #abil,body.fold #wave{height:30px} body.fold #abil small,body.fold #wa
 body.phone .grab{height:22px;cursor:pointer} body.phone .grab::after{top:9px}
 body.phone #panel.min .pR,body.phone #panel.min .pL>*:not(.ph){display:none}
 body.phone #panel.min{grid-template-columns:1fr}
+
+.vol{display:grid;grid-template-columns:minmax(110px,150px) 1fr 34px;align-items:center;gap:10px;margin:8px 0;font-size:14px}.vol input{width:100%;height:30px;accent-color:#d9b23a}.vol b{text-align:right;font-variant-numeric:tabular-nums}

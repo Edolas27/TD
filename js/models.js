@@ -773,10 +773,20 @@ const thumbTag = (type,lv) => imgTag(thumb(type,lv),THEME.towers[type].color);
 let AC = null, muted = false; const sndLast = {};
 try{ muted = localStorage.getItem('td_mute')==='1'; }catch(e){}
 /* [Wellenform, Startfrequenz, Endfrequenz, Dauer, Lautstärke, Rausch-Grenzfrequenz (0 = kein Rauschen)] */
-const SND = { shot:['square',620,300,.05,.03,2600], heavy:['sawtooth',170,60,.2,.07,1200], boom:['sawtooth',110,35,.34,.1,1500], zap:['triangle',1400,500,.12,.06,0],
+const SND = { flame:['sawtooth',95,60,.16,.012,900], shot:['square',620,300,.05,.03,2600], heavy:['sawtooth',170,60,.2,.07,1200], boom:['sawtooth',110,35,.34,.1,1500], zap:['triangle',1400,500,.12,.06,0],
   build:['triangle',300,520,.08,.07,0], sell:['triangle',520,260,.1,.06,0], up:['triangle',440,1320,.35,.09,0], fuse:['sawtooth',120,960,.6,.08,0],
   wave:['square',220,440,.25,.06,0], leak:['sawtooth',240,70,.4,.1,700], crash:['square',90,40,.35,.1,1000], abil:['triangle',330,990,.5,.1,0], kill:['triangle',300,150,.09,.05,1800] };
 let master = null;
+/* Töne aus Dateien: Taste → [Datei, Lautstärke, Tonhöhe, Streuung der Tonhöhe]. Fehlt eine Datei oder ist sie noch nicht geladen, spielt der alte erzeugte Ton */
+const SNDMAP = { shot:['shot',.3,1,.06], heavy:['shot',.42,.72,.04], ak:['ak',.26,1,.07], gl:['gl',.5,1,.05], gl2:['gl',.7,.7,.04], boom:['boom',.5,1,.08], boom2:['boom2',1,1,.03], zap:['zap',.5,1,.08],
+  build:['build',.9,1,0], sell:['sell',.7,1,0], fuse:['fuse',.5,1,0], click:['click',.6,1,0], kill:['kill',.3,1,.1], leak:['leak',1,1,0] };
+const SNDGRP = { shot:'w',heavy:'w',ak:'w',gl:'w',gl2:'w',zap:'w',flame:'w', boom:'x',boom2:'x',crash:'x', kill:'e',leak:'e',wave:'e',abil:'e' }, VOL0 = { all:.5, w:.7, x:.7, e:.7, u:.7 };      // Gruppen für das Ton-Menü: Waffen, Explosionen, Gegner und Wellen, alles übrige ist Bauen und Knöpfe
+function volOf(k){ let v=null; try{ v=prefs.vol; }catch(e){} return v&&v[k]!==undefined ? v[k] : VOL0[k]; }
+function volApply(){ if(!AC||!AC._mg) return; AC._mg.gain.value=2.4*volOf('all'); for(const k in AC._grp) AC._grp[k].gain.value=volOf(k)/.7; }
+const SNDFALL = { ak:'shot', gl:'heavy', gl2:'boom', boom2:'boom' }, SNDBUF = {};
+function sndLoad(ctx){ if(ctx._ld || typeof SNDFILES==='undefined') return; ctx._ld=true;
+  for(const k in SNDFILES){ try{ const bin=atob(SNDFILES[k].split(',')[1]), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); ctx.decodeAudioData(u.buffer,b=>{ SNDBUF[k]=b; },()=>{}); }catch(e){} } }
+function playBuf(ctx,out,k){ const m=SNDMAP[k], b=m&&SNDBUF[m[0]]; if(!b) return false; const n=ctx.createBufferSource(), g=ctx.createGain(); n.buffer=b; n.playbackRate.value=m[2]*(1+(Math.random()*2-1)*m[3]); g.gain.value=m[1]*.4; n.connect(g); g.connect(out); n.start(); return true; }
 function playSnd(ctx,out,k){
   const [type,f0,f1,dur,vol,nz] = SND[k], t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
   o.type=type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur);
@@ -790,12 +800,13 @@ function playSnd(ctx,out,k){
   }
 }
 function audio(){
-  if(!AC){ AC = new (window.AudioContext||window.webkitAudioContext)(); master=AC.createDynamicsCompressor(); const mg=AC.createGain(); mg.gain.value=2.4; master.connect(mg); mg.connect(AC.destination); }
-  if(AC.state==='suspended') AC.resume(); return AC;
+  if(!AC){ AC = new (window.AudioContext||window.webkitAudioContext)(); master=AC.createDynamicsCompressor(); const mg=AC.createGain(); mg.gain.value=2.4; master.connect(mg); mg.connect(AC.destination); AC._mg=mg; AC._grp={}; for(const k of ['w','x','e','u']){ const gg=AC.createGain(); gg.connect(master); AC._grp[k]=gg; } volApply(); }
+  if(AC.state==='suspended') AC.resume(); sndLoad(AC); return AC;
 }
 function sfx(k){
   if(muted) return; const now = performance.now(); if(now-(sndLast[k]||0)<70) return; sndLast[k]=now;
-  try{ playSnd(audio(),master,k); }catch(e){}
+  try{ const ctx=audio(), out=ctx._grp[SNDGRP[k]||'u']; if(!playBuf(ctx,out,k)){ const s=SND[k]?k:SNDFALL[k]; if(s) playSnd(ctx,out,s); } }catch(e){}
 }
-addEventListener('pointerdown',()=>{ if(!muted) try{ audio(); }catch(e){} },{once:true});      // Handys geben Ton erst nach der ersten Berührung frei
+addEventListener('pointerdown',()=>{ if(!muted) try{ audio(); }catch(e){} },{once:true});
+addEventListener('click',e=>{ const b=e.target&&e.target.closest&&e.target.closest('button,[data-act],[data-map],[data-lmap],[data-k],[data-tab]'); if(b && !b.disabled) sfx('click'); },true);      // jeder Knopf klickt      // Handys geben Ton erst nach der ersten Berührung frei
 async function sndTest(k){ const oc=new OfflineAudioContext(1,44100,44100); playSnd(oc,oc.destination,k); const d=(await oc.startRendering()).getChannelData(0); let s=0,m=0; for(const v of d){ s+=v*v; if(Math.abs(v)>m) m=Math.abs(v); } return [Math.sqrt(s/d.length),m]; }

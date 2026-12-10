@@ -242,6 +242,7 @@ function showMenu(){
   <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
   ${fsOk||standalone?'':fullHint()}
+  <button class="go sec" id="mSound" style="margin-top:8px">Ton einstellen${muted?' (aus)':''}</button>
   <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION} · Grafik ${HI?'hoch':'niedrig'}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
   if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
@@ -311,7 +312,11 @@ card.addEventListener('click',e=>{
   if(id==='pLex') showLex('pause');
   if(id==='pResume'||id==='wGo') resume();
   if(id==='hBack'||id==='lBack'){ if((id==='hBack'?card.dataset.back:lex.back)==='pause') showPause(); else showMenu(); }
-  if(id==='pSound'){ muted=!muted; save(); showPause(); if(!muted) sfx('build'); }
+  if(id==='pSound') showSound('pause');
+  if(id==='mSound') showSound('menu');
+  if(id==='sMute'){ muted=!muted; save(); showSound(card.dataset.sback); if(!muted) sfx('build'); }
+  if(id==='sReset'){ prefs.vol=Object.assign({},VOL0); muted=false; save(); volApply(); showSound(card.dataset.sback); sfx('build'); }
+  if(id==='sBack'){ if(card.dataset.sback==='pause') showPause(); else showMenu(); }
   if(id==='pFull'||id==='mFull') toggleFull();
   if(id==='pDetail'){ setDetail(!HI); showPause(); }
   if(id==='pNum'){ prefs.dmgNum=prefs.dmgNum===false; save(); showPause(); }
@@ -372,13 +377,24 @@ function startMatch(cfg){
   setBuild('hero'); toast(`Platziere deinen Spezialisten: ${hero.def.name}`);
   if(PHONE && innerWidth>innerHeight*1.3 && !prefs.rail && !prefs.railTip){ prefs.railTip=1; save(); setTimeout(()=>{ if(state.started&&!state.menu) toast('Tipp: Unter ☰ lässt sich die Bauleiste nach rechts legen, dann ist das Feld grösser',5200); },7000); }
 }
+/* Ton-Menü: Gesamtlautstärke und vier Gruppen, Probeton beim Loslassen */
+const VOLTEST = { all:'boom', w:'shot', x:'boom', e:'kill', u:'build' };
+function showSound(back){
+  const v=k=>Math.round(volOf(k)*100), row=(k,n)=>`<label class="vol"><span>${n}</span><input type="range" min="0" max="100" step="5" value="${v(k)}" data-vol="${k}"><b>${v(k)}</b></label>`;
+  openCard(`<h1>Ton</h1><div class="sub">Regler verschieben und loslassen: dann spielt ein Probeton.</div>
+  ${row('all','Gesamt')}${row('w','Waffen')}${row('x','Explosionen')}${row('e','Gegner und Wellen')}${row('u','Bauen und Knöpfe')}
+  <div class="pgrid"><button class="go sec" id="sMute">Ton: ${muted?'aus':'an'}</button><button class="go sec" id="sReset">Zurücksetzen</button></div>
+  <button class="go" id="sBack">Zurück</button>`); card.dataset.sback=back;
+}
+card.addEventListener('input',e=>{ const el=e.target, k=el.dataset&&el.dataset.vol; if(!k) return; prefs.vol=Object.assign({},VOL0,prefs.vol); prefs.vol[k]=el.value/100; el.nextElementSibling.textContent=el.value; volApply(); });
+card.addEventListener('change',e=>{ const el=e.target, k=el.dataset&&el.dataset.vol; if(!k) return; save(); sndLast[VOLTEST[k]]=0; sfx(VOLTEST[k]); });
 function showPause(){
   if(!state.started||state.over) return; if(!NET.client) state.paused=true;
   openCard(`<h1>Pause</h1><div class="sub">${MAP.name} · ${DIFFS[state.diff].name} · Welle ${state.wave} von ${DIFFS[state.diff].goal} · ${hero.def.name}</div>
   <button class="go" id="pResume">Weiter</button><div class="pgrid">
   <button class="go sec" id="pHelp">Anleitung</button>
   <button class="go sec" id="pLex">Lexikon</button>
-  <button class="go sec" id="pSound">Ton: ${muted?'aus':'an'}</button>
+  <button class="go sec" id="pSound">Ton einstellen${muted?' (aus)':''}</button>
   <button class="go sec" id="pAuto">Wellen automatisch starten: ${state.auto?'an':'aus'}</button>
   <button class="go sec" id="pDetail">Grafik-Details: ${HI?'hoch':'niedrig'}</button>
   <button class="go sec" id="pNum">Schadenszahlen: ${prefs.dmgNum===false?'aus':'an'}</button>

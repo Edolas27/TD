@@ -351,7 +351,7 @@ function spawnEnemy(q){
     sh:def.shield?def.hp*q.hpMul*def.shield:0,charge:def.revive?1:0,fogT:0,phase:0,empT:state.time+3};
   if(from){ e.pos.x+=(Math.random()-.5)*.3; e.pos.z+=(Math.random()-.5)*.3; }
   e.group.position.copy(e.pos); scene.add(e.group); enemies.push(e);
-  if(def.final){ toast(`Endboss: ${def.name}!`,4200); sfx('boom'); shake(6); bossBar(e); }
+  if(def.final){ toast(`Endboss: ${def.name}!`,4200); sfx('boom2'); shake(6); bossBar(e); }
   if(!seen[q.type]){ seen[q.type]=1; save(); if(state.wave>1 && !state.tut && !q.from) toast(`Neu: ${def.name} – ${def.info}`,5200); }       // erstes Auftreten: kurz vorstellen
 }
 /* Lebensbalken des Endbosses oben am Bildschirm */
@@ -361,7 +361,7 @@ function bossTick(){ if(!bossEl) return; const e=bossOf; if(!e || e.dead || !ene
   { const pl=document.getElementById('plist'), pb=pl&&!pl.hidden?pl.getBoundingClientRect().bottom:0; bossEl.style.top=(Math.max(topEl.getBoundingClientRect().bottom,pb)+8)+'px'; } bossEl.querySelector('i').style.width=Math.max(0,e.hp/e.maxHp*100)+'%'; bossEl.querySelector('u').style.width=Math.min(100,e.sh/(e.maxHp*.07)*100)+'%'; }
 /* Mitspieler: Abschuss sichtbar machen (Explosion, Rauch, Wrack), wenn ein Gegner aus dem Spielstand verschwindet */
 function clientDie(e,lostLife){ if(e.remaining<1.3 && (lostLife || e.hp>e.maxHp*.05)){ removeEnemy(e); return; }                    // am Ziel durchgekommen: kein Abschuss
-  const hp=hitPoint(e); burst(hp,THEME.enemies[e.type].color,isBoss(e)?26:10); smoke(hp,isBoss(e)?2.2:BIGS[e.type]?1.4:.8); if(isBoss(e)){ sfx('boom'); blast(hp,2.4); shake(13); } else { if(BIGS[e.type]) blast(hp,1); sfx('kill'); }
+  const hp=hitPoint(e); burst(hp,THEME.enemies[e.type].color,isBoss(e)?26:10); smoke(hp,isBoss(e)?2.2:BIGS[e.type]?1.4:.8); if(isBoss(e)){ sfx('boom2'); blast(hp,2.4); shake(13); } else { if(BIGS[e.type]) blast(hp,1); sfx('kill'); }
   if(e.def.boom){ blast(hp,e.def.boom*.8); pulse(e.pos,0xff8a3a,e.def.boom); }
   if(e.def.final){ state.bossKill=e.type; prog.boss=prog.boss||{}; prog.boss[e.type]=(prog.boss[e.type]||0)+1; saveProg(); toast(`${e.def.name} besiegt – Orden erhalten!`,4200); blast(hp,3.4); shake(18); for(let i=0;i<4;i++) blast(new THREE.Vector3(hp.x+(Math.random()-.5)*1.6,hp.y,hp.z+(Math.random()-.5)*1.6),1.6); }
   const wreck = HI && !e.air && e.type!=='ghost' && fx.length<200; removeEnemy(e,wreck);
@@ -433,7 +433,7 @@ function damage(e,dmg,bonusGold,dot){
     if(dmg<=0) return; }
   e.hp-=dmg; if(e.hp>0) hitFx(e,dmg,dot);
   if(e.def.phases && e.hp>0 && e.phase<e.def.phases.length && e.hp<=e.maxHp*e.def.phases[e.phase]){ e.phase++;                     // Endboss wechselt die Phase: Schild und Begleiter
-    e.sh=e.maxHp*.07; e.burnT=e.poisT=0; pulse(e.pos,THEME.enemies[e.type].accent,3); column(e.pos,THEME.enemies[e.type].accent,2); shake(9); sfx('boom'); toast(`${e.def.name}: Phase ${e.phase+1} – Schild aufgeladen, Verstärkung!`,3600);
+    e.sh=e.maxHp*.07; e.burnT=e.poisT=0; pulse(e.pos,THEME.enemies[e.type].accent,3); column(e.pos,THEME.enemies[e.type].accent,2); shake(9); sfx('boom2'); toast(`${e.def.name}: Phase ${e.phase+1} – Schild aufgeladen, Verstärkung!`,3600);
     emit({k:'toast',m:`${e.def.name}: Phase ${e.phase+1} – Schild aufgeladen, Verstärkung!`}); emit({k:'phase',id:e.id});
     for(const tp of e.def.escort||[]) spawnEnemy({type:tp,hpMul:e.mul,from:e}); }
   if(e.hp<=0){
@@ -445,7 +445,7 @@ function damage(e,dmg,bonusGold,dot){
     gain(g); floatText(hp,'+'+g,THEME.gold,isBoss(e)?1.8:1);
     { const hh=HG('hunt'); if(hh&&hh.placed) fly(hp,new THREE.Vector3(hh.t.x,.9,hh.t.z)); }
     burst(hp,bonusGold?THEME.gold:THEME.enemies[e.type].color,isBoss(e)?26:10);
-    smoke(hp,isBoss(e)?2.2:BIGS[e.type]?1.4:.8); if(isBoss(e)){ sfx('boom'); blast(hp,2.4); shake(13); } else { if(BIGS[e.type]) blast(hp,1); sfx('kill'); }
+    smoke(hp,isBoss(e)?2.2:BIGS[e.type]?1.4:.8); if(isBoss(e)){ sfx('boom2'); blast(hp,2.4); shake(13); } else { if(BIGS[e.type]) blast(hp,1); sfx('kill'); }
     const wreck = HI && !e.air && e.type!=='ghost' && fx.length<200;                                     // ausgebranntes Wrack: das Fahrzeug selbst, geschwärzt, bleibt kurz liegen
     if(e.def.final){ state.bossKill=e.type; if(!state.tut){ prog.boss=prog.boss||{}; prog.boss[e.type]=(prog.boss[e.type]||0)+1; saveProg(); toast(`${e.def.name} besiegt – Orden erhalten!`,4200); } blast(hp,3.4); shake(18); for(let i=0;i<4;i++) blast(new THREE.Vector3(hp.x+(Math.random()-.5)*1.6,hp.y,hp.z+(Math.random()-.5)*1.6),1.6); }
     removeEnemy(e,wreck);
@@ -613,7 +613,7 @@ function fire(t,e,o){
     if(s.chain && !e.dead) chainFrom(e,s,mult);
     for(let i=0;i<(HI?5:2);i++){ const m=new THREE.Mesh(shotGeo,new THREE.MeshBasicMaterial({color:0xffd060,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})), an=t.yaw+(Math.random()-.5)*half*1.5, sp=s.range*(2.2+Math.random()*1.4); m.position.copy(from); scene.add(m);
       fx.push({m,v:new THREE.Vector3(Math.sin(an)*sp,.5+Math.random()*.8,Math.cos(an)*sp),life:.36,max:.36,kind:'flame',k:1+big*.5+Math.random()*.6}); }                                       // Feuerstrahl: Flammen werden grösser und dunkler
-    sfx('shot'); return;
+    sfx('flame'); return;
   }
   if(d.hitscan){
     let end=hitPoint(e); const first=end.clone(); hit(e,s,false,mult);
@@ -634,9 +634,9 @@ function fire(t,e,o){
   const kind = d.arc ? (t.type==='sub'?'rocket':d.flight?'arty':'mortar') : cr ? (s.ap?'rocket':s.splash?'mortar':'tracer') : t.type==='rocket'?'rocket' : t.type==='frost'?'wave' : t.type==='pak'?'dart' : t.type==='flak'?'flak' : (t.type==='mg'||t.type==='rapid')?'tracer' : 'shell';
   s.mxv=t.mx; const P=projMesh(kind,cr?big*.8:big,s), m=P.m; m.position.copy(from); m.rotation.y=fy; scene.add(m);
   const sh={m,s,col:dustCol(),big,mult,aim:true,trail:HI?P.trail:0,tk:P.tk,grow:P.grow,wob:P.wob,kind};
-  if(d.arc){ const T=d.flight||.85; Object.assign(sh,{arc:true,from,to:new THREE.Vector3(e.pos.x+e.vx*T,0,e.pos.z+e.vz*T),t:0,T,h:t.type==='sub'?2.6:d.flight?4.2:1.6}); sfx(d.flight&&t.type!=='sub'?'boom':'heavy');
+  if(d.arc){ const T=d.flight||.85; Object.assign(sh,{arc:true,from,to:new THREE.Vector3(e.pos.x+e.vx*T,0,e.pos.z+e.vz*T),t:0,T,h:t.type==='sub'?2.6:d.flight?4.2:1.6}); sfx(d.flight&&t.type!=='sub'?'gl2':'gl');
     if(d.flight && t.type!=='sub'){ const mk=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0x1a1208,transparent:true,opacity:0,depthWrite:false})); mk.position.set(sh.to.x,.02,sh.to.z); scene.add(mk); fx.push({m:mk,life:T,max:T,kind:'aim',k:.7+s.splash*.5}); } }   // Schatten kündigt den Einschlag an
-  else { Object.assign(sh,{target:e,last:hitPoint(e),speed:d.speed}); sfx(t.type==='gun'&&t.mx>=3?'heavy':'shot'); }
+  else { Object.assign(sh,{target:e,last:hitPoint(e),speed:d.speed}); sfx(t.type==='gun'&&t.mx>=3?'heavy':(t.type==='mg'||t.type==='rapid'||cr)?'ak':t.type==='rocket'?'gl':'shot'); }
   shots.push(sh);
 }
 function impact(sh,at){
@@ -681,7 +681,7 @@ function useAbility(target){
   if(hero.id==='cmd'){
     if(!target) return false;
     for(const e of enemies){ if(e.dead) continue; const dx=e.pos.x-target.x, dz=e.pos.z-target.z; if(dx*dx+dz*dz<=3.6) damage(e,170*k); }
-    column(target,col,2.2); pulse(target,col,1.9); pulse(target,0xffffff,1.2); burst(new THREE.Vector3(target.x,.4,target.z),0xffb347,30); blast(target,2); shake(10); sfx('boom');
+    column(target,col,2.2); pulse(target,col,1.9); pulse(target,0xffffff,1.2); burst(new THREE.Vector3(target.x,.4,target.z),0xffb347,30); blast(target,2); shake(10); sfx('boom2');
     if(hero.placed) hero.yawT=Math.atan2(target.x-hero.t.x,target.z-hero.t.z);
   }
   if(hero.id==='eng'){
