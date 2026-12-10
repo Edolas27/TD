@@ -57,5 +57,18 @@ window.BOT = (function(){
     let tot=0; for(const v of seen.values()) tot+=v; const lv=TD.towers.map(t=>t.members[0].lv.join('')).join(' ');
     return {d:Math.round(tot), n:TD.towers.length, left:Math.round(S.gold), lv};
   }
-  return {run,pathCells,bestCell,bench,dmg};
+  // Bosstest: Bot spielt mit unendlich Leben bis zur Zielwelle, dann wird die Bosswelle vermessen. mul = Goldfaktor für einen besseren oder schlechteren Spieler
+  function boss(o){
+    const G=TD.DIFFS[o.diff].goal0||TD.DIFFS[o.diff].goal; TD.DIFFS[o.diff].goal0=G; TD.DIFFS[o.diff].goal=999; const L=TD.DIFFS[o.diff].lives;
+    TD.prefs.dmgNum=false; TD.startMatch({map:o.map,diff:o.diff,heroes:[{id:o.hero||'cmd',auto:true}],me:0});
+    { const k=bestCell(3); if(TD.state.build!=='hero') TD.setBuild('hero'); TD.place(k.c,k.r); if(TD.state.build) TD.setBuild(null); }
+    const spent=o.plan.map(()=>0), mul=o.mul||1; let lives=L, dead=0, leaks=0, lastLeak=0;
+    const wave=()=>{ spend(o.plan,spent); const g0=S.gold; S.lives=1e6; TD.startWave(); let g=0, seen=null, tS=0, tK=null, minHp=1, n0=0;
+      while(!S.over && (D.waveRunning()||D.spawnQueue.length) && g++<20000){ D.update(.05); const b=TD.enemies.find(e=>e.def.final); if(b){ if(!seen){ seen=b; tS=S.time; } minHp=Math.min(minHp,Math.max(0,b.hp)/b.maxHp); } else if(seen&&tK===null) tK=S.time-tS; }
+      for(let i=0;i<10;i++) D.update(.05); const lost=1e6-S.lives; S.gold+=Math.max(0,S.gold-g0)*(mul-1); return {lost,seen,tK,minHp,stuck:g>=20000}; };
+    while(S.wave<G-1){ const r=wave(); leaks+=r.lost; lives-=r.lost; lastLeak=r.lost; if(lives<=0&&!dead) dead=S.wave; if(r.stuck) return {err:'stuck '+S.wave}; }
+    const tot=spent.reduce((a,b)=>a+b,0), r=wave(), b=r.seen;
+    return {diff:o.diff,map:o.map,mul,G,dead,leaks,lastLeak,worth:Math.round(tot),towers:TD.towers.length,bossHp:b?Math.round(b.maxHp):0,hpMul:b?+b.mul.toFixed(1):0,killed:!!(b&&b.hp<=0),left:+r.minHp.toFixed(2),tKill:r.tK===null?null:+r.tK.toFixed(1),lost:r.lost,lv:TD.towers.filter(t=>t.members).map(t=>t.type[0]+t.members[0].lv.join('')).join(' ').slice(0,160)};
+  }
+  return {run,pathCells,bestCell,bench,dmg,boss};
 })();
