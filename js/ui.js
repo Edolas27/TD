@@ -244,6 +244,8 @@ function showMenu(){
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
   ${fsOk||standalone?'':fullHint()}
   <button class="go sec" id="mSound" style="margin-top:8px">Ton einstellen${muted?' (aus)':''}</button>
+  <button class="go sec" id="mDown" style="margin-top:8px">Für PC herunterladen</button>
+  <div id="mNew">${newHtml()}</div>
   <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION} · Grafik ${HI?'hoch':'niedrig'}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
   if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
@@ -315,6 +317,8 @@ card.addEventListener('click',e=>{
   if(id==='hBack'||id==='lBack'){ if((id==='hBack'?card.dataset.back:lex.back)==='pause') showPause(); else showMenu(); }
   if(id==='pSound') showSound('pause');
   if(id==='mSound') showSound('menu');
+  if(id==='mDown') downloadGame();
+  if(id==='mGet') downloadGame();
   if(id==='sMute'){ muted=!muted; save(); showSound(card.dataset.sback); if(!muted) sfx('build'); }
   if(id==='sReset'){ prefs.vol=Object.assign({},VOL0); muted=false; save(); volApply(); showSound(card.dataset.sback); sfx('build'); }
   if(id==='sBack'){ if(card.dataset.sback==='pause') showPause(); else if(card.dataset.sback==='game') ov.classList.add('hide'); else showMenu(); }
@@ -378,6 +382,15 @@ function startMatch(cfg){
   setBuild('hero'); toast(`Platziere deinen Spezialisten: ${hero.def.name}`);
   if(PHONE && innerWidth>innerHeight*1.3 && !prefs.rail && !prefs.railTip){ prefs.railTip=1; save(); setTimeout(()=>{ if(state.started&&!state.menu) toast('Tipp: Unter ☰ lässt sich die Bauleiste nach rechts legen, dann ist das Feld grösser',5200); },7000); }
 }
+/* Herunterladen und Versionshinweis: die Einzeldatei liegt auf GitHub Pages, version.json nennt dort die neueste Version */
+const HOME='https://edolas27.github.io/TD/', ON_PAGES=/github\.io$/.test(location.hostname); let farVer=null;
+function downloadGame(){ const url=HOME+'dist/tower-defense.html'; toast('Lade herunter …');
+  fetch(url,{cache:'no-store'}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>{ const a=document.createElement('a'), o=URL.createObjectURL(b); a.href=o; a.download='Crossfire.html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(o),8000); toast('Gespeichert als Crossfire.html. Per Doppelklick starten.',4500); })
+  .catch(()=>{ try{ window.open(url,'_blank'); }catch(e){} toast('Download hier nicht möglich. Öffne edolas27.github.io/TD im Browser.',5500); }); }
+function verNum(v){ const m=String(v).match(/(\d+)\s*$/); return m?+m[1]:0; }
+function newHtml(){ return farVer?`<div class="newv">Neue Version verfügbar: <b>${farVer}</b> <button class="a" id="mGet">Herunterladen</button></div>`:''; }      // nur für heruntergeladene Kopien; auf der Webseite gibt es den Knopf «Neue Version laden»
+function checkVersion(){ if(ON_PAGES) return; try{ fetch(HOME+'version.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{ if(verNum(j.v)>verNum(VERSION)){ farVer=j.v; const el=document.getElementById('mNew'); if(el) el.innerHTML=newHtml(); } }).catch(()=>{}); }catch(e){} }
+setTimeout(checkVersion,1500);
 /* Ton-Menü: Gesamtlautstärke und vier Gruppen, Probeton beim Loslassen */
 const VOLTEST = { all:'boom', w:'shot', x:'boom', e:'kill', u:'build' };
 function showSound(back){

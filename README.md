@@ -4,8 +4,17 @@
 
 **Spielen:** https://edolas27.github.io/TD/
 
-Am Handy: Link öffnen und «Zum Home-Bildschirm» wählen, dann startet das Spiel ohne Browserleiste.
-Am PC ohne Internet: `index.html` doppelklicken (der Mehrspieler braucht Internet).
+## Am PC spielen
+
+1. **Im Browser:** Link oben öffnen. Das ist immer die neueste Version. In Chrome oder Edge lässt sich die Seite über das Symbol rechts in der Adressleiste als App installieren, dann liegt sie mit Icon auf dem Desktop.
+2. **Als eine Datei:** Im Hauptmenü auf «Für PC herunterladen» klicken oder [diese Datei](https://edolas27.github.io/TD/dist/tower-defense.html) mit Rechtsklick → «Speichern unter» sichern. Sie enthält das ganze Spiel und startet per Doppelklick. Gibt es eine neuere Version, steht das im Hauptmenü.
+3. **Ganzer Ordner:** Oben auf «Code» → «Download ZIP», entpacken, `index.html` öffnen.
+
+Der Mehrspieler braucht in jedem Fall Internet.
+
+## Am Handy spielen
+
+Link öffnen und «Zum Home-Bildschirm» wählen, dann startet das Spiel ohne Browserleiste.
 
 ## Aufbau
 
