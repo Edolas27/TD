@@ -244,15 +244,29 @@ body.phone .tb{min-width:66px;height:56px;width:auto} body.phone .tb img{width:2
 body.phone .tabb{height:25px}
 body.phone #abil{width:78px} body.phone #wave{min-width:92px}
 body.phone #bigprev{display:none}
-/* Bauleiste rechts als Schiene (nur Querformat, im Mehr-Menü umschaltbar) */
-body.rail #bottom{left:auto;top:var(--th,46px);width:calc(176px + env(safe-area-inset-right));border-top:0;border-left:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;display:flex;flex-direction:column;box-shadow:-3px 0 0 #0007}
-body.rail #row{flex:1;flex-direction:column;min-height:0;padding:6px}
-body.rail #towers{flex:1 1 0;flex-wrap:wrap;align-content:flex-start;overflow-x:hidden;overflow-y:auto;min-height:0}
-body.rail .tabsw{flex-direction:row;width:100%} body.rail .tabb{flex:1;padding:0 2px}
-body.rail .tb{width:calc(50% - 3px);min-width:0;height:46px;font-size:10.5px;padding:0 1px;letter-spacing:-.2px} body.rail .tb img{width:20px;height:20px} body.rail .tb .x{line-height:20px;font-size:17px}
-body.rail #abil,body.rail #wave{width:100%;height:40px;min-width:0;flex:none}
+/* Auswahlmenü als Leiste am rechten Rand (Querformat): grosse Kacheln in zwei Spalten, mit der Lasche links ein- und ausklappbar */
+body.rail{--sw:304px} body.rail.phone{--sw:232px}
+body.rail #bottom{left:auto;top:var(--th,46px);width:calc(var(--sw) + env(safe-area-inset-right));border-top:0;border-left:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;display:flex;flex-direction:column;box-shadow:-3px 0 0 #0007}
+body.rail #row{flex:1;flex-direction:column;min-height:0;padding:8px;gap:8px}
+body.rail #towers{flex:1 1 0;flex-wrap:wrap;align-content:flex-start;overflow-x:hidden;overflow-y:auto;min-height:0;gap:8px;scrollbar-width:thin}
+body.rail .tabsw{flex-direction:row;width:100%;gap:8px} body.rail .tabb{flex:1;padding:0 2px;height:38px;font-size:14px}
+body.rail .tb{width:calc(50% - 4px);min-width:0;height:118px;font-size:13.5px;padding:6px 3px 4px;white-space:normal;text-align:center;gap:1px;border-radius:14px} body.rail .tb img{width:64px;height:64px} body.rail .tb .x{line-height:64px;font-size:40px}
+body.rail .tb .n{font-weight:700;line-height:1.1} body.rail .tb .c{font-size:14px} body.rail .tb .k{font-size:12px;top:5px;left:8px}
+body.rail.phone .tabb{height:30px;font-size:12.5px} body.rail.phone #row{padding:6px;gap:6px} body.rail.phone #towers,body.rail.phone .tabsw{gap:6px}
+body.rail.phone .tb{width:calc(50% - 3px);height:86px;font-size:11.5px;padding:3px 2px;border-radius:12px} body.rail.phone .tb img{width:46px;height:46px} body.rail.phone .tb .x{line-height:46px;font-size:30px} body.rail.phone .tb .c{font-size:12px}
+body.rail #abil,body.rail #wave{width:100%;height:50px;min-width:0;flex:none} body.rail.phone #abil,body.rail.phone #wave{height:40px}
 body.rail #abil small,body.rail #wave small{display:inline;margin-left:5px}
-body.rail #info{position:fixed;left:0;bottom:0;right:calc(176px + env(safe-area-inset-right));background:#161b12e8;border-top:1px solid var(--line);border-bottom:0;height:calc(30px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 10px)}
+body.rail #info{position:fixed;left:0;bottom:0;right:var(--rw,0px);background:#161b12e8;border-top:1px solid var(--line);border-bottom:0;height:calc(40px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 10px)}
+body.rail.phone #info{height:calc(30px + env(safe-area-inset-bottom))}
+body.rail #bottom #bFold{display:flex;align-items:center;justify-content:center;position:absolute;left:-30px;top:calc(50% - 46px);width:30px;height:92px;padding:0;border-radius:12px 0 0 12px;border:1px solid var(--line);border-right:0;background:linear-gradient(#2c3524,#161b12);color:var(--txt);font-size:15px;font-weight:800;box-shadow:-3px 0 0 #0007;cursor:pointer}
+body.rail #panel{right:calc(var(--rw,0px) + 10px)}
+/* eingeklappt: nur die Lasche und unten rechts Welle und Fähigkeit bleiben */
+body.rail.fold #bottom{top:auto;bottom:calc(46px + env(safe-area-inset-bottom));width:auto;background:none;border:0;box-shadow:none;padding:0 calc(env(safe-area-inset-right) + 8px) 0 0;display:block}
+body.rail.phone.fold #bottom{bottom:calc(36px + env(safe-area-inset-bottom))}
+body.rail.fold #row{flex-direction:column;padding:0;gap:6px} body.rail.fold #towers{display:none}
+body.rail.fold #info{flex:none;border-top:1px solid var(--line)}
+body.rail.fold #abil,body.rail.fold #wave{width:170px;height:46px} body.rail.phone.fold #abil,body.rail.phone.fold #wave{width:138px;height:38px}
+body.rail.fold #bottom #bFold{position:fixed;left:auto;right:0;top:calc(50% - 70px);width:38px;height:140px;writing-mode:vertical-rl;font-size:14px;letter-spacing:.5px}
 /* Spielerliste: am Handy nur Farbpunkt und Gold, Antippen klappt auf */
 body.phone #plist{top:calc(env(safe-area-inset-top) + 9px);z-index:4;flex-wrap:nowrap}
 body.phone #plist.open{top:var(--pt,56px);flex-wrap:wrap}
@@ -323,3 +337,12 @@ body.phone #panel.min{grid-template-columns:1fr}
 
 .vol{display:grid;grid-template-columns:minmax(110px,150px) 1fr 34px;align-items:center;gap:10px;margin:8px 0;font-size:14px}.vol input{width:100%;height:30px;accent-color:#d9b23a}.vol b{text-align:right;font-variant-numeric:tabular-nums}
 .newv{margin:10px 0 0;padding:8px 10px;border:1px solid #d9b23a;border-radius:8px;background:rgba(217,178,58,.12);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#hintb{position:fixed;z-index:6;left:calc((100vw - var(--rw,0px))/2);top:calc(var(--pt,56px) + 6px);transform:translateX(-50%);max-width:calc(100vw - var(--rw,0px) - 24px);padding:12px 20px;border-radius:14px;font-weight:800;font-size:17px;text-align:center;color:#1b1608;background:linear-gradient(#ffe27a,#f2b82e);border:2px solid #fff3;border-bottom:4px solid #8a5f08;box-shadow:0 6px 18px #0008;animation:hintp 1.1s ease-in-out infinite;pointer-events:none}
+#hintb[hidden]{display:none} body.phone #hintb{font-size:14px;padding:8px 14px}
+@keyframes hintp{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.045)}}
+body.rail.phone #row{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto} body.rail.phone #towers{grid-column:1/3} body.rail.phone #abil[hidden]+#wave{grid-column:1/3} body.rail.phone #wave small{display:block;margin:0}
+body.rail.phone.fold #row{display:flex}
+body.rail .tb img{width:78px;height:78px;margin:-6px 0 -4px} body.rail.phone .tb img{width:56px;height:56px;margin:-5px 0 -4px}
+body.pick #panel{display:none}
+body.rail .tb{overflow:hidden} body.rail .tb img{transform:scale(1.5)} body.rail .tb .n,body.rail .tb .c,body.rail .tb .k{position:relative;z-index:1}
+body.rail .tb .k{position:absolute;z-index:1} body.rail .tb .n{text-shadow:0 1px 3px #000,0 0 6px #000a}

@@ -33,10 +33,11 @@ let fold=!!prefs.fold;                                  // Handy: Bauleiste eing
 function setFold(v,temp){ fold=!!v; if(!temp){ prefs.fold=fold; save(); } lastInfo=''; fitCamera(); if(MAP&&state.started) updateUI(); }
 $('bFold').addEventListener('click',()=>{ setFold(!fold); sfx('ui'); });
 { let sw=null; botEl.addEventListener('touchstart',e=>{ const t=e.touches[0]; sw={x:t.clientX,y:t.clientY}; },{passive:true});      // nach oben wischen klappt auf, nach unten zu
-  botEl.addEventListener('touchend',e=>{ if(!sw||!PHONE) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y; sw=null; if(Math.abs(dy)>28 && Math.abs(dy)>Math.abs(dx)*1.5 && !document.body.classList.contains('rail')){ if(dy<0&&fold) setFold(false); else if(dy>0&&!fold) setFold(true); } },{passive:true}); }
+  botEl.addEventListener('touchend',e=>{ if(!sw||!PHONE) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y; sw=null; if(Math.abs(dy)>28 && Math.abs(dy)>Math.abs(dx)*1.5 && !document.body.classList.contains('rail')){ if(dy<0&&fold) setFold(false); else if(dy>0&&!fold) setFold(true); }
+    else if(Math.abs(dx)>34 && Math.abs(dx)>Math.abs(dy)*1.5 && document.body.classList.contains('rail')){ if(dx>0&&!fold) setFold(true); else if(dx<0&&fold) setFold(false); } },{passive:true}); }
 function layout(){                // Handy-Layout, Schiene und Dreh-Hinweis an die Fenstergrösse anpassen
-  const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=ph&&!!prefs.rail&&W>Hh*1.3&&!fold, cl=document.body.classList;
-  cl.toggle('fold',fold&&ph); if($('bFold')) $('bFold').textContent=fold?'▲ Bauen':'▼';
+  const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=W>Hh*1.15&&W>=620, cl=document.body.classList;      // Querformat: Auswahlmenü als ausklappbare Leiste am rechten Rand
+  cl.toggle('fold',fold&&(ph||rail)); if($('bFold')){ $('bFold').textContent=rail?(fold?'◀ Bauen':'▶'):(fold?'▲ Bauen':'▼'); $('bFold').title=fold?'Auswahl ausklappen (B)':'Auswahl einklappen (B)'; }
   const turn=coarse && W<Hh && Math.min(W,Hh)<560 && state.started && !state.menu && !state.over;
   if(ph!==PHONE || rail!==cl.contains('rail')){ PHONE=ph; cl.toggle('phone',ph); cl.toggle('rail',rail); lastSel=''; lastInfo=''; $('more').hidden=true; if(MAP&&state.started) updateUI(); }
   if(turn!==cl.contains('turn')){ cl.toggle('turn',turn);
@@ -47,8 +48,8 @@ function fitCamera(){
   layout();
   const W=innerWidth, Hh=innerHeight; renderer.setSize(W,Hh); camera.aspect=W/Hh;
   const rail=document.body.classList.contains('rail'), br=botEl.getBoundingClientRect(), tb=topEl.getBoundingClientRect().bottom;
-  const top=tb+8, bot=(rail?infoEl.getBoundingClientRect().top:br.top)-8, cy=(top+bot)/2, x0=6, x1=(rail?br.left:W)-6, cx=(x0+x1)/2, rs=document.documentElement.style;
-  rs.setProperty('--pt',(top+2)+'px'); rs.setProperty('--pb',(Hh-bot+2)+'px'); rs.setProperty('--th',tb+'px'); rs.setProperty('--rw',(rail?W-br.left:0)+'px');
+  const open=rail&&!fold, top=tb+8, bot=(rail?infoEl.getBoundingClientRect().top:br.top)-8, cy=(top+bot)/2, x0=6, x1=(open?br.left:W)-6, cx=(x0+x1)/2, rs=document.documentElement.style;
+  rs.setProperty('--pt',(top+2)+'px'); rs.setProperty('--pb',(Hh-bot+2)+'px'); rs.setProperty('--th',tb+'px'); rs.setProperty('--rw',(open?W-br.left:0)+'px');
   view.ox=W/2-cx; view.oy=Hh/2-cy; view.lift=0; view.area={x0,x1,y0:top,y1:bot}; setOffset();
   const portrait=W<Hh*.9, a=THREE.MathUtils.degToRad(62);
   const dir=portrait?new THREE.Vector3(Math.cos(a),Math.sin(a),0):new THREE.Vector3(0,Math.sin(a),Math.cos(a));
@@ -136,11 +137,38 @@ function updateGhost(){
 const rangeOf = t => !t ? 0 : t.type==='hero' ? (t.h.id==='eng'?3.2*t.h.am:['cmd','ice','smith','scout'].includes(t.h.id)?HERO_AURA*t.h.am:HERO_RANGE) : t.stats ? t.stats.range : 0;
 /* Flugbahn des gewählten Flugplatzes oder Schwebepunkt des Hubschraubers als Linie auf der Karte */
 let routeL=null;
-function routeShow(t){ if(routeL){ scene.remove(routeL); routeL.geometry.dispose(); routeL.material.dispose(); routeL=null; } if(!t || !t.crafts || !towers.includes(t)) return; const pts=[], Y=.06;
-  if(t.type==='heli'){ pts.push(new THREE.Vector3(t.x,Y,t.z)); const R=t.stats?t.stats.range:2; for(let i=0;i<=40;i++){ const a=i/40*TAU+Math.atan2(t.x-t.rx,t.z-t.rz); pts.push(new THREE.Vector3(t.rx+Math.sin(a)*R,Y,t.rz+Math.cos(a)*R)); } }
-  else if(t.route==='line' && t.rx!==undefined){ pts.push(new THREE.Vector3(t.x,Y,t.z),new THREE.Vector3(t.rx,Y,t.rz)); }
-  else for(let i=0;i<=72;i++){ const q=routeAt(t,i/72*TAU); pts.push(new THREE.Vector3(q[0],Y,q[1])); }
-  routeL=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xfff2b0,transparent:true,opacity:.9,depthTest:false})); routeL.renderOrder=5; scene.add(routeL); }
+/* Flugbahn am Boden zeigen: heller Mittelstreifen, breiter Streifen für die Trefferzone, laufende Pfeile in Flugrichtung.
+   pv = {x,z} zeigt eine Vorschau mit einem noch nicht gesetzten Zielpunkt. Beim Setzen kommt der Kreis dazu, wie weit der Punkt entfernt sein darf. */
+const ROUTE_MAX=7;
+function routeClamp(t,x,z){ let dx=x-t.x, dz=z-t.z; const L=Math.hypot(dx,dz); if(L>ROUTE_MAX){ dx*=ROUTE_MAX/L; dz*=ROUTE_MAX/L; } return {x:Math.max(-COLS/2,Math.min(COLS/2,t.x+dx)),z:Math.max(-ROWS/2,Math.min(ROWS/2,t.z+dz))}; }
+function routeShow(t,pv){
+  if(routeL){ scene.remove(routeL); routeL.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); routeL=null; }
+  if(!t || !t.crafts || !towers.includes(t)) return;
+  const g=routeL=new THREE.Group(), Y=.05, heli=t.type==='heli', R=t.stats?t.stats.range:2, setting=state.setPt===t, COL=0xffe27a;
+  const mat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
+  const ribbon=(pts,hw,y,c,o,ro)=>{ const v=[], n=pts.length; for(let i=0;i<n;i++){ const a=pts[Math.max(0,i-1)], b=pts[Math.min(n-1,i+1)]; let dx=b.x-a.x, dz=b.z-a.z; const L=Math.hypot(dx,dz)||1; dx/=L; dz/=L; v.push(pts[i].x-dz*hw,y,pts[i].z+dx*hw, pts[i].x+dz*hw,y,pts[i].z-dx*hw); }
+    const ix=[]; for(let i=0;i<n-1;i++){ const k=i*2; ix.push(k,k+1,k+2, k+1,k+3,k+2); } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); ge.setIndex(ix); const m=new THREE.Mesh(ge,mat(c,o)); m.renderOrder=ro; g.add(m); return m; };
+  const circle=(x,z,r,n)=>{ const p=[]; for(let i=0;i<=n;i++){ const a=i/n*TAU; p.push({x:x+Math.sin(a)*r,z:z+Math.cos(a)*r}); } return p; };
+  const end=pv||(t.rx!==undefined?{x:t.rx,z:t.rz}:null); let pts=[], ping=false;
+  if(heli){ if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; const d=new THREE.Mesh(new THREE.CircleGeometry(R,40),mat(COL,.16)); d.rotation.x=-Math.PI/2; d.position.set(end.x,Y,end.z); d.renderOrder=4; g.add(d); ribbon(circle(end.x,end.z,R,48),.04,Y+.01,COL,.9,5); } }
+  else if(t.route==='line'){ if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; } }
+  else for(let i=0;i<=72;i++){ const q=routeAt(t,i/72*TAU); pts.push({x:q[0],z:q[1]}); }
+  if(pts.length>1){ if(!heli) ribbon(pts,R,Y,COL,.2,4); ribbon(pts,.045,Y+.012,COL,.95,5); }
+  if(end && (heli||t.route==='line')){ ribbon(circle(end.x,end.z,.28,20),.05,Y+.02,0xffffff,.95,6); ribbon(circle(end.x,end.z,.1,10),.05,Y+.02,0xffffff,.95,6); }
+  if(setting) ribbon(circle(t.x,t.z,ROUTE_MAX,80),.035,Y+.005,0xffffff,.45,5);                                              // so weit darf der Punkt entfernt sein
+  /* Pfeile, die in Flugrichtung über die Bahn laufen */
+  const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z)); const total=cum[cum.length-1]||0, arrows=[];
+  if(total>.5 && !heli){ const ag=new THREE.BufferGeometry(); ag.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.24, -.17,0,-.14, 0,0,-.05, 0,0,.24, 0,0,-.05, .17,0,-.14],3)); const n=Math.max(3,Math.min(14,Math.round(total*(ping?2:1)/1.5)));
+    for(let i=0;i<n;i++){ const a=new THREE.Mesh(ag,mat(0xffffff,.95)); a.renderOrder=7; g.add(a); arrows.push(a); } }
+  g.userData={pts,cum,total,ping,arrows,t:0}; scene.add(g); routeTick(0);
+}
+function routeTick(dt){ if(!routeL) return; const u=routeL.userData; if(!u.arrows.length) return; u.t+=dt; const L=u.total, span=u.ping?L*2:L, n=u.arrows.length;
+  for(let i=0;i<n;i++){ let s=(u.t*1.6+i*span/n)%span, back=false; if(u.ping && s>L){ s=span-s; back=true; } let k=1; while(k<u.cum.length-1 && u.cum[k]<s) k++; const a=u.pts[k-1], b=u.pts[k], seg=(u.cum[k]-u.cum[k-1])||1, f=(s-u.cum[k-1])/seg, ar=u.arrows[i];
+    ar.position.set(a.x+(b.x-a.x)*f,.075,a.z+(b.z-a.z)*f); ar.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+(back?Math.PI:0); } }
+/* Zielpunkt setzen: Banner oben, Vorschau folgt Maus oder Finger */
+function routeAsk(t){ state.setPt=t; state.ptPrev=null; if(state.build) setBuild(null); if(PHONE && !fold) setFold(true,true); routeShow(t); updateUI(); }
+function routeDone(){ const t=state.setPt, p=state.ptPrev; state.setPt=null; state.ptPrev=null; if(t && p && towers.includes(t)){ if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:t.route||'circle',x:p.x,z:p.z}); t.rx=p.x; t.rz=p.z; } else setRoute(t,t.route,p.x,p.z); buzz(12); sfx('build'); } routeShow(state.sel||t); if(!state.sel && t) setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },3500); updateUI(); }
+function routeFlash(t,ms){ routeShow(t); setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },ms||4000); }
 function showRing(t){ routeShow(t); if(t && t.crafts){ ringSel.visible=false; return; } const rng=rangeOf(t); ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); } }
 function showSel(){
   const t=state.sel; selFrame.visible=selArrow.visible=!!t;
@@ -223,6 +251,7 @@ canvas.addEventListener('pointermove',e=>{
     if(pan.one && !pan.active){ if(down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>10 && !peek) pan.active=true; else return; }
     const x0=view.x, z0=view.z, nowT=performance.now(), dtp=Math.max(.008,(nowT-pan.t)/1000); pan.t=nowT;
     anchorTo(pan.A,e.clientX,e.clientY); pan.vx=pan.vx*.5+(view.x-x0)/dtp*.5; pan.vz=pan.vz*.5+(view.z-z0)/dtp*.5; return; }
+  if(state.setPt && e.pointerType==='mouse' && !pan){ const p=pointAt(e.clientX,e.clientY); if(p){ const q=routeClamp(state.setPt,p.x,p.z); if(!state.ptPrev || Math.hypot(q.x-state.ptPrev.x,q.z-state.ptPrev.z)>.05){ state.ptPrev=q; routeShow(state.setPt,q); } } }
   if(drag && drag.mode==='ghost'){ if(drag.moved || (down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)){ drag.moved=true; edge={x:e.clientX,y:e.clientY}; ghostTo(e.clientX,e.clientY); } return; }
   const c=cellAt(e.clientX,e.clientY);
   if(drag){ if(drag.mode==='draft' && !drag.active && down && Math.hypot(e.clientX-down.x,e.clientY-down.y)<12) return; edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
@@ -251,7 +280,7 @@ canvas.addEventListener('pointerup',e=>{
   if(moved>14 || state.over || !state.started || state.menu) return;
   if(e.button===2){ if(state.build) setBuild(null); else if(state.aim){ state.aim=false; updateUI(); } else deselect(); return; }
   const cell=cellAt(e.clientX,e.clientY), b=state.build;
-  if(state.setPt){ const t=state.setPt, p=pointAt(e.clientX,e.clientY); state.setPt=null; if(p && towers.includes(t)){ if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:t.route||'circle',x:p.x,z:p.z}); t.rx=p.x; t.rz=p.z; } else setRoute(t,t.route,p.x,p.z); buzz(12); sfx('ui'); } routeShow(state.sel); updateUI(); return; }      // Schwebepunkt oder Flugstrecke setzen
+  if(state.setPt){ const t=state.setPt, p=pointAt(e.clientX,e.clientY); if(p && towers.includes(t)){ state.ptPrev=routeClamp(t,p.x,p.z); if(e.pointerType==='mouse') routeDone(); else { routeShow(t,state.ptPrev); buzz(8); updateUI(); } } return; }      // Maus: Klick setzt den Punkt. Finger: Tipp zeigt die Vorschau, «Übernehmen» setzt ihn
   if(state.pingMode){ state.pingMode=false; const p=pointAt(e.clientX,e.clientY); if(p) netPing(p.x,p.z); return; }
   if(state.aim){ const p=pointAt(e.clientX,e.clientY); state.aim=false; if(p&&cell){ p.y=0; useAbility(p); } updateUI(); return; }
   if(state.fuse){ const o=occAt(cell); if(o&&canFuse(state.fuse,o)){ const a=state.fuse; fuse(a,o); if(!towers.some(x=>canFuse(a,x))) state.fuse=null; showSel(); updateUI(); } else { state.fuse=null; showSel(); updateUI(); } return; }

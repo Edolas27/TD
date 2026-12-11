@@ -266,7 +266,9 @@ function place(c,r){
   if(def.wire){ const p=FREE()?cellPos(c,r):cellPos(Math.round(c),Math.round(r)); addMine(p.x,p.z,{dmg:def.dmg,slow:def.slow,uses:def.uses},null,0x8a8f88,true); sfx('build'); buzz(12); updateGhost(); updateUI(); return null; }
   { const p=cellPos(c,r); for(let i=mines.length-1;i>=0;i--) if(Math.abs(mines[i].x-p.x)<.1&&Math.abs(mines[i].z-p.z)<.1) dropMine(i); }
   const t=newTower(state.build,c,r,{lv:[0,0,0,0],spent:cost,c,r}); undo.push(t); sfx('build'); buzz(12);
-  recomputePaths(); updateGhost(); updateUI(); return null;
+  recomputePaths(); updateGhost(); updateUI();
+  if(t.type==='heli') routeAsk(t); else if(t.type==='air'){ routeFlash(t,4500); toast('So kreist das Flugzeug. Andere Flugbahnen kommen mit den Ausbauten.',3800); }      // Heliport: gleich den Schwebepunkt wählen lassen. Flugplatz: Bahn kurz zeigen
+  return null;
 }
 function tryPlace(c,r){ const why=place(c,r); if(why) toast(why); }
 /* Regel: ein Hauptpfad bis V, ein Nebenpfad bis II. In einer Fusion kommen keine neuen Pfade dazu. */

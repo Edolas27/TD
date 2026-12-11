@@ -5,8 +5,8 @@ const barKeys = () => TOWER_KEYS.filter(k=>TOWERS[k].cat===state.tab && (MAP.mod
 function buildBar(){
   const keys=barKeys(), raze=state.tab==='b'&&MAP.mode==='maze';
   $('towers').innerHTML=`<div class="tabsw"><button class="a tabb ${state.tab==='w'?'hot':''}" data-tab="w">Waffen</button><button class="a tabb ${state.tab==='b'?'hot':''}" data-tab="b">Bauten</button></div>`
-    +keys.map((k,i)=>`<button class="tb" data-k="${k}"><span class="k">${i<9?i+1:''}</span>${thumbTag(k)}${TOWERS[k].name}<span class="c">${price(TOWERS[k].cost)}</span></button>`).join('')
-    +(raze?`<button class="tb" data-k="raze"><span class="k">X</span><span class="x">✕</span>Abriss<span class="c">Mauern</span></button>`:'');
+    +keys.map((k,i)=>`<button class="tb" data-k="${k}" title="${esc(TOWERS[k].desc||'')}"><span class="k">${i<9?i+1:''}</span>${thumbTag(k)}<span class="n">${TOWERS[k].name}</span><span class="c">${price(TOWERS[k].cost)}</span></button>`).join('')
+    +(raze?`<button class="tb" data-k="raze" title="Eigene Mauern und Stacheldraht wieder abreissen"><span class="k">X</span><span class="x">✕</span><span class="n">Abriss</span><span class="c">Mauern</span></button>`:'');
 }
 $('towers').addEventListener('wheel',e=>{ const el=$('towers'); if(el.scrollWidth>el.clientWidth){ el.scrollLeft+=e.deltaY||e.deltaX; e.preventDefault(); } },{passive:false});      // Mausrad blättert durch die Leiste
 $('towers').addEventListener('click',e=>{ const tb=e.target.closest('.tabb'); if(tb){ state.tab=tb.dataset.tab; buildBar(); updateUI(); return; } const b=e.target.closest('.tb'); if(b){ setBuild(b.dataset.k); if(PHONE && state.build && !fold) setFold(true,true); } });      // Handy: nach der Wahl klappt die Leiste ein, damit man die Karte sieht
@@ -22,7 +22,6 @@ function showMore(){
   el.innerHTML=`<button class="a ${state.auto?'hot':''}" data-m="auto">Auto-Wellen: ${state.auto?'an':'aus'}</button>
     <button class="a" data-m="center">Ganze Karte zeigen</button>
     <button class="a" data-m="sound">Ton einstellen</button>
-    ${innerWidth>innerHeight*1.3?`<button class="a" data-m="rail">Bauleiste: ${prefs.rail?'rechts':'unten'}</button>`:''}
     ${NET.on?'<button class="a" data-m="ping">Ping: Feld markieren</button>':''}
     ${fsOk&&!standalone?'<button class="a" data-m="full">Vollbild</button>':''}
     <button class="a" data-m="home">${NET.on?'Raum verlassen':'Startmenü'}</button>`;
@@ -33,7 +32,7 @@ $('bSound').addEventListener('click',()=>{ if(!ov.classList.contains('hide') && 
 $('more').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const m=b.dataset.m; $('more').hidden=true;
   if(m==='auto') $('bAuto').click(); if(m==='center') viewTo(1,0,0); if(m==='sound') showSound('game'); if(m==='full') toggleFull(); if(m==='home') $('bHome').click();
   if(m==='ping'){ state.pingMode=true; toast('Tippe das Feld an, das du markieren willst'); }
-  if(m==='rail'){ prefs.rail=!prefs.rail; save(); fitCamera(); } });
+  });
 addEventListener('pointerdown',e=>{ if(!$('more').hidden && !e.target.closest('#more,#bMore')) $('more').hidden=true; },true);
 let plT=0, swY=null;
 selEl.addEventListener('touchstart',e=>{ swY=PHONE&&selEl.scrollTop<=0?e.touches[0].clientY:null; },{passive:true});
@@ -66,7 +65,7 @@ function abilClick(){
 }
 $('abil').addEventListener('click',abilClick);
 
-infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ touchPlace(); return; } if(b&&b.dataset.act==='fetch'){ ghostFetch(); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; state.setPt=null; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
+infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ touchPlace(); return; } if(b&&b.dataset.act==='fetch'){ ghostFetch(); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; if(state.setPt){ state.setPt=null; state.ptPrev=null; routeShow(state.sel); } updateUI(); } if(b&&b.dataset.act==='ptok'){ routeDone(); return; } if(b&&b.dataset.act==='hero') setBuild('hero'); });
 let pipInfo = null; const selTab={t:null,p:0};
 selEl.addEventListener('click',e=>{
   const t=state.sel; if(!t) return;
@@ -79,8 +78,8 @@ selEl.addEventListener('click',e=>{
   if(a==='close') deselect();
   if(a==='mode'){ const i=MODES.findIndex(m=>m[0]===t.mode); t.mode=MODES[(i+1)%MODES.length][0]; if(NET.client) netSend({t:'cmd',a:'mode',id:t.id,m:t.mode}); updateUI(); }
   if(a==='split') split(t);
-  if(a==='route'){ const rs=routesOf(t); if(rs.length<2) toast('Weitere Flugbahnen kommen mit den Ausbauten: Jagdflieger II, Bomber II, Aufklärer II',3600); else { const nx=rs[(rs.indexOf(t.route||'circle')+1)%rs.length]; if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:nx}); t.route=nx; } else setRoute(t,nx); if(nx==='line' && t.rx===undefined){ state.setPt=t; toast('Tippe auf die Karte: Dorthin fliegt das Flugzeug und wieder zurück',3600); } routeShow(t); updateUI(); } }
-  if(a==='point'){ state.setPt=state.setPt===t?null:t; if(state.setPt) toast(t.type==='heli'?'Tippe auf die Karte: Dort schwebt der Hubschrauber':'Tippe auf die Karte: Dorthin fliegt das Flugzeug und wieder zurück',3400); updateUI(); }
+  if(a==='route'){ const rs=routesOf(t); if(rs.length<2) toast('Weitere Flugbahnen kommen mit den Ausbauten: Jagdflieger II, Bomber II, Aufklärer II',3600); else { const nx=rs[(rs.indexOf(t.route||'circle')+1)%rs.length]; if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:nx}); t.route=nx; } else setRoute(t,nx); if(nx==='line' && t.rx===undefined) routeAsk(t); else routeShow(t); updateUI(); } }
+  if(a==='point'){ if(state.setPt===t){ state.setPt=null; state.ptPrev=null; routeShow(t); updateUI(); } else routeAsk(t); }
   if(a==='fuse'){
     if(state.fuse){ state.fuse=null; }
     else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad auf Stufe V');
@@ -100,7 +99,7 @@ let lastInfo='', lastSel='';
 function setInfo(){
   let h='';
   const b=state.build;
-  if(state.setPt) h=`<div class="t"><b>${state.setPt.type==='heli'?'Schwebepunkt':'Flugstrecke'}:</b> Tippe auf die Karte. Der Punkt darf höchstens 7 Felder von der Basis entfernt sein.</div><button class="a" data-act="cancel">Abbrechen</button>`;
+  if(state.setPt){ const hl=state.setPt.type==='heli'; h=`<div class="t"><b>${hl?'Schwebepunkt':'Flugstrecke'}:</b> ${state.ptPrev&&state.touch?'So fliegt '+(hl?'er':'es')+'. Passt das? Sonst tippe woanders hin.':(hl?'Tippe auf die Karte, wo der Hubschrauber schweben soll.':'Tippe auf die Karte, wohin das Flugzeug fliegen soll.')+' Höchstens 7 Felder von der Basis, der weisse Kreis zeigt die Grenze.'}</div>${state.ptPrev&&state.touch?'<button class="a hot" data-act="ptok">Übernehmen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
   else if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
   else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${state.touch?'<button class="a" data-act="fetch">Hierher holen</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
@@ -381,7 +380,6 @@ function startMatch(cfg){
   Object.assign(state,{menu:false,started:true,paused:false,over:false,tab:'w',netRun:0,acting:0});
   ov.classList.add('hide'); recomputePaths(); buildBar(); lastInfo=lastSel=''; resetView(); wake(true); fpsAcc=fpsN=0; updateUI(); fitCamera(); sfx('wave'); drawPlayers();
   setBuild('hero'); toast(`Platziere deinen Spezialisten: ${hero.def.name}`);
-  if(PHONE && innerWidth>innerHeight*1.3 && !prefs.rail && !prefs.railTip){ prefs.railTip=1; save(); setTimeout(()=>{ if(state.started&&!state.menu) toast('Tipp: Unter ☰ lässt sich die Bauleiste nach rechts legen, dann ist das Feld grösser',5200); },7000); }
 }
 /* Herunterladen und Versionshinweis: die Einzeldatei liegt auf GitHub Pages, version.json nennt dort die neueste Version */
 const HOME='https://edolas27.github.io/TD/', ON_PAGES=/github\.io$/.test(location.hostname); let farVer=null;

@@ -262,15 +262,29 @@ body.phone .tb{min-width:66px;height:56px;width:auto} body.phone .tb img{width:2
 body.phone .tabb{height:25px}
 body.phone #abil{width:78px} body.phone #wave{min-width:92px}
 body.phone #bigprev{display:none}
-/* Bauleiste rechts als Schiene (nur Querformat, im Mehr-Menü umschaltbar) */
-body.rail #bottom{left:auto;top:var(--th,46px);width:calc(176px + env(safe-area-inset-right));border-top:0;border-left:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;display:flex;flex-direction:column;box-shadow:-3px 0 0 #0007}
-body.rail #row{flex:1;flex-direction:column;min-height:0;padding:6px}
-body.rail #towers{flex:1 1 0;flex-wrap:wrap;align-content:flex-start;overflow-x:hidden;overflow-y:auto;min-height:0}
-body.rail .tabsw{flex-direction:row;width:100%} body.rail .tabb{flex:1;padding:0 2px}
-body.rail .tb{width:calc(50% - 3px);min-width:0;height:46px;font-size:10.5px;padding:0 1px;letter-spacing:-.2px} body.rail .tb img{width:20px;height:20px} body.rail .tb .x{line-height:20px;font-size:17px}
-body.rail #abil,body.rail #wave{width:100%;height:40px;min-width:0;flex:none}
+/* Auswahlmenü als Leiste am rechten Rand (Querformat): grosse Kacheln in zwei Spalten, mit der Lasche links ein- und ausklappbar */
+body.rail{--sw:304px} body.rail.phone{--sw:232px}
+body.rail #bottom{left:auto;top:var(--th,46px);width:calc(var(--sw) + env(safe-area-inset-right));border-top:0;border-left:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;display:flex;flex-direction:column;box-shadow:-3px 0 0 #0007}
+body.rail #row{flex:1;flex-direction:column;min-height:0;padding:8px;gap:8px}
+body.rail #towers{flex:1 1 0;flex-wrap:wrap;align-content:flex-start;overflow-x:hidden;overflow-y:auto;min-height:0;gap:8px;scrollbar-width:thin}
+body.rail .tabsw{flex-direction:row;width:100%;gap:8px} body.rail .tabb{flex:1;padding:0 2px;height:38px;font-size:14px}
+body.rail .tb{width:calc(50% - 4px);min-width:0;height:118px;font-size:13.5px;padding:6px 3px 4px;white-space:normal;text-align:center;gap:1px;border-radius:14px} body.rail .tb img{width:64px;height:64px} body.rail .tb .x{line-height:64px;font-size:40px}
+body.rail .tb .n{font-weight:700;line-height:1.1} body.rail .tb .c{font-size:14px} body.rail .tb .k{font-size:12px;top:5px;left:8px}
+body.rail.phone .tabb{height:30px;font-size:12.5px} body.rail.phone #row{padding:6px;gap:6px} body.rail.phone #towers,body.rail.phone .tabsw{gap:6px}
+body.rail.phone .tb{width:calc(50% - 3px);height:86px;font-size:11.5px;padding:3px 2px;border-radius:12px} body.rail.phone .tb img{width:46px;height:46px} body.rail.phone .tb .x{line-height:46px;font-size:30px} body.rail.phone .tb .c{font-size:12px}
+body.rail #abil,body.rail #wave{width:100%;height:50px;min-width:0;flex:none} body.rail.phone #abil,body.rail.phone #wave{height:40px}
 body.rail #abil small,body.rail #wave small{display:inline;margin-left:5px}
-body.rail #info{position:fixed;left:0;bottom:0;right:calc(176px + env(safe-area-inset-right));background:#161b12e8;border-top:1px solid var(--line);border-bottom:0;height:calc(30px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 10px)}
+body.rail #info{position:fixed;left:0;bottom:0;right:var(--rw,0px);background:#161b12e8;border-top:1px solid var(--line);border-bottom:0;height:calc(40px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + 10px)}
+body.rail.phone #info{height:calc(30px + env(safe-area-inset-bottom))}
+body.rail #bottom #bFold{display:flex;align-items:center;justify-content:center;position:absolute;left:-30px;top:calc(50% - 46px);width:30px;height:92px;padding:0;border-radius:12px 0 0 12px;border:1px solid var(--line);border-right:0;background:linear-gradient(#2c3524,#161b12);color:var(--txt);font-size:15px;font-weight:800;box-shadow:-3px 0 0 #0007;cursor:pointer}
+body.rail #panel{right:calc(var(--rw,0px) + 10px)}
+/* eingeklappt: nur die Lasche und unten rechts Welle und Fähigkeit bleiben */
+body.rail.fold #bottom{top:auto;bottom:calc(46px + env(safe-area-inset-bottom));width:auto;background:none;border:0;box-shadow:none;padding:0 calc(env(safe-area-inset-right) + 8px) 0 0;display:block}
+body.rail.phone.fold #bottom{bottom:calc(36px + env(safe-area-inset-bottom))}
+body.rail.fold #row{flex-direction:column;padding:0;gap:6px} body.rail.fold #towers{display:none}
+body.rail.fold #info{flex:none;border-top:1px solid var(--line)}
+body.rail.fold #abil,body.rail.fold #wave{width:170px;height:46px} body.rail.phone.fold #abil,body.rail.phone.fold #wave{width:138px;height:38px}
+body.rail.fold #bottom #bFold{position:fixed;left:auto;right:0;top:calc(50% - 70px);width:38px;height:140px;writing-mode:vertical-rl;font-size:14px;letter-spacing:.5px}
 /* Spielerliste: am Handy nur Farbpunkt und Gold, Antippen klappt auf */
 body.phone #plist{top:calc(env(safe-area-inset-top) + 9px);z-index:4;flex-wrap:nowrap}
 body.phone #plist.open{top:var(--pt,56px);flex-wrap:wrap}
@@ -341,6 +355,15 @@ body.phone #panel.min{grid-template-columns:1fr}
 
 .vol{display:grid;grid-template-columns:minmax(110px,150px) 1fr 34px;align-items:center;gap:10px;margin:8px 0;font-size:14px}.vol input{width:100%;height:30px;accent-color:#d9b23a}.vol b{text-align:right;font-variant-numeric:tabular-nums}
 .newv{margin:10px 0 0;padding:8px 10px;border:1px solid #d9b23a;border-radius:8px;background:rgba(217,178,58,.12);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#hintb{position:fixed;z-index:6;left:calc((100vw - var(--rw,0px))/2);top:calc(var(--pt,56px) + 6px);transform:translateX(-50%);max-width:calc(100vw - var(--rw,0px) - 24px);padding:12px 20px;border-radius:14px;font-weight:800;font-size:17px;text-align:center;color:#1b1608;background:linear-gradient(#ffe27a,#f2b82e);border:2px solid #fff3;border-bottom:4px solid #8a5f08;box-shadow:0 6px 18px #0008;animation:hintp 1.1s ease-in-out infinite;pointer-events:none}
+#hintb[hidden]{display:none} body.phone #hintb{font-size:14px;padding:8px 14px}
+@keyframes hintp{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.045)}}
+body.rail.phone #row{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto} body.rail.phone #towers{grid-column:1/3} body.rail.phone #abil[hidden]+#wave{grid-column:1/3} body.rail.phone #wave small{display:block;margin:0}
+body.rail.phone.fold #row{display:flex}
+body.rail .tb img{width:78px;height:78px;margin:-6px 0 -4px} body.rail.phone .tb img{width:56px;height:56px;margin:-5px 0 -4px}
+body.pick #panel{display:none}
+body.rail .tb{overflow:hidden} body.rail .tb img{transform:scale(1.5)} body.rail .tb .n,body.rail .tb .c,body.rail .tb .k{position:relative;z-index:1}
+body.rail .tb .k{position:absolute;z-index:1} body.rail .tb .n{text-shadow:0 1px 3px #000,0 0 6px #000a}
 </style>
 <style>
 /* =====================================================================
@@ -561,6 +584,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="more" hidden></div>
 <div id="coach" hidden></div>
 <div id="netb" hidden></div>
+<div id="hintb" hidden></div>
 <button class="a" id="bCenter" hidden>⌖ Ganze Karte</button>
 <div id="rot"><div class="ico">📱</div><div>Bitte das Handy quer halten</div><small id="rotS"></small></div>
 
@@ -581,7 +605,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='11.12. – 52', GAME_NAME='Crossfire';</script>
+<script>const VERSION='11.12. – 53', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -2979,7 +3003,9 @@ function place(c,r){
   if(def.wire){ const p=FREE()?cellPos(c,r):cellPos(Math.round(c),Math.round(r)); addMine(p.x,p.z,{dmg:def.dmg,slow:def.slow,uses:def.uses},null,0x8a8f88,true); sfx('build'); buzz(12); updateGhost(); updateUI(); return null; }
   { const p=cellPos(c,r); for(let i=mines.length-1;i>=0;i--) if(Math.abs(mines[i].x-p.x)<.1&&Math.abs(mines[i].z-p.z)<.1) dropMine(i); }
   const t=newTower(state.build,c,r,{lv:[0,0,0,0],spent:cost,c,r}); undo.push(t); sfx('build'); buzz(12);
-  recomputePaths(); updateGhost(); updateUI(); return null;
+  recomputePaths(); updateGhost(); updateUI();
+  if(t.type==='heli') routeAsk(t); else if(t.type==='air'){ routeFlash(t,4500); toast('So kreist das Flugzeug. Andere Flugbahnen kommen mit den Ausbauten.',3800); }      // Heliport: gleich den Schwebepunkt wählen lassen. Flugplatz: Bahn kurz zeigen
+  return null;
 }
 function tryPlace(c,r){ const why=place(c,r); if(why) toast(why); }
 /* Regel: ein Hauptpfad bis V, ein Nebenpfad bis II. In einer Fusion kommen keine neuen Pfade dazu. */
@@ -3832,10 +3858,11 @@ let fold=!!prefs.fold;                                  // Handy: Bauleiste eing
 function setFold(v,temp){ fold=!!v; if(!temp){ prefs.fold=fold; save(); } lastInfo=''; fitCamera(); if(MAP&&state.started) updateUI(); }
 $('bFold').addEventListener('click',()=>{ setFold(!fold); sfx('ui'); });
 { let sw=null; botEl.addEventListener('touchstart',e=>{ const t=e.touches[0]; sw={x:t.clientX,y:t.clientY}; },{passive:true});      // nach oben wischen klappt auf, nach unten zu
-  botEl.addEventListener('touchend',e=>{ if(!sw||!PHONE) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y; sw=null; if(Math.abs(dy)>28 && Math.abs(dy)>Math.abs(dx)*1.5 && !document.body.classList.contains('rail')){ if(dy<0&&fold) setFold(false); else if(dy>0&&!fold) setFold(true); } },{passive:true}); }
+  botEl.addEventListener('touchend',e=>{ if(!sw||!PHONE) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y; sw=null; if(Math.abs(dy)>28 && Math.abs(dy)>Math.abs(dx)*1.5 && !document.body.classList.contains('rail')){ if(dy<0&&fold) setFold(false); else if(dy>0&&!fold) setFold(true); }
+    else if(Math.abs(dx)>34 && Math.abs(dx)>Math.abs(dy)*1.5 && document.body.classList.contains('rail')){ if(dx>0&&!fold) setFold(true); else if(dx<0&&fold) setFold(false); } },{passive:true}); }
 function layout(){                // Handy-Layout, Schiene und Dreh-Hinweis an die Fenstergrösse anpassen
-  const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=ph&&!!prefs.rail&&W>Hh*1.3&&!fold, cl=document.body.classList;
-  cl.toggle('fold',fold&&ph); if($('bFold')) $('bFold').textContent=fold?'▲ Bauen':'▼';
+  const W=innerWidth, Hh=innerHeight, ph=Hh<=520||W<=700, rail=W>Hh*1.15&&W>=620, cl=document.body.classList;      // Querformat: Auswahlmenü als ausklappbare Leiste am rechten Rand
+  cl.toggle('fold',fold&&(ph||rail)); if($('bFold')){ $('bFold').textContent=rail?(fold?'◀ Bauen':'▶'):(fold?'▲ Bauen':'▼'); $('bFold').title=fold?'Auswahl ausklappen (B)':'Auswahl einklappen (B)'; }
   const turn=coarse && W<Hh && Math.min(W,Hh)<560 && state.started && !state.menu && !state.over;
   if(ph!==PHONE || rail!==cl.contains('rail')){ PHONE=ph; cl.toggle('phone',ph); cl.toggle('rail',rail); lastSel=''; lastInfo=''; $('more').hidden=true; if(MAP&&state.started) updateUI(); }
   if(turn!==cl.contains('turn')){ cl.toggle('turn',turn);
@@ -3846,8 +3873,8 @@ function fitCamera(){
   layout();
   const W=innerWidth, Hh=innerHeight; renderer.setSize(W,Hh); camera.aspect=W/Hh;
   const rail=document.body.classList.contains('rail'), br=botEl.getBoundingClientRect(), tb=topEl.getBoundingClientRect().bottom;
-  const top=tb+8, bot=(rail?infoEl.getBoundingClientRect().top:br.top)-8, cy=(top+bot)/2, x0=6, x1=(rail?br.left:W)-6, cx=(x0+x1)/2, rs=document.documentElement.style;
-  rs.setProperty('--pt',(top+2)+'px'); rs.setProperty('--pb',(Hh-bot+2)+'px'); rs.setProperty('--th',tb+'px'); rs.setProperty('--rw',(rail?W-br.left:0)+'px');
+  const open=rail&&!fold, top=tb+8, bot=(rail?infoEl.getBoundingClientRect().top:br.top)-8, cy=(top+bot)/2, x0=6, x1=(open?br.left:W)-6, cx=(x0+x1)/2, rs=document.documentElement.style;
+  rs.setProperty('--pt',(top+2)+'px'); rs.setProperty('--pb',(Hh-bot+2)+'px'); rs.setProperty('--th',tb+'px'); rs.setProperty('--rw',(open?W-br.left:0)+'px');
   view.ox=W/2-cx; view.oy=Hh/2-cy; view.lift=0; view.area={x0,x1,y0:top,y1:bot}; setOffset();
   const portrait=W<Hh*.9, a=THREE.MathUtils.degToRad(62);
   const dir=portrait?new THREE.Vector3(Math.cos(a),Math.sin(a),0):new THREE.Vector3(0,Math.sin(a),Math.cos(a));
@@ -3935,11 +3962,38 @@ function updateGhost(){
 const rangeOf = t => !t ? 0 : t.type==='hero' ? (t.h.id==='eng'?3.2*t.h.am:['cmd','ice','smith','scout'].includes(t.h.id)?HERO_AURA*t.h.am:HERO_RANGE) : t.stats ? t.stats.range : 0;
 /* Flugbahn des gewählten Flugplatzes oder Schwebepunkt des Hubschraubers als Linie auf der Karte */
 let routeL=null;
-function routeShow(t){ if(routeL){ scene.remove(routeL); routeL.geometry.dispose(); routeL.material.dispose(); routeL=null; } if(!t || !t.crafts || !towers.includes(t)) return; const pts=[], Y=.06;
-  if(t.type==='heli'){ pts.push(new THREE.Vector3(t.x,Y,t.z)); const R=t.stats?t.stats.range:2; for(let i=0;i<=40;i++){ const a=i/40*TAU+Math.atan2(t.x-t.rx,t.z-t.rz); pts.push(new THREE.Vector3(t.rx+Math.sin(a)*R,Y,t.rz+Math.cos(a)*R)); } }
-  else if(t.route==='line' && t.rx!==undefined){ pts.push(new THREE.Vector3(t.x,Y,t.z),new THREE.Vector3(t.rx,Y,t.rz)); }
-  else for(let i=0;i<=72;i++){ const q=routeAt(t,i/72*TAU); pts.push(new THREE.Vector3(q[0],Y,q[1])); }
-  routeL=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xfff2b0,transparent:true,opacity:.9,depthTest:false})); routeL.renderOrder=5; scene.add(routeL); }
+/* Flugbahn am Boden zeigen: heller Mittelstreifen, breiter Streifen für die Trefferzone, laufende Pfeile in Flugrichtung.
+   pv = {x,z} zeigt eine Vorschau mit einem noch nicht gesetzten Zielpunkt. Beim Setzen kommt der Kreis dazu, wie weit der Punkt entfernt sein darf. */
+const ROUTE_MAX=7;
+function routeClamp(t,x,z){ let dx=x-t.x, dz=z-t.z; const L=Math.hypot(dx,dz); if(L>ROUTE_MAX){ dx*=ROUTE_MAX/L; dz*=ROUTE_MAX/L; } return {x:Math.max(-COLS/2,Math.min(COLS/2,t.x+dx)),z:Math.max(-ROWS/2,Math.min(ROWS/2,t.z+dz))}; }
+function routeShow(t,pv){
+  if(routeL){ scene.remove(routeL); routeL.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); routeL=null; }
+  if(!t || !t.crafts || !towers.includes(t)) return;
+  const g=routeL=new THREE.Group(), Y=.05, heli=t.type==='heli', R=t.stats?t.stats.range:2, setting=state.setPt===t, COL=0xffe27a;
+  const mat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
+  const ribbon=(pts,hw,y,c,o,ro)=>{ const v=[], n=pts.length; for(let i=0;i<n;i++){ const a=pts[Math.max(0,i-1)], b=pts[Math.min(n-1,i+1)]; let dx=b.x-a.x, dz=b.z-a.z; const L=Math.hypot(dx,dz)||1; dx/=L; dz/=L; v.push(pts[i].x-dz*hw,y,pts[i].z+dx*hw, pts[i].x+dz*hw,y,pts[i].z-dx*hw); }
+    const ix=[]; for(let i=0;i<n-1;i++){ const k=i*2; ix.push(k,k+1,k+2, k+1,k+3,k+2); } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); ge.setIndex(ix); const m=new THREE.Mesh(ge,mat(c,o)); m.renderOrder=ro; g.add(m); return m; };
+  const circle=(x,z,r,n)=>{ const p=[]; for(let i=0;i<=n;i++){ const a=i/n*TAU; p.push({x:x+Math.sin(a)*r,z:z+Math.cos(a)*r}); } return p; };
+  const end=pv||(t.rx!==undefined?{x:t.rx,z:t.rz}:null); let pts=[], ping=false;
+  if(heli){ if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; const d=new THREE.Mesh(new THREE.CircleGeometry(R,40),mat(COL,.16)); d.rotation.x=-Math.PI/2; d.position.set(end.x,Y,end.z); d.renderOrder=4; g.add(d); ribbon(circle(end.x,end.z,R,48),.04,Y+.01,COL,.9,5); } }
+  else if(t.route==='line'){ if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; } }
+  else for(let i=0;i<=72;i++){ const q=routeAt(t,i/72*TAU); pts.push({x:q[0],z:q[1]}); }
+  if(pts.length>1){ if(!heli) ribbon(pts,R,Y,COL,.2,4); ribbon(pts,.045,Y+.012,COL,.95,5); }
+  if(end && (heli||t.route==='line')){ ribbon(circle(end.x,end.z,.28,20),.05,Y+.02,0xffffff,.95,6); ribbon(circle(end.x,end.z,.1,10),.05,Y+.02,0xffffff,.95,6); }
+  if(setting) ribbon(circle(t.x,t.z,ROUTE_MAX,80),.035,Y+.005,0xffffff,.45,5);                                              // so weit darf der Punkt entfernt sein
+  /* Pfeile, die in Flugrichtung über die Bahn laufen */
+  const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z)); const total=cum[cum.length-1]||0, arrows=[];
+  if(total>.5 && !heli){ const ag=new THREE.BufferGeometry(); ag.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.24, -.17,0,-.14, 0,0,-.05, 0,0,.24, 0,0,-.05, .17,0,-.14],3)); const n=Math.max(3,Math.min(14,Math.round(total*(ping?2:1)/1.5)));
+    for(let i=0;i<n;i++){ const a=new THREE.Mesh(ag,mat(0xffffff,.95)); a.renderOrder=7; g.add(a); arrows.push(a); } }
+  g.userData={pts,cum,total,ping,arrows,t:0}; scene.add(g); routeTick(0);
+}
+function routeTick(dt){ if(!routeL) return; const u=routeL.userData; if(!u.arrows.length) return; u.t+=dt; const L=u.total, span=u.ping?L*2:L, n=u.arrows.length;
+  for(let i=0;i<n;i++){ let s=(u.t*1.6+i*span/n)%span, back=false; if(u.ping && s>L){ s=span-s; back=true; } let k=1; while(k<u.cum.length-1 && u.cum[k]<s) k++; const a=u.pts[k-1], b=u.pts[k], seg=(u.cum[k]-u.cum[k-1])||1, f=(s-u.cum[k-1])/seg, ar=u.arrows[i];
+    ar.position.set(a.x+(b.x-a.x)*f,.075,a.z+(b.z-a.z)*f); ar.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+(back?Math.PI:0); } }
+/* Zielpunkt setzen: Banner oben, Vorschau folgt Maus oder Finger */
+function routeAsk(t){ state.setPt=t; state.ptPrev=null; if(state.build) setBuild(null); if(PHONE && !fold) setFold(true,true); routeShow(t); updateUI(); }
+function routeDone(){ const t=state.setPt, p=state.ptPrev; state.setPt=null; state.ptPrev=null; if(t && p && towers.includes(t)){ if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:t.route||'circle',x:p.x,z:p.z}); t.rx=p.x; t.rz=p.z; } else setRoute(t,t.route,p.x,p.z); buzz(12); sfx('build'); } routeShow(state.sel||t); if(!state.sel && t) setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },3500); updateUI(); }
+function routeFlash(t,ms){ routeShow(t); setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },ms||4000); }
 function showRing(t){ routeShow(t); if(t && t.crafts){ ringSel.visible=false; return; } const rng=rangeOf(t); ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); } }
 function showSel(){
   const t=state.sel; selFrame.visible=selArrow.visible=!!t;
@@ -4022,6 +4076,7 @@ canvas.addEventListener('pointermove',e=>{
     if(pan.one && !pan.active){ if(down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>10 && !peek) pan.active=true; else return; }
     const x0=view.x, z0=view.z, nowT=performance.now(), dtp=Math.max(.008,(nowT-pan.t)/1000); pan.t=nowT;
     anchorTo(pan.A,e.clientX,e.clientY); pan.vx=pan.vx*.5+(view.x-x0)/dtp*.5; pan.vz=pan.vz*.5+(view.z-z0)/dtp*.5; return; }
+  if(state.setPt && e.pointerType==='mouse' && !pan){ const p=pointAt(e.clientX,e.clientY); if(p){ const q=routeClamp(state.setPt,p.x,p.z); if(!state.ptPrev || Math.hypot(q.x-state.ptPrev.x,q.z-state.ptPrev.z)>.05){ state.ptPrev=q; routeShow(state.setPt,q); } } }
   if(drag && drag.mode==='ghost'){ if(drag.moved || (down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)){ drag.moved=true; edge={x:e.clientX,y:e.clientY}; ghostTo(e.clientX,e.clientY); } return; }
   const c=cellAt(e.clientX,e.clientY);
   if(drag){ if(drag.mode==='draft' && !drag.active && down && Math.hypot(e.clientX-down.x,e.clientY-down.y)<12) return; edge={x:e.clientX,y:e.clientY}; dragTo(c); return; }
@@ -4050,7 +4105,7 @@ canvas.addEventListener('pointerup',e=>{
   if(moved>14 || state.over || !state.started || state.menu) return;
   if(e.button===2){ if(state.build) setBuild(null); else if(state.aim){ state.aim=false; updateUI(); } else deselect(); return; }
   const cell=cellAt(e.clientX,e.clientY), b=state.build;
-  if(state.setPt){ const t=state.setPt, p=pointAt(e.clientX,e.clientY); state.setPt=null; if(p && towers.includes(t)){ if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:t.route||'circle',x:p.x,z:p.z}); t.rx=p.x; t.rz=p.z; } else setRoute(t,t.route,p.x,p.z); buzz(12); sfx('ui'); } routeShow(state.sel); updateUI(); return; }      // Schwebepunkt oder Flugstrecke setzen
+  if(state.setPt){ const t=state.setPt, p=pointAt(e.clientX,e.clientY); if(p && towers.includes(t)){ state.ptPrev=routeClamp(t,p.x,p.z); if(e.pointerType==='mouse') routeDone(); else { routeShow(t,state.ptPrev); buzz(8); updateUI(); } } return; }      // Maus: Klick setzt den Punkt. Finger: Tipp zeigt die Vorschau, «Übernehmen» setzt ihn
   if(state.pingMode){ state.pingMode=false; const p=pointAt(e.clientX,e.clientY); if(p) netPing(p.x,p.z); return; }
   if(state.aim){ const p=pointAt(e.clientX,e.clientY); state.aim=false; if(p&&cell){ p.y=0; useAbility(p); } updateUI(); return; }
   if(state.fuse){ const o=occAt(cell); if(o&&canFuse(state.fuse,o)){ const a=state.fuse; fuse(a,o); if(!towers.some(x=>canFuse(a,x))) state.fuse=null; showSel(); updateUI(); } else { state.fuse=null; showSel(); updateUI(); } return; }
@@ -4101,8 +4156,8 @@ const barKeys = () => TOWER_KEYS.filter(k=>TOWERS[k].cat===state.tab && (MAP.mod
 function buildBar(){
   const keys=barKeys(), raze=state.tab==='b'&&MAP.mode==='maze';
   $('towers').innerHTML=`<div class="tabsw"><button class="a tabb ${state.tab==='w'?'hot':''}" data-tab="w">Waffen</button><button class="a tabb ${state.tab==='b'?'hot':''}" data-tab="b">Bauten</button></div>`
-    +keys.map((k,i)=>`<button class="tb" data-k="${k}"><span class="k">${i<9?i+1:''}</span>${thumbTag(k)}${TOWERS[k].name}<span class="c">${price(TOWERS[k].cost)}</span></button>`).join('')
-    +(raze?`<button class="tb" data-k="raze"><span class="k">X</span><span class="x">✕</span>Abriss<span class="c">Mauern</span></button>`:'');
+    +keys.map((k,i)=>`<button class="tb" data-k="${k}" title="${esc(TOWERS[k].desc||'')}"><span class="k">${i<9?i+1:''}</span>${thumbTag(k)}<span class="n">${TOWERS[k].name}</span><span class="c">${price(TOWERS[k].cost)}</span></button>`).join('')
+    +(raze?`<button class="tb" data-k="raze" title="Eigene Mauern und Stacheldraht wieder abreissen"><span class="k">X</span><span class="x">✕</span><span class="n">Abriss</span><span class="c">Mauern</span></button>`:'');
 }
 $('towers').addEventListener('wheel',e=>{ const el=$('towers'); if(el.scrollWidth>el.clientWidth){ el.scrollLeft+=e.deltaY||e.deltaX; e.preventDefault(); } },{passive:false});      // Mausrad blättert durch die Leiste
 $('towers').addEventListener('click',e=>{ const tb=e.target.closest('.tabb'); if(tb){ state.tab=tb.dataset.tab; buildBar(); updateUI(); return; } const b=e.target.closest('.tb'); if(b){ setBuild(b.dataset.k); if(PHONE && state.build && !fold) setFold(true,true); } });      // Handy: nach der Wahl klappt die Leiste ein, damit man die Karte sieht
@@ -4118,7 +4173,6 @@ function showMore(){
   el.innerHTML=`<button class="a ${state.auto?'hot':''}" data-m="auto">Auto-Wellen: ${state.auto?'an':'aus'}</button>
     <button class="a" data-m="center">Ganze Karte zeigen</button>
     <button class="a" data-m="sound">Ton einstellen</button>
-    ${innerWidth>innerHeight*1.3?`<button class="a" data-m="rail">Bauleiste: ${prefs.rail?'rechts':'unten'}</button>`:''}
     ${NET.on?'<button class="a" data-m="ping">Ping: Feld markieren</button>':''}
     ${fsOk&&!standalone?'<button class="a" data-m="full">Vollbild</button>':''}
     <button class="a" data-m="home">${NET.on?'Raum verlassen':'Startmenü'}</button>`;
@@ -4129,7 +4183,7 @@ $('bSound').addEventListener('click',()=>{ if(!ov.classList.contains('hide') && 
 $('more').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const m=b.dataset.m; $('more').hidden=true;
   if(m==='auto') $('bAuto').click(); if(m==='center') viewTo(1,0,0); if(m==='sound') showSound('game'); if(m==='full') toggleFull(); if(m==='home') $('bHome').click();
   if(m==='ping'){ state.pingMode=true; toast('Tippe das Feld an, das du markieren willst'); }
-  if(m==='rail'){ prefs.rail=!prefs.rail; save(); fitCamera(); } });
+  });
 addEventListener('pointerdown',e=>{ if(!$('more').hidden && !e.target.closest('#more,#bMore')) $('more').hidden=true; },true);
 let plT=0, swY=null;
 selEl.addEventListener('touchstart',e=>{ swY=PHONE&&selEl.scrollTop<=0?e.touches[0].clientY:null; },{passive:true});
@@ -4162,7 +4216,7 @@ function abilClick(){
 }
 $('abil').addEventListener('click',abilClick);
 
-infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ touchPlace(); return; } if(b&&b.dataset.act==='fetch'){ ghostFetch(); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; state.setPt=null; updateUI(); } if(b&&b.dataset.act==='hero') setBuild('hero'); });
+infoEl.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&b.dataset.act==='dbuild'){ draftBuild(); return; } if(b&&b.dataset.act==='ddrop'){ draftClear(); updateUI(); return; } if(b&&b.dataset.act==='build'&&state.hover){ touchPlace(); return; } if(b&&b.dataset.act==='fetch'){ ghostFetch(); return; } if(b&&b.dataset.act==='cancel'){ if(state.build) setBuild(null); state.aim=false; if(state.setPt){ state.setPt=null; state.ptPrev=null; routeShow(state.sel); } updateUI(); } if(b&&b.dataset.act==='ptok'){ routeDone(); return; } if(b&&b.dataset.act==='hero') setBuild('hero'); });
 let pipInfo = null; const selTab={t:null,p:0};
 selEl.addEventListener('click',e=>{
   const t=state.sel; if(!t) return;
@@ -4175,8 +4229,8 @@ selEl.addEventListener('click',e=>{
   if(a==='close') deselect();
   if(a==='mode'){ const i=MODES.findIndex(m=>m[0]===t.mode); t.mode=MODES[(i+1)%MODES.length][0]; if(NET.client) netSend({t:'cmd',a:'mode',id:t.id,m:t.mode}); updateUI(); }
   if(a==='split') split(t);
-  if(a==='route'){ const rs=routesOf(t); if(rs.length<2) toast('Weitere Flugbahnen kommen mit den Ausbauten: Jagdflieger II, Bomber II, Aufklärer II',3600); else { const nx=rs[(rs.indexOf(t.route||'circle')+1)%rs.length]; if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:nx}); t.route=nx; } else setRoute(t,nx); if(nx==='line' && t.rx===undefined){ state.setPt=t; toast('Tippe auf die Karte: Dorthin fliegt das Flugzeug und wieder zurück',3600); } routeShow(t); updateUI(); } }
-  if(a==='point'){ state.setPt=state.setPt===t?null:t; if(state.setPt) toast(t.type==='heli'?'Tippe auf die Karte: Dort schwebt der Hubschrauber':'Tippe auf die Karte: Dorthin fliegt das Flugzeug und wieder zurück',3400); updateUI(); }
+  if(a==='route'){ const rs=routesOf(t); if(rs.length<2) toast('Weitere Flugbahnen kommen mit den Ausbauten: Jagdflieger II, Bomber II, Aufklärer II',3600); else { const nx=rs[(rs.indexOf(t.route||'circle')+1)%rs.length]; if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:nx}); t.route=nx; } else setRoute(t,nx); if(nx==='line' && t.rx===undefined) routeAsk(t); else routeShow(t); updateUI(); } }
+  if(a==='point'){ if(state.setPt===t){ state.setPt=null; state.ptPrev=null; routeShow(t); updateUI(); } else routeAsk(t); }
   if(a==='fuse'){
     if(state.fuse){ state.fuse=null; }
     else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad auf Stufe V');
@@ -4196,7 +4250,7 @@ let lastInfo='', lastSel='';
 function setInfo(){
   let h='';
   const b=state.build;
-  if(state.setPt) h=`<div class="t"><b>${state.setPt.type==='heli'?'Schwebepunkt':'Flugstrecke'}:</b> Tippe auf die Karte. Der Punkt darf höchstens 7 Felder von der Basis entfernt sein.</div><button class="a" data-act="cancel">Abbrechen</button>`;
+  if(state.setPt){ const hl=state.setPt.type==='heli'; h=`<div class="t"><b>${hl?'Schwebepunkt':'Flugstrecke'}:</b> ${state.ptPrev&&state.touch?'So fliegt '+(hl?'er':'es')+'. Passt das? Sonst tippe woanders hin.':(hl?'Tippe auf die Karte, wo der Hubschrauber schweben soll.':'Tippe auf die Karte, wohin das Flugzeug fliegen soll.')+' Höchstens 7 Felder von der Basis, der weisse Kreis zeigt die Grenze.'}</div>${state.ptPrev&&state.touch?'<button class="a hot" data-act="ptok">Übernehmen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
   else if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
   else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${state.touch?'<button class="a" data-act="fetch">Hierher holen</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
@@ -4477,7 +4531,6 @@ function startMatch(cfg){
   Object.assign(state,{menu:false,started:true,paused:false,over:false,tab:'w',netRun:0,acting:0});
   ov.classList.add('hide'); recomputePaths(); buildBar(); lastInfo=lastSel=''; resetView(); wake(true); fpsAcc=fpsN=0; updateUI(); fitCamera(); sfx('wave'); drawPlayers();
   setBuild('hero'); toast(`Platziere deinen Spezialisten: ${hero.def.name}`);
-  if(PHONE && innerWidth>innerHeight*1.3 && !prefs.rail && !prefs.railTip){ prefs.railTip=1; save(); setTimeout(()=>{ if(state.started&&!state.menu) toast('Tipp: Unter ☰ lässt sich die Bauleiste nach rechts legen, dann ist das Feld grösser',5200); },7000); }
 }
 /* Herunterladen und Versionshinweis: die Einzeldatei liegt auf GitHub Pages, version.json nennt dort die neueste Version */
 const HOME='https://edolas27.github.io/TD/', ON_PAGES=/github\.io$/.test(location.hostname); let farVer=null;
@@ -5106,6 +5159,7 @@ setInterval(()=>{ if(document.hidden && NET.host){ const now=performance.now(), 
 function loop(now){
   requestAnimationFrame(loop);
   if(state.tut) tutTick();
+  routeTick(Math.min(.05,Math.max(0,(now-last)/1000))); { const hb=$('hintb'), on=!!state.setPt&&!state.menu; if(hb.hidden===on){ hb.hidden=!on; document.body.classList.toggle('pick',on); } if(on){ const tx=state.setPt.type==='heli'?'Tippe auf die Karte: Hier schwebt der Hubschrauber':'Tippe auf die Karte: Hierhin fliegt das Flugzeug und zurück'; if(hb.textContent!==tx) hb.textContent=tx; } }
   const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now; clock+=dt;
   step(dt);
   if(view.to && !state.menu){ const q=Math.min(1,dt*9), o=view.to; view.zoom+=(o.zoom-view.zoom)*q; view.x+=(o.x-view.x)*q; view.z+=(o.z-view.z)*q;
