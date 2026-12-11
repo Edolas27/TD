@@ -206,7 +206,7 @@ const tierCost = (type,tier) => price(Math.round((TOWERS[type].cost*.85+12)*TIER
 const tmpBox = new THREE.Box3();
 const mMask = m => m.lv.reduce((s,v,i)=>s|(v?1<<i:0),0);
 const mMain = m => { let b=-1, bv=0; m.lv.forEach((v,i)=>{ if(v>bv){ bv=v; b=i; } }); return b; };
-const lvOf = t => { const lv=[0,0,0,0]; for(const m of t.members) m.lv.forEach((v,i)=>{ if(v) lv[i]=v; }); return lv; };
+const lvOf = t => { const lv=[0,0,0,0]; for(const m of t.members) m.lv.forEach((v,i)=>{ if(v>lv[i]) lv[i]=v; }); return lv; };      // je Pfad zählt die höchste Stufe aller verschmolzenen Türme
 const maskOf = t => t.members.reduce((s,m)=>s|mMask(m),0);
 const mainMask = t => t.members.reduce((s,m)=>s|(1<<mMain(m)),0);      // Fusion zählt nur die Hauptpfade; Nebenpfade dürfen sich überschneiden
 const upMember = (t,p) => t.members.length>1 ? (t.members.find(x=>x.lv[p]>0&&canUp(t,x,p)) || t.members.find(x=>x.lv[p]>0)) : t.members[0];
