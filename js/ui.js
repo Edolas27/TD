@@ -244,7 +244,7 @@ function showMenu(){
   <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
   ${fsOk||standalone?'':fullHint()}
   <button class="go sec" id="mSound" style="margin-top:8px">Ton einstellen${muted?' (aus)':''}</button>
-  <button class="go sec" id="mDown" style="margin-top:8px">Für PC herunterladen</button>
+  ${(state.touch||(window.matchMedia&&matchMedia('(pointer:coarse)').matches))?'':`<button class="go sec" id="mDown" style="margin-top:8px">Offline-Version speichern</button><p class="sub" style="text-align:center;margin:4px 0 0;font-size:12px">Eine Datei zum Spielen ohne Internet. Bleibt auf dem heutigen Stand.</p>`}
   <div id="mNew">${newHtml()}</div>
   <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION} · Grafik ${HI?'hoch':'niedrig'}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
   if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
