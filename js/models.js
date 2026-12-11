@@ -529,14 +529,13 @@ const BUILD = {
       if(!lv.sub) for(let i=0;i<6;i++){ const an=i/6*TAU+.5; if(i===4) continue; const sb=add(mesh(box(.2,.09,.115),SAND,Math.sin(an)*ringR,.045,Math.cos(an)*ringR)); sb.rotation.y=an; }   // lockerer Sandsackring, hinten offen; in einer Fusion keiner
       add(mesh(cyl(.15+a*.018,.17+a*.018,.035,10),S,0,.018,-.06)); add(mesh(cyl(.05,.07,.05,8),A,0,.05,-.06));                                         // Bodenplatte mit Kugelpfanne
       bg.position.set(0,.05,-.06); bg.rotation.x=-el;
-      bg.userData.shells=[]; const OL=M(0x55624a,{roughness:.7}), BK=M(0x050505,{roughness:1}), z0=.08;
+      const BK=M(0x050505,{roughness:1}), z0=.08;
       for(let i=0;i<n;i++){ const x=(i-(n-1)/2)*(r*2+.035), rm=r*.9;                                                                 // Rohr: verjüngt, mit Bodenstück, Verstärkungsringen, Mündungswulst und dunkler Seele
         bg.add(mesh(cyl(rm,r*1.04,len),A,x,0,z0+len/2,H)); bg.add(mesh(ball(r*1.22),S,x,0,z0-.005)); bg.add(mesh(cyl(r+.016,r+.02,.05),S,x,0,z0+.045,H));
         for(const u of [.42,.72]) bg.add(mesh(cyl(r+.008,r+.008,.022),M(0x565a52,{tex:'metal',roughness:.7}),x,0,z0+len*u,H)); if(a>=2) bg.add(mesh(cyl(r+.014,r+.014,.07),S,x,0,z0+len*.22,H));
         bg.add(mesh(cyl(rm+.014,rm+.006,.04),M(0x2a2a27,{tex:'metal',roughness:.9}),x,0,z0+len-.01,H)); bg.add(mesh(cyl(rm*.74,rm*.74,.006),BK,x,0,z0+len+.011,H));
         if(HI&&i===0){ const hd=mesh(new THREE.TorusGeometry(.035,.007,4,8,Math.PI),S,x-r-.004,0,z0+len*.57); hd.rotation.set(0,0,H); hd.rotation.y=H; bg.add(hd); }                         // Tragegriff
-        const sl=new THREE.Group(); sl.add(mesh(cyl(rm*.72,rm*.5,.09,8),OL,0,0,0,H)); sl.add(mesh(cone(rm*.72,.05,8),S,0,0,.07,H)); sl.add(mesh(cyl(rm*.74,rm*.74,.014,8),M(0xd9b23a,{roughness:.6}),0,0,.02,H)); for(let k=0;k<2;k++){ const fn=mesh(box(rm*1.5,.006,.04),S,0,0,-.06); fn.rotation.z=k*H; sl.add(fn); }
-        sl.position.set(x,0,z0+len+.3); sl.userData.z0=z0+len+.3; sl.userData.z1=z0+len-.06; sl.visible=false; bg.add(sl); bg.userData.shells.push(sl); }                                    // Granate, die vor dem Schuss ins Rohr fällt
+      }
       { const L=.08+len*.62, P=new THREE.Vector3(0,.05+Math.sin(el)*L,-.06+Math.cos(el)*L), w=.19+n*.03;                                                // Zweibein mit Richtspindel
         for(const sx of [-1,1]){ strut(P.clone().add(new THREE.Vector3(sx*.03,0,0)),new THREE.Vector3(sx*w,.01,P.z+.14),.014,S); add(mesh(cyl(.03,.035,.02,6),S,sx*w,.01,P.z+.14)); }
         strut(new THREE.Vector3(-w*.55,P.y*.45,P.z+.08),new THREE.Vector3(w*.55,P.y*.45,P.z+.08),.009,S); add(mesh(box(.07+n*.06,.035,.045),A,0,P.y,P.z)); add(mesh(cyl(.012,.012,.1,5),S,.06+n*.03,P.y,P.z)).rotation.z=H; }

@@ -372,6 +372,11 @@ function clientDie(e,lostLife){ if(e.remaining<1.3 && (lostLife || e.hp>e.maxHp*
 const ORBIT={circle:2.2,big:4.2,eight:2.6};
 function routesOf(t){ if(t.type!=='air') return []; const lv=lvOf(t), o=['circle']; if(lv[0]>=2) o.push('eight'); if(lv[1]>=2) o.push('line'); if(lv[2]>=2) o.push('big'); return o; }
 function routeAt(t,a){ if(t.route==='eight') return [t.x+Math.sin(a)*3.1, t.z+Math.sin(a)*Math.cos(a)*2.5]; const R=ORBIT[t.route]||2.2; return [t.x+Math.sin(a)*R, t.z+Math.cos(a)*R]; }
+/* Wo ist der Gegner in T Sekunden? Bodenfahrzeuge folgen der Strasse, also dem Weg entlang vorhalten statt geradeaus. So trifft die Artillerie auch hinter einer Kurve */
+function aheadPos(e,T){ const v=Math.hypot(e.vx||0,e.vz||0); if(e.air || !e.target || v<1e-3) return new THREE.Vector3(e.pos.x+(e.vx||0)*T,0,e.pos.z+(e.vz||0)*T);
+  let left=v*T, x=e.pos.x, z=e.pos.z, cur=e.target, g=0;
+  while(left>0 && g++<80){ const p=cellPos(cur.c,cur.r), d=Math.hypot(p.x-x,p.z-z); if(d>=left){ if(d>1e-6){ x+=(p.x-x)/d*left; z+=(p.z-z)/d*left; } break; } x=p.x; z=p.z; left-=d; if(same(cur,GOAL)) break; const nx=bestNeighbor(cur.c,cur.r); if(!nx) break; cur=nx; }
+  return new THREE.Vector3(x,0,z); }
 function craftDrop(t){ for(const c of t.crafts||[]) if(c.m){ scene.remove(c.m); disposeGroup(c.m); c.m=null; } }
 function craftMesh(t){ const lv=lvOf(t), n=t.type==='air'&&Math.max(...lv)>=4?2:1; t.crafts=t.crafts||[]; craftDrop(t);
   while(t.crafts.length<n) t.crafts.push({x:t.x,z:t.z,y:.2,yaw:0,cd:0,a:t.crafts.length*Math.PI,land:true}); t.crafts.length=n;
@@ -382,20 +387,20 @@ function craftMesh(t){ const lv=lvOf(t), n=t.type==='air'&&Math.max(...lv)>=4?2:
 function setRoute(t,route,x,z){ if(t.type==='air' && routesOf(t).includes(route)) t.route=route;
   if(x!==undefined && isFinite(x) && isFinite(z)){ let dx=x-t.x, dz=z-t.z; const L=Math.hypot(dx,dz), mxL=7; if(L>mxL){ dx*=mxL/L; dz*=mxL/L; } t.rx=Math.max(-COLS/2,Math.min(COLS/2,t.x+dx)); t.rz=Math.max(-ROWS/2,Math.min(ROWS/2,t.z+dz)); }
   for(const c of t.crafts||[]) c.leg=undefined; if(typeof routeShow==='function') routeShow(state.sel); }
-function craftStep(t,dt){ const fly=waveRunning()||enemies.length>0, heli=t.type==='heli', lv=lvOf(t); let k=0;
-  for(const c of t.crafts||[]){ if(!c.m) continue; const down=c.downT>state.time, home=!fly||down; let px, pz;
-    if(home){ px=t.x; pz=t.z; }
+function craftStep(t,dt){ const idle=!(waveRunning()||enemies.length>0), heli=t.type==='heli', lv=lvOf(t), n=(t.crafts||[]).length, slow=idle?.55:1; let k=0;      // immer in der Luft: zwischen den Wellen langsamer und höher, gelandet wird nur zur Reparatur
+  for(const c of t.crafts||[]){ if(!c.m) continue; const down=c.downT>state.time, home=down; let px, pz;
+    if(home){ px=t.x+(heli?0:.12); pz=t.z+(heli||n<2?0:(k?.25:-.25)); }                                                   // eigener Stellplatz je Flugzeug auf der Piste
     else if(heli){ px=t.rx; pz=t.rz; }
     else { let tg=null; if(lv[0]>=4) for(const e of enemies){ if(e.dead || (e.pos.x-t.x)**2+(e.pos.z-t.z)**2>42) continue; if(!tg||e.remaining<tg.remaining) tg=e; }      // Jagdflieger ab Stufe IV: löst sich von der Bahn
       if(tg){ px=tg.pos.x; pz=tg.pos.z; }
       else if(t.route==='line' && t.rx!==undefined){ if(c.leg===undefined) c.leg=k%2; const ex=c.leg?t.rx:t.x, ez=c.leg?t.rz:t.z; if((ex-c.x)**2+(ez-c.z)**2<.6) c.leg=1-c.leg; px=c.leg?t.rx:t.x; pz=c.leg?t.rz:t.z; }
-      else { c.a+=dt*2.8/(ORBIT[t.route]||2.2); const q=routeAt(t,c.a); px=q[0]; pz=q[1]; } }
+      else { c.a+=dt*2.8*slow/(ORBIT[t.route]||2.2); const q=routeAt(t,c.a); px=q[0]; pz=q[1]; } }
     const dx=px-c.x, dz=pz-c.z, d=Math.hypot(dx,dz);
     if(heli){ const v=Math.min(2.4*dt,d); if(d>.03){ c.x+=dx/d*v; c.z+=dz/d*v; if(d>.3) c.yaw=lerpAngle(c.yaw,Math.atan2(dx,dz),Math.min(1,dt*5)); } c.land=home&&d<.08; if(c.aimT>state.time && d<=.3) c.yaw=lerpAngle(c.yaw,c.aim,Math.min(1,dt*8));
-      c.y+=((c.land?.2:1.25+Math.sin(state.time*2+k)*.04)-c.y)*Math.min(1,dt*2.5); c.m.rotation.set(d>.3&&!c.land?.18:0,c.yaw,0,'YXZ'); }
-    else if(home && d<.9){ c.land=c.y<.3; const q=Math.min(1,dt*3); c.x+=dx*q; c.z+=dz*q; c.y+=(.14-c.y)*Math.min(1,dt*3); c.bank=0; c.m.rotation.set(0,c.yaw,0,'YXZ'); }
-    else { c.land=false; let dy=Math.atan2(dx,dz)-c.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); const turn=Math.max(-3.4*dt,Math.min(3.4*dt,dy)); c.yaw+=turn; const v=2.8*(home&&d<2?.65:1); c.x+=Math.sin(c.yaw)*v*dt; c.z+=Math.cos(c.yaw)*v*dt;
-      c.y+=((home&&d<1.8?.4:1.5)-c.y)*Math.min(1,dt*1.8); c.bank=(c.bank||0)+((-turn/Math.max(dt,.001)*.2)-(c.bank||0))*Math.min(1,dt*6); c.m.rotation.set(0,c.yaw,c.bank,'YXZ'); }
+      c.y+=((c.land?.2:(idle?1.5:1.25)+Math.sin(state.time*2+k)*.04)-c.y)*Math.min(1,dt*2.5); c.m.rotation.set(d>.3&&!c.land?.18:0,c.yaw,0,'YXZ'); }
+    else if(home && d<.9){ c.land=c.y<.3; const q=Math.min(1,dt*3); c.x+=dx*q; c.z+=dz*q; c.y+=(.14-c.y)*Math.min(1,dt*3); c.bank=0; c.yaw=lerpAngle(c.yaw,0,Math.min(1,dt*4)); c.m.rotation.set(0,c.yaw,0,'YXZ'); }
+    else { c.land=false; let dy=Math.atan2(dx,dz)-c.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); const turn=Math.max(-3.4*dt,Math.min(3.4*dt,dy)); c.yaw+=turn; const v=2.8*(home&&d<2?.65:slow); c.x+=Math.sin(c.yaw)*v*dt; c.z+=Math.cos(c.yaw)*v*dt;
+      c.y+=((home&&d<1.8?.4:idle?1.9:1.5)-c.y)*Math.min(1,dt*1.8); c.bank=(c.bank||0)+((-turn/Math.max(dt,.001)*.2)-(c.bank||0))*Math.min(1,dt*6); c.m.rotation.set(0,c.yaw,c.bank,'YXZ'); }
     c.m.position.set(c.x,c.y,c.z); const ud=c.m.userData; if(ud.rotor) ud.rotor.rotation.y+=dt*(c.land?5:32); for(const p of ud.props||[]) p.rotation.y+=dt*40;
     if(down && HI && Math.random()<dt*8) puff(new THREE.Vector3(c.x,c.y,c.z),.6,0x2a2a2a);                     // angeschossen: zieht eine Rauchfahne zur Basis
     k++; } }
@@ -634,7 +639,7 @@ function fire(t,e,o){
   const kind = d.arc ? (t.type==='sub'?'rocket':d.flight?'arty':'mortar') : cr ? (s.ap?'rocket':s.splash?'mortar':'tracer') : t.type==='rocket'?'rocket' : t.type==='frost'?'wave' : t.type==='pak'?'dart' : t.type==='flak'?'flak' : (t.type==='mg'||t.type==='rapid')?'tracer' : 'shell';
   s.mxv=t.mx; const P=projMesh(kind,cr?big*.8:big,s), m=P.m; m.position.copy(from); m.rotation.y=fy; scene.add(m);
   const sh={m,s,col:dustCol(),big,mult,aim:true,trail:HI?P.trail:0,tk:P.tk,grow:P.grow,wob:P.wob,kind};
-  if(d.arc){ const T=d.flight||.85; Object.assign(sh,{arc:true,from,to:new THREE.Vector3(e.pos.x+e.vx*T,0,e.pos.z+e.vz*T),t:0,T,h:t.type==='sub'?2.6:d.flight?4.2:1.6}); sfx(d.flight&&t.type!=='sub'?'gl2':'gl');
+  if(d.arc){ const T=d.flight||.85; Object.assign(sh,{arc:true,from,to:aheadPos(e,T),t:0,T,h:t.type==='sub'?2.6:d.flight?4.2:1.6}); sfx(d.flight&&t.type!=='sub'?'gl2':'gl');
     if(d.flight && t.type!=='sub'){ const mk=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0x1a1208,transparent:true,opacity:0,depthWrite:false})); mk.position.set(sh.to.x,.02,sh.to.z); scene.add(mk); fx.push({m:mk,life:T,max:T,kind:'aim',k:.7+s.splash*.5}); } }   // Schatten kündigt den Einschlag an
   else { Object.assign(sh,{target:e,last:hitPoint(e),speed:d.speed}); sfx(t.type==='gun'&&t.mx>=3?'heavy':(t.type==='mg'||t.type==='rapid'||cr)?'ak':t.type==='rocket'?'gl':'shot'); }
   shots.push(sh);

@@ -41,7 +41,6 @@ function loop(now){
       const ud=t.head.userData;
       const mo=t.type==='mortar';
       if(t.kick>0){ t.kick=Math.max(0,t.kick-dt*(mo?4.5:7)); for(const r of ud.recoils||[ud.recoil]) if(r) r.position.z=-t.kick*(mo?.15:.09); if(mo) t.head.position.y=(ud.y0===undefined?(ud.y0=t.head.position.y):ud.y0)-Math.sin(t.kick*Math.PI)*.03; }      // Mörser: Rohr schlägt tief in die Bodenplatte, die ganze Stellung federt
-      if(mo){ const w=Math.min(.42,(t.stats?t.stats.rate:1)*.45), c=t.cd, on=c>0&&c<w; for(const r of ud.recoils||[ud.recoil]) for(const sl of (r&&r.userData.shells)||[]){ sl.visible=on; if(on){ const u=1-c/w; sl.position.z=sl.userData.z0+(sl.userData.z1-sl.userData.z0)*u*u; sl.rotation.z=u*2; } } }      // Granate fällt kurz vor dem Schuss ins Rohr
       for(const z of ud.spinZs||[ud.spinZ]) if(z) z.rotation.z+=dt*(t.firing>0?18:1.5); } }
   for(const hero of heroes) if(hero.placed&&hero.rig){ const t=hero.t, rg=hero.rig;           // Spezialisten-Animation: atmen, zum Gegner drehen, Geste bei Fähigkeit
     if(t.pop<1){ t.pop=Math.min(1,t.pop+dt*5); t.group.scale.setScalar(.4+.6*t.pop); }

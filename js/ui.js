@@ -29,6 +29,7 @@ function showMore(){
   el.hidden=false;
 }
 $('bMore').addEventListener('click',showMore);
+$('bSound').addEventListener('click',()=>{ if(!ov.classList.contains('hide') && card.dataset.sback==='game' && card.querySelector('.vol')){ ov.classList.add('hide'); return; } if(state.started && !state.menu && !state.over && ov.classList.contains('hide')) showSound('game'); });      // Ton-Knopf oben: öffnet die Regler, das Spiel läuft weiter
 $('more').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const m=b.dataset.m; $('more').hidden=true;
   if(m==='auto') $('bAuto').click(); if(m==='center') viewTo(1,0,0); if(m==='sound') showSound('game'); if(m==='full') toggleFull(); if(m==='home') $('bHome').click();
   if(m==='ping'){ state.pingMode=true; toast('Tippe das Feld an, das du markieren willst'); }
