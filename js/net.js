@@ -1,7 +1,7 @@
 /* =====================================================================
    MEHRSPIELER (Koop bis 4 Spieler, sechsstelliger Code)
    Der Ersteller rechnet das Spiel. Mitspieler schicken ihre Aktionen als Wunsch ({t:'cmd'})
-   und bekommen zehnmal pro Sekunde den Spielstand ({t:'snap'}). Verbindung: WebRTC über PeerJS.
+   und bekommen zehnmal pro Sekunde den Spielstand ({t:'snap'}). Verbindung: direkt per WebRTC über PeerJS, als Ersatz umgeleitet über einen öffentlichen MQTT-Server.
    ===================================================================== */
 const esc = t => String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const netSend = m => { if(NET.link) NET.link.send(m); };
@@ -19,6 +19,59 @@ function netClose(){
     if(NET.link) NET.link.close(); if(NET.closeAll) NET.closeAll(); if(NET.peer) NET.peer.destroy(); }catch(e){}
   Object.assign(NET,{on:false,host:false,client:false,pid:0,code:'',link:null,peer:null,closeAll:null,evq:[],lobby:null,last:0,rtt:-1,lost:0,lostAt:0,first:false}); players=[]; $('plist').hidden=true; $('netb').hidden=true;
 }
+/* --- Umleitung: Können sich zwei Browser nicht direkt verbinden (Router, Mobilnetz), laufen die Nachrichten über einen öffentlichen MQTT-Server.
+   Der Ersteller hört auf allen eingetragenen Servern mit, ein Mitspieler nimmt den ersten, auf dem der Ersteller antwortet.
+   Themen: <Raum>/H = an den Ersteller, <Raum>/<Mitspieler> = an einen Mitspieler, <Raum>/X = Abschied des Erstellers. --- */
+const RELAYS = (()=>{ try{ const o=localStorage.getItem('td_relays'); if(o) return JSON.parse(o); }catch(e){} return ['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']; })();
+const ICE = { iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}], sdpSemantics:'unified-plan' };
+/* Kleinster MQTT-Klient (3.1.1, nur QoS 0) über WebSocket. cb('open') | cb('msg',thema,text) | cb('close') */
+function mqtt(url,id,will,cb){
+  const te=new TextEncoder(), td=new TextDecoder(); let ws=null, buf=new Uint8Array(0), open=false, dead=false, ping=0;
+  const cat=(...ps)=>{ let n=0; for(const p of ps) n+=p.length; const o=new Uint8Array(n); let i=0; for(const p of ps){ o.set(p,i); i+=p.length; } return o; };
+  const S=s=>{ const b=te.encode(s), o=new Uint8Array(b.length+2); o[0]=b.length>>8; o[1]=b.length&255; o.set(b,2); return o; };
+  const pkt=(type,body)=>{ const h=[type]; let x=body.length; do{ let d=x%128; x=Math.floor(x/128); if(x>0) d|=128; h.push(d); }while(x>0); return cat(new Uint8Array(h),body); };
+  const end=()=>{ if(dead) return; dead=true; clearInterval(ping); cb('close'); };
+  const api={ pub(topic,text){ if(open&&!dead) try{ ws.send(pkt(0x30,cat(S(topic),te.encode(text)))); }catch(e){} }, sub(topic){ if(open&&!dead) try{ ws.send(pkt(0x82,cat(new Uint8Array([0,1]),S(topic),new Uint8Array([0])))); }catch(e){} },
+    close(){ if(dead) return; dead=true; clearInterval(ping); try{ if(open) ws.send(new Uint8Array([0xE0,0])); ws.close(); }catch(e){} } };
+  try{ ws=new WebSocket(url,'mqtt'); }catch(e){ setTimeout(end,0); return api; }
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{ try{ ws.send(pkt(0x10,cat(S('MQTT'),new Uint8Array([4,2|(will?4:0),0,30]),S(id),...(will?[S(will[0]),S(will[1])]:[])))); }catch(e){ end(); } };
+  ws.onmessage=ev=>{ buf=cat(buf,new Uint8Array(ev.data));
+    for(;;){ if(buf.length<2) break; let mul=1,len=0,i=1,ok=false; for(;i<buf.length&&i<5;i++){ len+=(buf[i]&127)*mul; mul*=128; if(!(buf[i]&128)){ ok=true; i++; break; } } if(!ok||buf.length<i+len) break;
+      const b0=buf[0], body=buf.slice(i,i+len); buf=buf.slice(i+len);
+      if(b0>>4===2){ if(body[1]===0){ open=true; ping=setInterval(()=>{ try{ ws.send(new Uint8Array([0xC0,0])); }catch(e){} },12000); cb('open'); } else { try{ ws.close(); }catch(e){} end(); } }
+      else if(b0>>4===3){ const tl=(body[0]<<8)|body[1]; cb('msg',td.decode(body.subarray(2,2+tl)),td.decode(body.subarray(2+tl+((b0&6)?2:0)))); } } };
+  ws.onclose=end; ws.onerror=end; return api;
+}
+function relayHost(code,attach,onReady){
+  const base='crossfire-td/'+code, conns=[]; let ready=false;
+  for(const url of RELAYS){ const links={};
+    const c=mqtt(url,'cfh'+code+Math.random().toString(36).slice(2,8),[base+'/X',JSON.stringify({bye:1})],(ev,topic,text)=>{
+      if(ev==='open'){ c.sub(base+'/H'); if(!ready){ ready=true; onReady(); } }
+      else if(ev==='msg'){ let m; try{ m=JSON.parse(text); }catch(e){ return; } if(!m||!m.from) return; let l=links[m.from];
+        if(m.syn){ c.pub(base+'/'+m.from,JSON.stringify({ack:1})); return; }
+        if(m.bye){ if(l){ delete links[m.from]; l.onclose(); } return; }
+        if(!l){ l=links[m.from]={relay:1,send:d=>c.pub(base+'/'+m.from,JSON.stringify({d})),close(){ c.pub(base+'/'+m.from,JSON.stringify({bye:1})); delete links[m.from]; }}; attach(l); }
+        if(m.d) l.onmsg(m.d); }
+      else for(const k in links){ const l=links[k]; delete links[k]; l.onclose(); } });
+    conns.push(c); }
+  return ()=>{ for(const c of conns){ c.pub(base+'/X',JSON.stringify({bye:1})); c.close(); } };
+}
+function relayClient(code,ready,fail){
+  const base='crossfire-td/'+code, id='c'+Math.random().toString(36).slice(2,9); let i=0, done=false;
+  const next=()=>{ if(done) return; if(i>=RELAYS.length){ done=true; fail(); return; }
+    const url=RELAYS[i++]; let got=false, tm=0;
+    const c=mqtt(url,'cfc'+id+i,[base+'/H',JSON.stringify({from:id,bye:1})],(ev,topic,text)=>{
+      if(ev==='open'){ c.sub(base+'/'+id); c.sub(base+'/X'); const syn=()=>{ if(!got) c.pub(base+'/H',JSON.stringify({from:id,syn:1})); }; setTimeout(syn,250); setTimeout(syn,1500); setTimeout(syn,2800); }
+      else if(ev==='msg'){ let m; try{ m=JSON.parse(text); }catch(e){ return; } if(!m) return;
+        if(m.ack){ if(!got&&!done){ got=true; done=true; clearTimeout(tm); ready(l); } return; }
+        if(!got) return; if(m.bye){ c.close(); clientGone(); return; } if(m.d) clientMsg(m.d); }
+      else { if(got) clientGone(); else { clearTimeout(tm); next(); } } });
+    const l={relay:1,send:d=>c.pub(base+'/H',JSON.stringify({from:id,d})),close(){ c.pub(base+'/H',JSON.stringify({from:id,bye:1})); c.close(); }};
+    tm=setTimeout(()=>{ if(!got){ c.close(); next(); } },4200); };
+  next();
+}
+const netStatus = t => { const el=card.querySelector('.sub'); if(el && /Verbinde|Umleitung|Raum wird erstellt/.test(el.textContent)) el.textContent=t; };
 /* --- Raum erstellen --- */
 function openHost(code,ready,fail){
   const attach = l => { l.onmsg = m => hostMsg(l,m); l.onclose = () => hostGone(l); };
@@ -27,10 +80,16 @@ function openHost(code,ready,fail){
       if(!l){ l=links[m.from]={send:d=>ch.postMessage({to:m.from,from:'H',d}),close(){ ch.postMessage({to:m.from,from:'H',bye:1}); }}; attach(l); }
       if(m.bye){ delete links[m.from]; l.onclose(); } else l.onmsg(m.d); };
     NET.closeAll=()=>{ for(const k in links) links[k].close(); ch.close(); }; return ready(); }
-  loadPeer(err=>{ if(err) return fail(err);
-    const peer=NET.peer=new Peer('tdkoop-'+code); let opened=false;
-    peer.on('open',()=>{ opened=true; ready(); });
-    peer.on('error',e=>{ if(!opened) fail(e.type==='unavailable-id'?'retry':'Verbindung zum Vermittlungsdienst fehlgeschlagen ('+e.type+').'); });
+  /* Zwei Wege gleichzeitig: direkt über PeerJS und umgeleitet über MQTT. Der Raum steht, sobald einer davon steht. */
+  let ok=false, failed=false, pState=0, rState=0; const stopRelay=relayHost(code,attach,()=>{ rState=1; settle(); });
+  const settle=()=>{ if(ok||failed) return; if(pState===1 || (pState===2&&rState===1)){ ok=true; ready(); } };
+  const prev=NET.closeAll; NET.closeAll=()=>{ try{ stopRelay(); }catch(e){} if(prev) try{ prev(); }catch(e){} };
+  setTimeout(()=>{ if(!pState){ pState=2; settle(); } },3500);                                                         // PeerJS antwortet nicht: mit der Umleitung allein weitermachen
+  setTimeout(()=>{ if(!ok&&!failed){ failed=true; stopRelay(); try{ if(NET.peer) NET.peer.destroy(); }catch(e){} fail('Weder der Vermittlungsdienst noch die Umleitung sind erreichbar. Prüfe deine Internetverbindung.'); } },12000);
+  loadPeer(err=>{ if(err){ pState=2; settle(); return; }
+    let peer; try{ peer=NET.peer=new Peer('tdkoop-'+code,{config:ICE}); }catch(e){ pState=2; settle(); return; }
+    peer.on('open',()=>{ if(!pState||pState===2){ pState=1; settle(); } });
+    peer.on('error',e=>{ if(pState===1) return; if(e.type==='unavailable-id'&&!ok){ failed=true; stopRelay(); fail('retry'); return; } pState=2; settle(); });
     peer.on('disconnected',()=>{ try{ peer.reconnect(); }catch(e){} });
     peer.on('connection',conn=>{ const l={send:d=>{ try{ conn.send(JSON.stringify(d)); }catch(e){} },close(){ try{ conn.close(); }catch(e){} }}; attach(l);
       conn.on('data',d=>{ try{ l.onmsg(JSON.parse(d)); }catch(e){} }); conn.on('close',()=>l.onclose()); conn.on('error',()=>l.onclose()); }); });
@@ -40,13 +99,18 @@ function openClient(code,ready,fail){
   if(useBC()){ const ch=new BroadcastChannel('td-'+code), id='c'+Math.random().toString(36).slice(2,8);
     const l={send:d=>ch.postMessage({to:'H',from:id,d}),close(){ ch.postMessage({to:'H',from:id,bye:1}); ch.close(); }};
     ch.onmessage=ev=>{ const m=ev.data; if(m.to!==id) return; if(m.bye) clientGone(); else clientMsg(m.d); }; return ready(l); }
-  loadPeer(err=>{ if(err) return fail(err);
-    const peer=NET.peer=new Peer(); let done=false;
-    peer.on('error',e=>{ if(!done){ done=true; fail(e.type==='peer-unavailable'?'Kein Raum mit diesem Code gefunden.':'Verbindung fehlgeschlagen ('+e.type+').'); } });
-    peer.on('open',()=>{ const conn=peer.connect('tdkoop-'+code,{reliable:true});
+  /* Erst direkt über PeerJS. Steht die Verbindung nach acht Sekunden nicht, oder meldet PeerJS einen Fehler, geht es über die Umleitung weiter. */
+  let done=false, fell=false;
+  const relay=why=>{ if(done||fell) return; fell=true; try{ if(NET.peer) NET.peer.destroy(); }catch(e){} NET.peer=null; netStatus('Direkte Verbindung klappt nicht, versuche die Umleitung …');
+    relayClient(code,l=>{ done=true; ready(l); },()=>{ done=true; fail(why==='timeout'?'Der Raum wurde gefunden, aber es kam keine Verbindung zustande, weder direkt noch über die Umleitung. Versucht es mit einem neuen Raum oder einem anderen Netz.':'Kein Raum mit diesem Code gefunden. Prüfe den Code und ob der Ersteller noch in der Lobby ist.'); }); };
+  setTimeout(()=>relay('timeout'),8000);
+  loadPeer(err=>{ if(err) return relay('lib');
+    let peer; try{ peer=NET.peer=new Peer({config:ICE}); }catch(e){ return relay('lib'); }
+    peer.on('error',e=>relay(e.type));
+    peer.on('open',()=>{ if(fell) return; const conn=peer.connect('tdkoop-'+code,{reliable:true}); let up=false;
       const l={send:d=>{ try{ conn.send(JSON.stringify(d)); }catch(e){} },close(){ try{ conn.close(); }catch(e){} }};
-      conn.on('open',()=>{ done=true; ready(l); }); conn.on('data',d=>{ try{ clientMsg(JSON.parse(d)); }catch(e){} });
-      conn.on('close',clientGone); conn.on('error',clientGone); }); });
+      conn.on('open',()=>{ if(fell||done){ try{ conn.close(); }catch(e){} return; } done=true; up=true; ready(l); }); conn.on('data',d=>{ if(up) try{ clientMsg(JSON.parse(d)); }catch(e){} });
+      conn.on('close',()=>{ if(up) clientGone(); }); conn.on('error',()=>{ if(up) clientGone(); }); }); });
 }
 /* --- Menü: Name, erstellen oder beitreten --- */
 function showMP(msg){
@@ -76,7 +140,7 @@ function mpJoin(){
     err=>{ netClose(); showMP(err); });
 }
 /* --- Lobby --- */
-const lobbyData = () => ({t:'lobby',code:NET.code,map:prefs.map,diff:prefs.diff,ps:players.map(p=>({name:p.name,hero:p.heroId,rk:p.rk|0}))});
+const lobbyData = () => ({t:'lobby',code:NET.code,map:prefs.map,diff:prefs.diff,ps:players.map(p=>({name:p.name,hero:p.heroId,rk:p.rk|0,rl:p.link&&p.link.relay?1:0}))});
 function lobbySync(){ if(!NET.host) return; const d=lobbyData(); for(const p of players) if(p.link) p.link.send(Object.assign({you:p.pid},d)); NET.lobby=Object.assign({you:0},d); }
 function showLobby(){
   if(NET.host) lobbySync(); const L=NET.lobby; if(!L) return;
@@ -85,7 +149,7 @@ function showLobby(){
   const myHero=L.ps[L.you]?L.ps[L.you].hero:'cmd';
   openCard(`<h1>Lobby</h1><div class="sub">Gib diesen Code deinen Mitspielern:</div><div class="big" style="letter-spacing:4px">${L.code.slice(0,3)} ${L.code.slice(3)}</div>
   <h2>Spieler (${L.ps.length} von 4)</h2>
-  <div class="grid heroes">${L.ps.map((p,i)=>`<div class="opt ${i===L.you?'on':''}" style="cursor:default">${imgTag(heroThumb(p.hero),THEME.heroes[p.hero])}<span><b><i class="dot" style="display:inline-block;background:${hex(PCOL[i])};margin-right:6px"></i>${esc(p.name)}${i===0?' · Ersteller':''}</b><small>${rankBadge(p.rk|0,13)}${RANKS[p.rk|0]||RANKS[0]}</small><small>${HEROES[p.hero].name}</small></span></div>`).join('')}</div>
+  <div class="grid heroes">${L.ps.map((p,i)=>`<div class="opt ${i===L.you?'on':''}" style="cursor:default">${imgTag(heroThumb(p.hero),THEME.heroes[p.hero])}<span><b><i class="dot" style="display:inline-block;background:${hex(PCOL[i])};margin-right:6px"></i>${esc(p.name)}${i===0?' · Ersteller':p.rl?' · umgeleitet':' · direkt'}</b><small>${rankBadge(p.rk|0,13)}${RANKS[p.rk|0]||RANKS[0]}</small><small>${HEROES[p.hero].name}</small></span></div>`).join('')}</div>
   <h2>Dein Spezialist</h2><div class="tabs">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="a ${k===myHero?'hot':''}" data-lh="${k}">${HEROES[k].name}</button>`:`<button class="a lockb" disabled title="Ab Rang ${RANKS[HERO_RANK[k]]}">${HEROES[k].name} · ab ${RANKS[HERO_RANK[k]]}</button>`).join('')}</div>
   <p class="sub" style="margin:0"><b style="color:var(--txt)">${HEROES[myHero].abil}:</b> ${HEROES[myHero].active} ${HEROES[myHero].passive}</p>
   <h2>Karte und Schwierigkeit</h2>
@@ -278,7 +342,7 @@ function drawPlayers(){
   const el=$('plist'); if(!NET.on || !state.started){ el.hidden=true; plistKey=''; return; }
   if(NET.host) players[0].gold=state.gold;
   const off=p=>NET.host?!!(p.pid&&!p.link):!!p.off, q=NET.client?(NET.lost?3:NET.rtt<0?0:NET.rtt<140?0:NET.rtt<350?1:2):0;
-  const chip=()=>`<i style="background:${['#7ddc5a','#ffd23f','#ff6b5a','#ff6b5a'][q]}"></i>${NET.lost?'getrennt':NET.rtt<0?'…':NET.rtt+' ms'}`;
+  const chip=()=>`<i style="background:${['#7ddc5a','#ffd23f','#ff6b5a','#ff6b5a'][q]}"></i>${NET.lost?'getrennt':NET.rtt<0?'…':NET.rtt+' ms'}${NET.link&&NET.link.relay?' · umgeleitet':''}`;
   const k=players.map(p=>p.name+p.gold+(off(p)?0:1)).join('|'); if(k===plistKey){ const c=$('netchip'); if(c){ const h=chip(); if(c.dataset.h!==h){ c.dataset.h=h; c.innerHTML=h; } } return; } plistKey=k; el.hidden=false;
   el.innerHTML=players.map(p=>`<button class="plb ${p.pid===NET.pid?'me':''} ${off(p)?'off':''}" data-pl="${p.pid}" title="${off(p)?'Verbindung getrennt':p.pid===NET.pid?'Das bist du':'Antippen: 25 Gold schicken'}"><i class="dot" style="background:${hex(PCOL[p.pid])}"></i><span class="nm">${esc(p.name)}</span> <b>${p.gold}</b></button>`).join('')
     +`<button class="plb" data-ping="1" title="Markierung setzen (Taste G)">Ping</button>`
