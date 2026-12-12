@@ -84,8 +84,8 @@ selEl.addEventListener('click',e=>{
     if(state.fuse){ state.fuse=null; }
     else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad auf Stufe V');
     else if(!towers.some(o=>canFuse(t,o))) toast(`Kein Partner: Es braucht eine zweite ${TOWERS[t.type].name} mit einem anderen Pfad auf Stufe V`,3200);
-    else if(state.gold<FUSE_COST) toast(`Die Fusion kostet ${FUSE_COST} Gold`);
-    else state.fuse=t;
+    else if(state.gold<nextFuseCost(t)) toast(`Die Fusion kostet ${nextFuseCost(t)} Gold`);
+    else { state.fuse=t; toast(`Fusion: Partner antippen · ${nextFuseCost(t)} Gold · rund +${t.members.length>1?150:60} % Schaden`,3600); }
     showSel(); updateUI();
   }
   if(a==='hauto'){ hero.auto=!hero.auto; prefs.auto=hero.auto; save(); if(NET.client) netSend({t:'cmd',a:'hauto',v:hero.auto}); updateUI(); }
@@ -141,9 +141,9 @@ function setSel(restore){
       btn=(s.dmg&&!d.mine?`<button class="a" data-act="mode">Ziel: ${MODES.find(m=>m[0]===t.mode)[1]}</button>`:'')
         +(t.type==='air'?`<button class="a" data-act="route">Bahn: ${(ROUTES.find(r=>r[0]===(t.route||'circle'))||ROUTES[0])[1]}${routesOf(t).length>1?' ›':''}</button>${t.route==='line'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Strecke setzen</button>`:''}`:'')
         +(t.type==='heli'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Schwebepunkt setzen</button>`:'')
-        +(!FUSION[t.type]?'':t.members.length<FUSE_MAX?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&state.gold>=FUSE_COST?'':'off'}" data-act="fuse">Fusion · ${FUSE_COST}</button>`:'')
+        +(!FUSION[t.type]?'':t.members.length<FUSE_MAX?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&state.gold>=nextFuseCost(t)?'':'off'}" data-act="fuse">Fusion · ${nextFuseCost(t)}</button>`:'')
         +(fused?`<button class="a" data-act="split">Trennen</button>`:'');
-      h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?'Fusion · ':''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
+      h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?`Fusion Grad ${pct(s.grade)} % · +${pct(s.fuseMul-1)} % ${s.dmg?'Schaden':d.bank?'Einkommen':'Wirkung'}<br>`:''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
       if(state.fuse===t) h+='<div class="msg"><b style="color:var(--txt)">Fusion:</b> Tippe einen grün markierten Turm an. Er verschmilzt mit diesem, sein Feld bleibt als Fundament stehen.</div>';
       else { if(PHONE){ if(selTab.t!==t){ selTab.t=t; selTab.p=Math.max(0,lv.indexOf(Math.max(...lv))); }
           R+=`<div class="ptabs">${P.map((x,p)=>`<button class="a pt ${p===selTab.p?'on':''}" data-pt="${p}" style="--pc:${hex(PC[p])}">${x.name}<small>${lv[p]?'Stufe '+ROMAN[lv[p]]:'–'}</small></button>`).join('')}</div>`; }
@@ -269,7 +269,7 @@ function showLex(back){
       P.forEach((path,p)=>{ h+=`<h2 style="color:${hex(PC[p])}">Pfad ${p+1}: ${path.name}</h2><div class="lrow">`;
         for(let t=1;t<=MAX_TIER;t++){ const lv=[0,0,0,0]; lv[p]=t; h+=`<div class="lt">${thumbTag(type,lv)}<b>${ROMAN[t]} · ${path.names[t-1]}</b>${upgradeText(type,[0,0,0,0],p,t)}<span class="c">${Math.round((d.cost*.85+12)*TIER_COST[t-1]/5)*5} Gold</span></div>`; }
         h+='</div>'; }); }
-    if(FUSION[type]){ h+=`<h2>Fusionen</h2><p class="sub" style="margin:0 0 8px">Zwei Türme mit verschiedenen Hauptpfaden auf Stufe V lassen sich für ${FUSE_COST} Gold verschmelzen, ein dritter für weitere ${FUSE_COST}: alle Effekte zusammen, +15 % Schaden pro zusätzlichem Turm.</p><div class="lgrid">`;
+    if(FUSION[type]){ h+=`<h2>Fusionen</h2><p class="sub" style="margin:0 0 8px">Zwei Türme mit verschiedenen Hauptpfaden auf Stufe V lassen sich für ${FUSE_PRICE[type][0]} Gold verschmelzen, ein dritter für weitere ${FUSE_PRICE[type][1]}: alle Effekte zusammen, rund +60 % Schaden zu zweit und +150 % zu dritt. Je mehr in Nebenpfaden steckt, desto höher der Grad und der Bonus.</p><div class="lgrid">`;
       for(const mk of Object.keys(FUSION[type]).map(Number).filter(x=>x!==15).sort((x,y)=>x.toString(2).replace(/0/g,'').length-y.toString(2).replace(/0/g,'').length||x-y)){
         const lv=[0,1,2,3].map(i=>mk>>i&1?5:0); h+=`<div class="lt">${thumbTag(type,lv)}<b>${FUSION[type][mk]}</b>${lv.map((v,i)=>v?P[i].name:'').filter(Boolean).join(' + ')}</div>`; }
       h+='</div>'; }
@@ -429,7 +429,7 @@ function showHelp(back){
   <li>Die <b>Bank</b> greift nicht an, zahlt aber während jeder Welle laufend Gold aus.</li>
   <li>Alle Stufen, Gegner und Spezialisten findest du im <b>Lexikon</b>.</li>
   <li><b>Mehrspieler:</b> Einer erstellt einen Raum und gibt den sechsstelligen Code weiter. Jeder hat eigenes Gold, einen eigenen Spezialisten und eigene Türme. Abschuss- und Wellengold bekommen alle. In der Spielerliste oben links schickst du per Antippen 25 Gold, «Ping» (Taste G) markiert ein Feld für alle.</li>
-  <li><b>Fusion:</b> Zwei Türme derselben Waffe mit <b>verschiedenen Hauptpfaden auf Stufe V</b> lassen sich für <b>${FUSE_COST} Gold</b> verschmelzen, ein dritter für weitere ${FUSE_COST}. Der neue Turm hat alle Effekte und +15 % Schaden pro zusätzlichem Turm. Die alten Felder bleiben als Fundament stehen. <b>Trennen</b> stellt alle Türme wieder hin, das Fusionsgold gibt es nicht zurück.</li>
+  <li><b>Fusion:</b> Zwei Türme derselben Waffe mit <b>verschiedenen Hauptpfaden auf Stufe V</b> lassen sich verschmelzen. Der Preis hängt von der Waffe ab und steht auf dem Fusions-Knopf. Der neue Turm hat alle Effekte und rund <b>+60 % Schaden</b>, zu dritt <b>+150 %</b>. Die alten Felder bleiben als Fundament stehen. <b>Trennen</b> stellt alle Türme wieder hin, das Fusionsgold gibt es nicht zurück.</li>
   <li>Verkaufen: zwischen den Wellen 100 % zurück, während einer Welle 70 %.</li></ul>
   <h2>Spezialist</h2>
   <ul><li>Du wählst einen Spezialisten pro Match und stellst ihn aufs Feld. Zwischen den Wellen kannst du ihn gratis versetzen.</li>

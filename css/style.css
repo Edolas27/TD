@@ -349,3 +349,11 @@ body.rail .tb .k{position:absolute;z-index:1} body.rail .tb .n{text-shadow:0 1px
 
 .go.quit{background:#7a2f25;border-color:#a8483a;color:#fff;margin-top:10px}
 #more .a.quit{background:#7a2f25;color:#fff}
+
+#fban{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%) scale(.6);z-index:60;pointer-events:none;opacity:0;text-align:center;color:#fff;font-weight:800;letter-spacing:.06em;text-shadow:0 0 18px #6fd0ff,0 3px 6px #000}
+#fban small{display:block;font-size:clamp(12px,2.2vw,18px);letter-spacing:.4em;opacity:.9}
+#fban b{display:block;font-size:clamp(28px,6.5vw,64px);line-height:1.05;text-transform:uppercase}
+#fban.tri{text-shadow:0 0 22px #ffd23f,0 0 44px #ff9d2e,0 3px 6px #000;color:#fff3c4}
+#fban.on{animation:fban 2.4s cubic-bezier(.2,1.4,.3,1) forwards}
+#fban.tri.on{animation-duration:3.2s}
+@keyframes fban{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.12)}}

@@ -367,6 +367,14 @@ body.rail .tb .k{position:absolute;z-index:1} body.rail .tb .n{text-shadow:0 1px
 
 .go.quit{background:#7a2f25;border-color:#a8483a;color:#fff;margin-top:10px}
 #more .a.quit{background:#7a2f25;color:#fff}
+
+#fban{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%) scale(.6);z-index:60;pointer-events:none;opacity:0;text-align:center;color:#fff;font-weight:800;letter-spacing:.06em;text-shadow:0 0 18px #6fd0ff,0 3px 6px #000}
+#fban small{display:block;font-size:clamp(12px,2.2vw,18px);letter-spacing:.4em;opacity:.9}
+#fban b{display:block;font-size:clamp(28px,6.5vw,64px);line-height:1.05;text-transform:uppercase}
+#fban.tri{text-shadow:0 0 22px #ffd23f,0 0 44px #ff9d2e,0 3px 6px #000;color:#fff3c4}
+#fban.on{animation:fban 2.4s cubic-bezier(.2,1.4,.3,1) forwards}
+#fban.tri.on{animation-duration:3.2s}
+@keyframes fban{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.12)}}
 </style>
 <style>
 /* =====================================================================
@@ -608,7 +616,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='12.12. – 57', GAME_NAME='Crossfire';</script>
+<script>const VERSION='12.12. – 58', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -859,7 +867,12 @@ const FUSION = {
   bank:  {3:'Zentralbank',5:'Handelsbank',6:'Börse',7:'Weltbank'},
   sniper:{3:'Kampfbüchse',5:'Bohrkanone',9:'Goldkaliber',6:'Nadellanze',10:'Goldregen',12:'Goldspiess',7:'Durchbrecher',11:'Scharfrichter',13:'Königsmacher',14:'Schatzlanze',15:'Letztes Wort'},
 };
-const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_BONUS = .15, FUSE_COST = 4000, FUSE_MAX = 3;
+const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_MAX = 3;
+/* Fusion wie ein Paragon: grosser Sprung, eigener Preis je Waffe [zweiter Turm, dritter Turm]. FUSE_MUL = Schaden gegenüber der Summe der Einzeltürme,
+   der Grad (wie viel Gold in Nebenpfaden steckt) verschiebt das um ± FUSE_GRADE pro zusätzlichem Turm. */
+const FUSE_MUL = [1,1.6,2.5], FUSE_GRADE = .1;
+const FUSE_PRICE = { mg:[350,900], gun:[600,2500], frost:[600,1500], flame:[850,2100], miner:[850,2100], rapid:[900,3500], mortar:[1500,3500], rocket:[2500,5000], flak:[1300,3250], tesla:[1500,3750],
+  sniper:[3000,6000], pak:[2000,5000], arty:[3500,7000], radar:[800,2000], bank:[1000,2500] };
 const MODES = [['first','Vorderster'],['strong','Stärkster'],['weak','Schwächster']];
 const DIFFS = {
   easy: { name:'Leicht', lives:30, gold:180, hp:.75,  goal:25 },
@@ -970,8 +983,17 @@ function fuseStats(type,members){
   if(ms.length===1) return ms[0];
   const s = Object.assign({},ms[0]); let dps = 0;
   for(const m of ms){ dps+=m.dmg/m.rate; for(const k of ['range','splash','slow','dur',...SKEYS]) s[k]=Math.max(s[k],m[k]); s.rate=Math.min(s.rate,m.rate); }
-  s.income = ms.reduce((a,m)=>a+m.income,0);
-  s.dmg = dps*s.rate*(1+FUSE_BONUS*(ms.length-1)); return s;
+  const g = fuseGrade(type,members), mul = FUSE_MUL[ms.length-1]+(g-.5)*2*FUSE_GRADE*(ms.length-1);
+  s.income = Math.round(ms.reduce((a,m)=>a+m.income,0)*mul);
+  if(TOWERS[type].support){ const k=1+(mul-1)/2; for(const q of ['buff','supRange','supRate','supCrit']) s[q]*=k; }      // Radar: halber Bonus auf die Unterstützung
+  s.dmg = dps*s.rate*mul; s.fuseMul = mul; s.grade = g; return s;
+}
+/* Grad einer Fusion, 0 bis 1: wie viel über das Nötige hinaus (Nebenpfade) in den Türmen steckt */
+function fuseGrade(type,members){
+  if(members.some(m=>m.spent===undefined)) return .5;
+  const raw = t => Math.round((TOWERS[type].cost*.85+12)*TIER_COST[t-1]/5)*5, n = members.length;
+  const min = n*(TOWERS[type].cost+[1,2,3,4,5].reduce((a,t)=>a+raw(t),0)), extra = n*(PATHS[type].length-1)*(raw(1)+raw(2));
+  return Math.max(0,Math.min(1,(members.reduce((a,m)=>a+m.spent,0)-min)/extra));
 }
 const f1 = x => String(Math.round(x*10)/10), pct = x => Math.round(x*100);
 const FX_TXT = {
@@ -3127,7 +3149,9 @@ function sell(t,quiet,full){
   showSel(); recomputePaths(); updateGhost(); updateUI();
 }
 /* ---------- Fusion ---------- */
-/* Regel: gleiche Waffe, jeder Turm mit einem Hauptpfad auf Stufe V, verschiedene Hauptpfade, höchstens FUSE_MAX Türme. Kostet FUSE_COST Gold. */
+/* Regel: gleiche Waffe, jeder Turm mit einem Hauptpfad auf Stufe V, verschiedene Hauptpfade, höchstens FUSE_MAX Türme. Preis je Waffe: FUSE_PRICE. */
+const fuseCostOf = (type,n) => price(FUSE_PRICE[type][Math.max(0,Math.min(1,n-2))]);      // n = Türme nach der Fusion
+const nextFuseCost = t => fuseCostOf(t.type,t.members.length+1);
 const hasPaths = t => !!t.members && !!FUSION[t.type] && t.members.every(m=>m.lv.some(v=>v>=MAX_TIER));
 const canFuse = (a,b) => a!==b && a.type===b.type && hasPaths(a) && hasPaths(b) && !(mainMask(a)&mainMask(b)) && a.members.length+b.members.length<=FUSE_MAX;
 function addBase(owner,m){
@@ -3138,15 +3162,42 @@ function addBase(owner,m){
 function dropBase(m){ if(m.base){ scene.remove(m.base); disposeGroup(m.base); m.base=null; } gset(m.c,m.r,null); }
 function fuse(a,b){
   if(!canFuse(a,b)) return false;
-  if(state.gold<FUSE_COST){ toast(`Die Fusion kostet ${FUSE_COST} Gold`); return false; }
+  const fc=fuseCostOf(a.type,a.members.length+b.members.length);
+  if(state.gold<fc){ toast(`Die Fusion kostet ${fc} Gold`); return false; }
   if(NET.client){ netSend({t:'cmd',a:'fuse',id:a.id,id2:b.id}); return true; }
-  state.gold-=FUSE_COST; a.earned=(a.earned||0)+(b.earned||0); a.saved=(a.saved||0)+(b.saved||0);
+  state.gold-=fc; a.earned=(a.earned||0)+(b.earned||0); a.saved=(a.saved||0)+(b.saved||0);
   scene.remove(b.group); disposeGroup(b.group); towers.splice(towers.indexOf(b),1);
   for(const m of b.members){ if(m.base){ const o=gget(m.c,m.r); if(o) o.owner=a; } else addBase(a,m); a.members.push(m); }
-  buildTowerMesh(a);
-  const pa=new THREE.Vector3(a.x,.6,a.z); beam(new THREE.Vector3(b.x,.6,b.z),pa,THEME.select,.08,.45);
-  column(pa,THEME.select,1.6); pulse(pa,THEME.select,2.2); burst(new THREE.Vector3(a.x,a.topY,a.z),THEME.select,24); sfx('fuse');
+  buildTowerMesh(a); recalcAll();
+  fuseShow(a); emit({k:'fuse',id:a.id}); sfx('fuse');
   recomputePaths(); showSel(); updateUI(); return true;
+}
+/* ---------- Fusions-Auftritt: Aufladen, dann Lichtsäule, Schockwellen und Schriftzug ---------- */
+const fuseAnims = [];
+function fuseShow(t){
+  if(!t || !t.members) return; const n=t.members.length, tri=n>=3, col=tri?THEME.gold:THEME.select;
+  const orb=new THREE.Mesh(boomGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})); orb.position.set(t.x,1.1,t.z); orb.scale.setScalar(.05); scene.add(orb);
+  fuseAnims.push({t,tri,col,orb,time:0,dur:tri?2:1.5,next:0,after:[]});
+}
+function fuseTick(dt){
+  for(let i=fuseAnims.length-1;i>=0;i--){ const a=fuseAnims[i], t=a.t; a.time+=dt;
+    if(!towers.includes(t)){ if(a.orb) scene.remove(a.orb); fuseAnims.splice(i,1); continue; }
+    const P=new THREE.Vector3(t.x,1.1,t.z);
+    if(a.orb){ const k=Math.min(1,a.time/a.dur); t.group.visible=false; a.orb.scale.setScalar(.08+k*k*(a.tri?.6:.42)+Math.sin(a.time*40)*.012); a.orb.position.y=1.1+k*.5; P.y=a.orb.position.y;
+      if(a.time>=a.next){ a.next=a.time+Math.max(.05,.16-k*.1);                                                  // Energie strömt aus allen Fundamenten in die Kugel, immer schneller
+        for(const m of t.members){ const c=cellPos(m.c,m.r), from=new THREE.Vector3(c.x+(Math.random()-.5)*.5,.15,c.z+(Math.random()-.5)*.5); beam(from,P,k>.6?0xffffff:a.col,.02+k*.05,.14); if(Math.random()<.5) burst(from,a.col,2); }
+        pulse(new THREE.Vector3(t.x,0,t.z),a.col,.6+k*1.6); if(k>.5) shake(2+k*3); }
+      if(k>=1){ scene.remove(a.orb); a.orb=null; t.group.visible=true; t.pop=0;                                    // Entladung
+        const G=new THREE.Vector3(t.x,0,t.z), T=new THREE.Vector3(t.x,t.topY||1,t.z);
+        blast(P,a.tri?4.6:3.2); column(G,0xffffff,a.tri?3.2:2.2); column(G,a.col,a.tri?4.4:3); burst(T,a.col,a.tri?70:40); burst(T,0xffffff,a.tri?30:16); shake(a.tri?20:13); buzz(a.tri?[40,60,40,60,80]:[30,50,60]);
+        for(let r=0;r<(a.tri?5:3);r++) a.after.push({at:a.time+r*.13,f:()=>pulse(G,r%2?0xffffff:a.col,2.2+r*1.5)});
+        if(a.tri) for(let q=0;q<8;q++){ const an=q/8*TAU; a.after.push({at:a.time+.12+q*.05,f:()=>{ const c=new THREE.Vector3(t.x+Math.sin(an)*1.7,0,t.z+Math.cos(an)*1.7); column(c,a.col,1.3); blast(new THREE.Vector3(c.x,.4,c.z),1.3); }}); }
+        fuseBanner(towerName(t),a.tri); a.end=a.time+(a.tri?1.1:.7); }
+    } else { for(let q=a.after.length-1;q>=0;q--) if(a.time>=a.after[q].at){ a.after[q].f(); a.after.splice(q,1); } if(a.time>=a.end && !a.after.length) fuseAnims.splice(i,1); } }
+}
+function fuseBanner(name,tri){
+  if(typeof document==='undefined' || state.acting) return; let el=document.getElementById('fban'); if(!el){ el=document.createElement('div'); el.id='fban'; document.body.appendChild(el); }
+  el.className=''; el.innerHTML=`<small>${tri?'DREIFACH-FUSION':'FUSION'}</small><b>${name}</b>`; void el.offsetWidth; el.className=tri?'on tri':'on';
 }
 function split(a){
   if(a.members.length<2) return;
@@ -4319,8 +4370,8 @@ selEl.addEventListener('click',e=>{
     if(state.fuse){ state.fuse=null; }
     else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad auf Stufe V');
     else if(!towers.some(o=>canFuse(t,o))) toast(`Kein Partner: Es braucht eine zweite ${TOWERS[t.type].name} mit einem anderen Pfad auf Stufe V`,3200);
-    else if(state.gold<FUSE_COST) toast(`Die Fusion kostet ${FUSE_COST} Gold`);
-    else state.fuse=t;
+    else if(state.gold<nextFuseCost(t)) toast(`Die Fusion kostet ${nextFuseCost(t)} Gold`);
+    else { state.fuse=t; toast(`Fusion: Partner antippen · ${nextFuseCost(t)} Gold · rund +${t.members.length>1?150:60} % Schaden`,3600); }
     showSel(); updateUI();
   }
   if(a==='hauto'){ hero.auto=!hero.auto; prefs.auto=hero.auto; save(); if(NET.client) netSend({t:'cmd',a:'hauto',v:hero.auto}); updateUI(); }
@@ -4376,9 +4427,9 @@ function setSel(restore){
       btn=(s.dmg&&!d.mine?`<button class="a" data-act="mode">Ziel: ${MODES.find(m=>m[0]===t.mode)[1]}</button>`:'')
         +(t.type==='air'?`<button class="a" data-act="route">Bahn: ${(ROUTES.find(r=>r[0]===(t.route||'circle'))||ROUTES[0])[1]}${routesOf(t).length>1?' ›':''}</button>${t.route==='line'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Strecke setzen</button>`:''}`:'')
         +(t.type==='heli'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Schwebepunkt setzen</button>`:'')
-        +(!FUSION[t.type]?'':t.members.length<FUSE_MAX?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&state.gold>=FUSE_COST?'':'off'}" data-act="fuse">Fusion · ${FUSE_COST}</button>`:'')
+        +(!FUSION[t.type]?'':t.members.length<FUSE_MAX?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&state.gold>=nextFuseCost(t)?'':'off'}" data-act="fuse">Fusion · ${nextFuseCost(t)}</button>`:'')
         +(fused?`<button class="a" data-act="split">Trennen</button>`:'');
-      h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?'Fusion · ':''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
+      h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?`Fusion Grad ${pct(s.grade)} % · +${pct(s.fuseMul-1)} % ${s.dmg?'Schaden':d.bank?'Einkommen':'Wirkung'}<br>`:''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
       if(state.fuse===t) h+='<div class="msg"><b style="color:var(--txt)">Fusion:</b> Tippe einen grün markierten Turm an. Er verschmilzt mit diesem, sein Feld bleibt als Fundament stehen.</div>';
       else { if(PHONE){ if(selTab.t!==t){ selTab.t=t; selTab.p=Math.max(0,lv.indexOf(Math.max(...lv))); }
           R+=`<div class="ptabs">${P.map((x,p)=>`<button class="a pt ${p===selTab.p?'on':''}" data-pt="${p}" style="--pc:${hex(PC[p])}">${x.name}<small>${lv[p]?'Stufe '+ROMAN[lv[p]]:'–'}</small></button>`).join('')}</div>`; }
@@ -4504,7 +4555,7 @@ function showLex(back){
       P.forEach((path,p)=>{ h+=`<h2 style="color:${hex(PC[p])}">Pfad ${p+1}: ${path.name}</h2><div class="lrow">`;
         for(let t=1;t<=MAX_TIER;t++){ const lv=[0,0,0,0]; lv[p]=t; h+=`<div class="lt">${thumbTag(type,lv)}<b>${ROMAN[t]} · ${path.names[t-1]}</b>${upgradeText(type,[0,0,0,0],p,t)}<span class="c">${Math.round((d.cost*.85+12)*TIER_COST[t-1]/5)*5} Gold</span></div>`; }
         h+='</div>'; }); }
-    if(FUSION[type]){ h+=`<h2>Fusionen</h2><p class="sub" style="margin:0 0 8px">Zwei Türme mit verschiedenen Hauptpfaden auf Stufe V lassen sich für ${FUSE_COST} Gold verschmelzen, ein dritter für weitere ${FUSE_COST}: alle Effekte zusammen, +15 % Schaden pro zusätzlichem Turm.</p><div class="lgrid">`;
+    if(FUSION[type]){ h+=`<h2>Fusionen</h2><p class="sub" style="margin:0 0 8px">Zwei Türme mit verschiedenen Hauptpfaden auf Stufe V lassen sich für ${FUSE_PRICE[type][0]} Gold verschmelzen, ein dritter für weitere ${FUSE_PRICE[type][1]}: alle Effekte zusammen, rund +60 % Schaden zu zweit und +150 % zu dritt. Je mehr in Nebenpfaden steckt, desto höher der Grad und der Bonus.</p><div class="lgrid">`;
       for(const mk of Object.keys(FUSION[type]).map(Number).filter(x=>x!==15).sort((x,y)=>x.toString(2).replace(/0/g,'').length-y.toString(2).replace(/0/g,'').length||x-y)){
         const lv=[0,1,2,3].map(i=>mk>>i&1?5:0); h+=`<div class="lt">${thumbTag(type,lv)}<b>${FUSION[type][mk]}</b>${lv.map((v,i)=>v?P[i].name:'').filter(Boolean).join(' + ')}</div>`; }
       h+='</div>'; }
@@ -4664,7 +4715,7 @@ function showHelp(back){
   <li>Die <b>Bank</b> greift nicht an, zahlt aber während jeder Welle laufend Gold aus.</li>
   <li>Alle Stufen, Gegner und Spezialisten findest du im <b>Lexikon</b>.</li>
   <li><b>Mehrspieler:</b> Einer erstellt einen Raum und gibt den sechsstelligen Code weiter. Jeder hat eigenes Gold, einen eigenen Spezialisten und eigene Türme. Abschuss- und Wellengold bekommen alle. In der Spielerliste oben links schickst du per Antippen 25 Gold, «Ping» (Taste G) markiert ein Feld für alle.</li>
-  <li><b>Fusion:</b> Zwei Türme derselben Waffe mit <b>verschiedenen Hauptpfaden auf Stufe V</b> lassen sich für <b>${FUSE_COST} Gold</b> verschmelzen, ein dritter für weitere ${FUSE_COST}. Der neue Turm hat alle Effekte und +15 % Schaden pro zusätzlichem Turm. Die alten Felder bleiben als Fundament stehen. <b>Trennen</b> stellt alle Türme wieder hin, das Fusionsgold gibt es nicht zurück.</li>
+  <li><b>Fusion:</b> Zwei Türme derselben Waffe mit <b>verschiedenen Hauptpfaden auf Stufe V</b> lassen sich verschmelzen. Der Preis hängt von der Waffe ab und steht auf dem Fusions-Knopf. Der neue Turm hat alle Effekte und rund <b>+60 % Schaden</b>, zu dritt <b>+150 %</b>. Die alten Felder bleiben als Fundament stehen. <b>Trennen</b> stellt alle Türme wieder hin, das Fusionsgold gibt es nicht zurück.</li>
   <li>Verkaufen: zwischen den Wellen 100 % zurück, während einer Welle 70 %.</li></ul>
   <h2>Spezialist</h2>
   <ul><li>Du wählst einen Spezialisten pro Match und stellst ihn aufs Feld. Zwischen den Wellen kannst du ihn gratis versetzen.</li>
@@ -5185,6 +5236,7 @@ function applySnap(S){
   /* Ereignisse */
   for(const ev of S.ev||[]){
     if(ev.k==='toast') toast(ev.m);
+    if(ev.k==='fuse'){ setTimeout(()=>{ const t=towers.find(o=>o.id===ev.id); if(t) fuseShow(t); },250); }
     if(ev.k==='col'){ const p=new THREE.Vector3(ev.x,0,ev.z); column(p,ev.c,1.2); pulse(p,ev.c,1.4); }
     if(ev.k==='ping') showPing(ev.x,ev.z,ev.pid);
     if(ev.k==='aa'){ const e=netIdx.E[ev.id], t=netIdx.T[ev.t]; if(e&&t&&!e.dead) aaFx(e,t,ev.i); }
@@ -5244,7 +5296,7 @@ setInterval(()=>{ if(document.hidden && NET.host){ const now=performance.now(), 
 function loop(now){
   requestAnimationFrame(loop);
   if(state.tut) tutTick();
-  routeTick(Math.min(.05,Math.max(0,(now-last)/1000))); { const hb=$('hintb'), on=!!state.setPt&&!state.menu; if(hb.hidden===on){ hb.hidden=!on; document.body.classList.toggle('pick',on); } if(on){ const tx=state.setPt.type==='heli'?'Tippe auf die Karte: Hier schwebt der Hubschrauber':'Tippe auf die Karte: Hierhin fliegt das Flugzeug und zurück'; if(hb.textContent!==tx) hb.textContent=tx; } }
+  routeTick(Math.min(.05,Math.max(0,(now-last)/1000))); fuseTick(Math.min(.05,Math.max(0,(now-last)/1000))); { const hb=$('hintb'), on=!!state.setPt&&!state.menu; if(hb.hidden===on){ hb.hidden=!on; document.body.classList.toggle('pick',on); } if(on){ const tx=state.setPt.type==='heli'?'Tippe auf die Karte: Hier schwebt der Hubschrauber':'Tippe auf die Karte: Hierhin fliegt das Flugzeug und zurück'; if(hb.textContent!==tx) hb.textContent=tx; } }
   const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now; clock+=dt;
   step(dt);
   if(view.to && !state.menu){ const q=Math.min(1,dt*9), o=view.to; view.zoom+=(o.zoom-view.zoom)*q; view.x+=(o.x-view.x)*q; view.z+=(o.z-view.z)*q;

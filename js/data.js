@@ -167,7 +167,12 @@ const FUSION = {
   bank:  {3:'Zentralbank',5:'Handelsbank',6:'Börse',7:'Weltbank'},
   sniper:{3:'Kampfbüchse',5:'Bohrkanone',9:'Goldkaliber',6:'Nadellanze',10:'Goldregen',12:'Goldspiess',7:'Durchbrecher',11:'Scharfrichter',13:'Königsmacher',14:'Schatzlanze',15:'Letztes Wort'},
 };
-const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_BONUS = .15, FUSE_COST = 4000, FUSE_MAX = 3;
+const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_MAX = 3;
+/* Fusion wie ein Paragon: grosser Sprung, eigener Preis je Waffe [zweiter Turm, dritter Turm]. FUSE_MUL = Schaden gegenüber der Summe der Einzeltürme,
+   der Grad (wie viel Gold in Nebenpfaden steckt) verschiebt das um ± FUSE_GRADE pro zusätzlichem Turm. */
+const FUSE_MUL = [1,1.6,2.5], FUSE_GRADE = .1;
+const FUSE_PRICE = { mg:[350,900], gun:[600,2500], frost:[600,1500], flame:[850,2100], miner:[850,2100], rapid:[900,3500], mortar:[1500,3500], rocket:[2500,5000], flak:[1300,3250], tesla:[1500,3750],
+  sniper:[3000,6000], pak:[2000,5000], arty:[3500,7000], radar:[800,2000], bank:[1000,2500] };
 const MODES = [['first','Vorderster'],['strong','Stärkster'],['weak','Schwächster']];
 const DIFFS = {
   easy: { name:'Leicht', lives:30, gold:180, hp:.75,  goal:25 },
@@ -278,8 +283,17 @@ function fuseStats(type,members){
   if(ms.length===1) return ms[0];
   const s = Object.assign({},ms[0]); let dps = 0;
   for(const m of ms){ dps+=m.dmg/m.rate; for(const k of ['range','splash','slow','dur',...SKEYS]) s[k]=Math.max(s[k],m[k]); s.rate=Math.min(s.rate,m.rate); }
-  s.income = ms.reduce((a,m)=>a+m.income,0);
-  s.dmg = dps*s.rate*(1+FUSE_BONUS*(ms.length-1)); return s;
+  const g = fuseGrade(type,members), mul = FUSE_MUL[ms.length-1]+(g-.5)*2*FUSE_GRADE*(ms.length-1);
+  s.income = Math.round(ms.reduce((a,m)=>a+m.income,0)*mul);
+  if(TOWERS[type].support){ const k=1+(mul-1)/2; for(const q of ['buff','supRange','supRate','supCrit']) s[q]*=k; }      // Radar: halber Bonus auf die Unterstützung
+  s.dmg = dps*s.rate*mul; s.fuseMul = mul; s.grade = g; return s;
+}
+/* Grad einer Fusion, 0 bis 1: wie viel über das Nötige hinaus (Nebenpfade) in den Türmen steckt */
+function fuseGrade(type,members){
+  if(members.some(m=>m.spent===undefined)) return .5;
+  const raw = t => Math.round((TOWERS[type].cost*.85+12)*TIER_COST[t-1]/5)*5, n = members.length;
+  const min = n*(TOWERS[type].cost+[1,2,3,4,5].reduce((a,t)=>a+raw(t),0)), extra = n*(PATHS[type].length-1)*(raw(1)+raw(2));
+  return Math.max(0,Math.min(1,(members.reduce((a,m)=>a+m.spent,0)-min)/extra));
 }
 const f1 = x => String(Math.round(x*10)/10), pct = x => Math.round(x*100);
 const FX_TXT = {

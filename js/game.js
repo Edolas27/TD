@@ -336,7 +336,9 @@ function sell(t,quiet,full){
   showSel(); recomputePaths(); updateGhost(); updateUI();
 }
 /* ---------- Fusion ---------- */
-/* Regel: gleiche Waffe, jeder Turm mit einem Hauptpfad auf Stufe V, verschiedene Hauptpfade, höchstens FUSE_MAX Türme. Kostet FUSE_COST Gold. */
+/* Regel: gleiche Waffe, jeder Turm mit einem Hauptpfad auf Stufe V, verschiedene Hauptpfade, höchstens FUSE_MAX Türme. Preis je Waffe: FUSE_PRICE. */
+const fuseCostOf = (type,n) => price(FUSE_PRICE[type][Math.max(0,Math.min(1,n-2))]);      // n = Türme nach der Fusion
+const nextFuseCost = t => fuseCostOf(t.type,t.members.length+1);
 const hasPaths = t => !!t.members && !!FUSION[t.type] && t.members.every(m=>m.lv.some(v=>v>=MAX_TIER));
 const canFuse = (a,b) => a!==b && a.type===b.type && hasPaths(a) && hasPaths(b) && !(mainMask(a)&mainMask(b)) && a.members.length+b.members.length<=FUSE_MAX;
 function addBase(owner,m){
@@ -347,15 +349,42 @@ function addBase(owner,m){
 function dropBase(m){ if(m.base){ scene.remove(m.base); disposeGroup(m.base); m.base=null; } gset(m.c,m.r,null); }
 function fuse(a,b){
   if(!canFuse(a,b)) return false;
-  if(state.gold<FUSE_COST){ toast(`Die Fusion kostet ${FUSE_COST} Gold`); return false; }
+  const fc=fuseCostOf(a.type,a.members.length+b.members.length);
+  if(state.gold<fc){ toast(`Die Fusion kostet ${fc} Gold`); return false; }
   if(NET.client){ netSend({t:'cmd',a:'fuse',id:a.id,id2:b.id}); return true; }
-  state.gold-=FUSE_COST; a.earned=(a.earned||0)+(b.earned||0); a.saved=(a.saved||0)+(b.saved||0);
+  state.gold-=fc; a.earned=(a.earned||0)+(b.earned||0); a.saved=(a.saved||0)+(b.saved||0);
   scene.remove(b.group); disposeGroup(b.group); towers.splice(towers.indexOf(b),1);
   for(const m of b.members){ if(m.base){ const o=gget(m.c,m.r); if(o) o.owner=a; } else addBase(a,m); a.members.push(m); }
-  buildTowerMesh(a);
-  const pa=new THREE.Vector3(a.x,.6,a.z); beam(new THREE.Vector3(b.x,.6,b.z),pa,THEME.select,.08,.45);
-  column(pa,THEME.select,1.6); pulse(pa,THEME.select,2.2); burst(new THREE.Vector3(a.x,a.topY,a.z),THEME.select,24); sfx('fuse');
+  buildTowerMesh(a); recalcAll();
+  fuseShow(a); emit({k:'fuse',id:a.id}); sfx('fuse');
   recomputePaths(); showSel(); updateUI(); return true;
+}
+/* ---------- Fusions-Auftritt: Aufladen, dann Lichtsäule, Schockwellen und Schriftzug ---------- */
+const fuseAnims = [];
+function fuseShow(t){
+  if(!t || !t.members) return; const n=t.members.length, tri=n>=3, col=tri?THEME.gold:THEME.select;
+  const orb=new THREE.Mesh(boomGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})); orb.position.set(t.x,1.1,t.z); orb.scale.setScalar(.05); scene.add(orb);
+  fuseAnims.push({t,tri,col,orb,time:0,dur:tri?2:1.5,next:0,after:[]});
+}
+function fuseTick(dt){
+  for(let i=fuseAnims.length-1;i>=0;i--){ const a=fuseAnims[i], t=a.t; a.time+=dt;
+    if(!towers.includes(t)){ if(a.orb) scene.remove(a.orb); fuseAnims.splice(i,1); continue; }
+    const P=new THREE.Vector3(t.x,1.1,t.z);
+    if(a.orb){ const k=Math.min(1,a.time/a.dur); t.group.visible=false; a.orb.scale.setScalar(.08+k*k*(a.tri?.6:.42)+Math.sin(a.time*40)*.012); a.orb.position.y=1.1+k*.5; P.y=a.orb.position.y;
+      if(a.time>=a.next){ a.next=a.time+Math.max(.05,.16-k*.1);                                                  // Energie strömt aus allen Fundamenten in die Kugel, immer schneller
+        for(const m of t.members){ const c=cellPos(m.c,m.r), from=new THREE.Vector3(c.x+(Math.random()-.5)*.5,.15,c.z+(Math.random()-.5)*.5); beam(from,P,k>.6?0xffffff:a.col,.02+k*.05,.14); if(Math.random()<.5) burst(from,a.col,2); }
+        pulse(new THREE.Vector3(t.x,0,t.z),a.col,.6+k*1.6); if(k>.5) shake(2+k*3); }
+      if(k>=1){ scene.remove(a.orb); a.orb=null; t.group.visible=true; t.pop=0;                                    // Entladung
+        const G=new THREE.Vector3(t.x,0,t.z), T=new THREE.Vector3(t.x,t.topY||1,t.z);
+        blast(P,a.tri?4.6:3.2); column(G,0xffffff,a.tri?3.2:2.2); column(G,a.col,a.tri?4.4:3); burst(T,a.col,a.tri?70:40); burst(T,0xffffff,a.tri?30:16); shake(a.tri?20:13); buzz(a.tri?[40,60,40,60,80]:[30,50,60]);
+        for(let r=0;r<(a.tri?5:3);r++) a.after.push({at:a.time+r*.13,f:()=>pulse(G,r%2?0xffffff:a.col,2.2+r*1.5)});
+        if(a.tri) for(let q=0;q<8;q++){ const an=q/8*TAU; a.after.push({at:a.time+.12+q*.05,f:()=>{ const c=new THREE.Vector3(t.x+Math.sin(an)*1.7,0,t.z+Math.cos(an)*1.7); column(c,a.col,1.3); blast(new THREE.Vector3(c.x,.4,c.z),1.3); }}); }
+        fuseBanner(towerName(t),a.tri); a.end=a.time+(a.tri?1.1:.7); }
+    } else { for(let q=a.after.length-1;q>=0;q--) if(a.time>=a.after[q].at){ a.after[q].f(); a.after.splice(q,1); } if(a.time>=a.end && !a.after.length) fuseAnims.splice(i,1); } }
+}
+function fuseBanner(name,tri){
+  if(typeof document==='undefined' || state.acting) return; let el=document.getElementById('fban'); if(!el){ el=document.createElement('div'); el.id='fban'; document.body.appendChild(el); }
+  el.className=''; el.innerHTML=`<small>${tri?'DREIFACH-FUSION':'FUSION'}</small><b>${name}</b>`; void el.offsetWidth; el.className=tri?'on tri':'on';
 }
 function split(a){
   if(a.members.length<2) return;

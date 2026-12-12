@@ -311,6 +311,7 @@ function applySnap(S){
   /* Ereignisse */
   for(const ev of S.ev||[]){
     if(ev.k==='toast') toast(ev.m);
+    if(ev.k==='fuse'){ setTimeout(()=>{ const t=towers.find(o=>o.id===ev.id); if(t) fuseShow(t); },250); }
     if(ev.k==='col'){ const p=new THREE.Vector3(ev.x,0,ev.z); column(p,ev.c,1.2); pulse(p,ev.c,1.4); }
     if(ev.k==='ping') showPing(ev.x,ev.z,ev.pid);
     if(ev.k==='aa'){ const e=netIdx.E[ev.id], t=netIdx.T[ev.t]; if(e&&t&&!e.dead) aaFx(e,t,ev.i); }
