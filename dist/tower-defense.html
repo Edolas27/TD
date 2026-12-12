@@ -375,6 +375,9 @@ body.rail .tb .k{position:absolute;z-index:1} body.rail .tb .n{text-shadow:0 1px
 #fban.on{animation:fban 2.4s cubic-bezier(.2,1.4,.3,1) forwards}
 #fban.tri.on{animation-duration:3.2s}
 @keyframes fban{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.12)}}
+
+.fprev{margin:8px 10px 2px;padding:8px 10px;border-radius:10px;background:rgba(111,208,255,.1);border:1px solid rgba(111,208,255,.35);font-size:13px;line-height:1.35}
+.fprev>div{margin-bottom:6px}.fprev small{opacity:.75}
 </style>
 <style>
 /* =====================================================================
@@ -616,7 +619,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='12.12. – 58', GAME_NAME='Crossfire';</script>
+<script>const VERSION='12.12. – 59', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -1233,13 +1236,20 @@ const BUILD = {
       hull.scale.setScalar(1+mx*.035); g.userData.dive=hull;
       return {group:g, head:hull, muzzleY:.08, mlen:.5, mx}; }
   },
-  tower(type, lv){
+  tower(type, lv, opt){
     const T = THEME.towers[type], g = new THREE.Group();
-    if(type==='wall'){
-      g.add(mesh(box(.9,.16,.9),M(0x6f7168,{tex:'concrete'}),0,.08,0));                       // Betonsperre mit Warnstreifen
-      { const blk=mesh(cyl(.3,.44,.42,4),M(T.color,{tex:'concrete'}),0,.36,0); blk.rotation.y=Math.PI/4; g.add(blk); }
-      g.add(mesh(box(.64,.07,.64),M(T.accent,{emissive:T.accent,emissiveIntensity:.25}),0,.2,0));
-      g.add(mesh(box(.4,.06,.4),M(0x6f7168),0,.6,0));
+    if(type==='wall'){                                                                         /* Schutzwall: verbindet sich mit Nachbarmauern (link: Bit 0 Nord, 1 Ost, 2 Süd, 3 West) */
+      const lk=(opt&&opt.link)|0, CO=M(T.color,{tex:'concrete'}), CD=M(shade(T.color,.78),{tex:'concrete'}), BG=M(0xb9a878,{roughness:1}), BG2=M(0xa39267,{roughness:1}), ST=M(0x55585a,{metalness:.7,roughness:.4}), WA=M(T.accent,{emissive:T.accent,emissiveIntensity:.25});
+      const n=(lk&1)+(lk>>1&1)+(lk>>2&1)+(lk>>3&1), Hh=.4, Th=.3;
+      const seg=(rot,len,off)=>{ const s=new THREE.Group(); s.rotation.y=rot; g.add(s); const z=off+len/2;                         // ein Wallstück entlang +z
+        s.add(mesh(box(Th+.1,.07,len),CD,0,.035,z)); s.add(mesh(box(Th,Hh,len),CO,0,.07+Hh/2,z)); s.add(mesh(box(Th+.012,.045,len),WA,0,.15,z));
+        const nb=Math.max(2,Math.round(len/.17)); for(let i=0;i<nb;i++){ const b=mesh(ball(.085),i%2?BG:BG2,0,.07+Hh+.035,off+(i+.5)*len/nb); b.scale.set(1.5,.62,1.05); s.add(b); }
+        if(HI){ const nw=Math.max(2,Math.round(len/.12)); for(let i=0;i<nw;i++){ const w=mesh(new THREE.TorusGeometry(.07,.008,4,10),ST,0,.07+Hh+.13,off+(i+.5)*len/nw); w.rotation.y=.5; s.add(w); } }
+        else s.add(mesh(box(.02,.02,len),ST,0,.07+Hh+.12,z)); };
+      const post=(x,z,big)=>{ const w=big?.4:.34; g.add(mesh(box(w+.08,.08,w+.08),CD,x,.04,z)); g.add(mesh(box(w,Hh+.16,w),CO,x,.08+(Hh+.16)/2,z)); g.add(mesh(box(w+.05,.05,w+.05),CD,x,.1+Hh+.16,z)); g.add(mesh(box(w+.014,.05,w+.014),WA,x,.2,z)); };
+      if(!n){ seg(H,.56,-.28); post(-.3,0); post(.3,0); }                                                                           // allein: kurzer Riegel mit zwei Pfosten
+      else { const rots=[Math.PI,H,0,-H]; for(let i=0;i<4;i++) if(lk>>i&1) seg(rots[i],.5,0);
+        const straight=lk===5||lk===10; if(!straight) post(0,0,n>=3); else if(HI) g.add(mesh(box(Th+.06,Hh+.05,.1),CD,0,.07+(Hh+.05)/2,0)); }
       return {group:g, head:null, muzzleY:.5, mlen:0, mx:0};
     }
     if(type==='wire') return {group:BUILD.wire(), head:null, muzzleY:.3, mlen:0, mx:0};
@@ -1402,15 +1412,15 @@ const BUILD = {
         flak(){    // Flakturm: Betonturm mit schwerer Mehrfachlafette und Leitstand
           const CO=M(0x7a7d74,{tex:'concrete'}), ang=.7, ey=.34, ez=0, el=new THREE.Group(); el.position.set(0,ey,ez); el.rotation.x=-ang;
           fa(mesh(cyl(.34,.38,.14,8),CO,0,.14,0)); fa(mesh(cyl(.4,.36,.05,8),CO,0,.235,0)); for(let i=0;i<8;i++){ const an=i/8*TAU+TAU/16; if(i%2) continue; fa(mesh(box(.16,.07,.05),CO,Math.sin(an)*.37,.29,Math.cos(an)*.37)).rotation.y=an; }      // Betonturm mit Brüstung
-          fa(mesh(cyl(.16,.2,.08,10),A,0,.28,0)); for(const sx of [-1,1]) fa(mesh(box(.05,.2,.2),C,sx*.2,.34,0)); fa(mesh(cyl(.025,.025,.46,8),S,0,ey,0)).rotation.z=H; fh.add(el); el.add(rc); rc.add(mesh(box(.3,.14,.2),C,0,0,-.02));
-          const brl=(x,y,r,len,ring)=>{ rc.add(mesh(cyl(r*.85,r,len,8),A,x,y,len/2+.06,H)); rc.add(mesh(cone(r+.025,.09,8),ring||DM,x,y,len+.08,-H)); rc.add(mesh(cyl(r+.012,r+.012,len*.3,8),S,x,y,len*.25+.06,H)); fOffs.push({x,y:bh+ey+Math.sin(ang)*(len+.06),l:Math.cos(ang)*(len+.06)}); };
+          fa(mesh(cyl(.16,.2,.08,10),A,0,.28,0)); for(const sx of [-1,1]) fa(mesh(box(.05,.2,.2),C,sx*.2,.34,0)); fa(mesh(cyl(.025,.025,.46,8),S,0,ey,0)).rotation.z=H; fh.add(el); el.add(rc); el.scale.setScalar(1.32); rc.add(mesh(box(.3,.14,.2),C,0,0,-.02));
+          const brl=(x,y,r,len,ring)=>{ rc.add(mesh(cyl(r*.85,r,len,8),A,x,y,len/2+.06,H)); rc.add(mesh(cone(r+.025,.09,8),ring||DM,x,y,len+.08,-H)); rc.add(mesh(cyl(r+.012,r+.012,len*.3,8),S,x,y,len*.25+.06,H)); fOffs.push({x:x*1.32,y:bh+ey+Math.sin(ang)*(len+.06)*1.32,l:Math.cos(ang)*(len+.06)*1.32}); };
           if(has(1)){ for(const sx of [-1,1]) brl(sx*.075,0,.05,.66,Gb); } else for(const sx of [-1,1]) brl(sx*.06,0,.03,.56);                                                           // Grosskaliber: zwei dicke Rohre
           if(has(0)) for(const sx of [-1,1]) for(const k of [-1,1]) brl(sx*.2,k*.04,.018,.6,Ga);                                                                                        // Schnellfeuer: vier Maschinenkanonen aussen
           for(const sx of [-1,1]){ rc.add(mesh(box(.04,.1,.12),A,sx*.13,.08,-.06)); } rc.add(mesh(box(.12,.08,.03),C2,0,.11,.06));
           if(has(2)){ fa(mesh(box(.14,.12,.12),Gc,-.26,.33,-.24)); const sp=new THREE.Group(); sp.position.set(-.26,.47,-.24); sp.add(mesh(box(.26,.09,.02),Gc,0,.04,0)); sp.add(mesh(cyl(.01,.01,.08,5),S,0,-.03,0)); fh.add(sp); ud.spins.push(sp); fa(mesh(box(.3,.04,.05),Gc,.22,.4,-.24)); for(const k of [-1,1]) fa(mesh(cyl(.028,.028,.07,8),DKm,.22+k*.15,.4,-.22,H)); fa(mesh(cyl(.012,.012,.12,5),S,.22,.33,-.24)); }      // Feuerleitung: Drehradar und Entfernungsmesser
           if(has(3)){ for(let i=0;i<5;i++){ const an=(i-2)*.32+Math.PI; fa(mesh(cyl(.03,.03,.12,8),Gd,Math.sin(an)*.31,.33,Math.cos(an)*.31)); fa(mesh(cone(.03,.05,8),S,Math.sin(an)*.31,.415,Math.cos(an)*.31)); } }      // Splitterwolke: Granaten mit Zeitzünder an der Brüstung
           if(tri){ for(const sx of [-1,1]){ fa(mesh(cyl(.1,.12,.1,8),CO,sx*.36,.2,.26)); const q=fa(mesh(cyl(.012,.012,.26,5),DKm,sx*.36,.36,.3)); q.rotation.x=.6; } }
-          return [bh+ey+Math.sin(ang)*.6, Math.cos(ang)*.6, .8];
+          return [bh+ey+Math.sin(ang)*.8, Math.cos(ang)*.8, .9];
         },
         pak(){     // Jagdpanzer-Kasematte: flacher, schräger Panzerkasten mit langem Rohr in Kugelblende
           const hv=has(0), r=hv?.075:.055, len=hv?1.05:.85, y0=.26, z0=.3, Gl=M(0x9fd0e8,{roughness:.15,metalness:.5});
@@ -1438,7 +1448,7 @@ const BUILD = {
         radar(){   // Gefechtszentrale: Bunker mit Grossantenne
           const CO=M(0x7a7d74,{tex:'concrete'}), Gl=M(0x9fd0e8,{roughness:.15,metalness:.5,emissive:0x2a4a5a,emissiveIntensity:.5}), Rdl=M(0xff5a4a,{emissive:0xff5a4a,emissiveIntensity:1}), big=has(0), DS=o=>Object.assign({side:THREE.DoubleSide},o);
           fa(mesh(box(.6,.2,.5),CO,0,.17,-.04)); fa(mesh(box(.64,.04,.54),A,0,.29,-.04)); fa(mesh(box(.4,.05,.01),Gl,0,.2,.212)); for(const sx of [-1,1]) fa(mesh(box(.01,.05,.26),Gl,sx*.302,.2,-.04)); fa(mesh(box(.12,.14,.02),DKm,.2,.15,.215));      // Bunker mit Sichtschlitzen und Tür
-          fa(mesh(cyl(.06,.09,.3,8),S,0,.46,-.06)); { const sp=new THREE.Group(); sp.position.set(0,.62,-.06); if(big){ const ds=mesh(new THREE.SphereGeometry(.34,seg(18),seg(8),0,TAU,0,.75),M(T.color,DS({metalness:.4,roughness:.5,tex:'metal'}))); ds.rotation.x=H+.5; ds.position.set(0,.1,-.24); sp.add(ds); sp.add(mesh(cyl(.01,.01,.3,5),S,0,.12,.0,H-.5)); sp.add(mesh(ball(.03),Ga,0,.2,.12)); }
+          fa(mesh(cyl(.06,.09,.3,8),S,0,.46,-.06)); { const sp=new THREE.Group(); sp.position.set(0,.62,-.06); if(big){ const ds=mesh(new THREE.SphereGeometry(.34,seg(18),seg(8),0,TAU,0,.75),M(0xdfe4da,DS({metalness:.15,roughness:.55,emissive:0x8a9086,emissiveIntensity:.35}))); ds.rotation.x=H+.5; ds.position.set(0,.1,-.24); sp.add(ds); sp.add(mesh(cyl(.01,.01,.3,5),S,0,.12,.0,H-.5)); sp.add(mesh(ball(.03),Ga,0,.2,.12)); }
             else { sp.add(mesh(box(.52,.2,.03),M(T.color,{metalness:.4,roughness:.5,tex:'metal'}),0,.1,0)); for(let i=0;i<5;i++) sp.add(mesh(box(.012,.2,.04),S,-.22+i*.11,.1,0)); } sp.add(mesh(cyl(.03,.03,.06,8),S,0,-.01,0)); fh.add(sp); ud.spins.push(sp); }      // Aufklärung: riesige Drehschüssel statt Balkenantenne
           if(has(1)){ for(const sx of [-1,1]){ fa(mesh(cyl(.014,.014,.2,5),S,sx*.24,.4,.16)); const ds=fa(mesh(new THREE.ConeGeometry(.1,.07,12,1,true),M(PP(1),DS({roughness:.6,metalness:.3})),sx*.24,.53,.18)); ds.rotation.x=-1.9; ds.rotation.z=-sx*.35; } fa(mesh(box(.2,.12,.12),Gb,-.16,.37,-.22)); for(let i=0;i<3;i++) fa(mesh(ball(.012),M(0x7dff9a,{emissive:0x39d86a,emissiveIntensity:1}),-.22+i*.06,.38,-.158)); }      // Feuerleitung: zwei Leitschüsseln, Rechner
           if(has(2)){ fa(mesh(box(.07,.4,.07),S,.24,.5,-.22)); fa(mesh(box(.12,.09,.14),Gc,.24,.74,-.2)); fa(mesh(cyl(.028,.028,.01,10),Rdl,.24,.74,-.128,H)); fa(mesh(cyl(.006,.006,.3,4),Rdl,.24,.74,.02,H)); }      // Zielmarkierung: Laserturm
@@ -1540,16 +1550,30 @@ const BUILD = {
       if(d){ for(let i=0;i<Math.min(5,d+1);i++) add(mesh(cyl(.03,.03,.14,6),Gd,-.12+i*.06,.08,-.3)); if(d>=4) add(mesh(box(.34,.06,.1),Gd,0,.03,-.3)); }
       mz = .33+Math.sin(el)*(len+.08); mlen = Math.cos(el)*(len+.08); top = Math.max(top,.42+Math.sin(el)*len);
     }
-    if(type==='pak'){                                                             // Panzerabwehrkanone: langes Rohr, Schutzschild, Spreizlafette
-      const len = .72+a*.07+c*.04, r = .042+a*.008, Dk = M(0x1c1f1a,{roughness:.9});
-      for(const sx of [-1,1]){ const w=add(mesh(cyl(.13,.13,.07,10),Dk,sx*.27,.13,-.02)); w.rotation.z=H; const tr=add(mesh(box(.05,.05,.62),A,sx*.19,.06,-.36)); tr.rotation.y=-sx*.36; add(mesh(box(.12,.03,.12),S,sx*.3,.03,-.64)); }
-      add(mesh(box(.3,.16,.3),C,0,.2,0)); bar(r,len,0,.25,A); bg.add(mesh(box(r*4.2,r*2.6,.14),A,0,.25,len+.14)); bg.add(mesh(box(.15,.13,.32),C2,0,.25,.02));
-      { const sh=add(mesh(box(.64,.36,.03),C2,0,.3,.2)); sh.rotation.x=-.22; if(a>=2){ const s2=add(mesh(box(.5,.24,.02),S,0,.33,.225)); s2.rotation.x=-.22; } }
-      if(a>=4) bg.add(mesh(cyl(r+.02,r+.02,.3,8),Ga,0,.25,len*.55,H));
-      for(let i=0;i<b;i++) add(mesh(cyl(.028,.028,.16,6),Gb,-.3+i*.065,.08,-.22)); if(b>=3) add(mesh(box(.2,.12,.14),WOOD,.22,.06,-.24));
-      if(c){ bg.add(mesh(cyl(.025,.025,.2,6),S,-.07,.36,.05,H)); bg.add(mesh(ball(.03),Gc,-.07,.36,.16)); if(c>=3) add(mesh(box(.1,.1,.08),Gc,.1,.38,-.05)); }
-      if(d){ bg.add(mesh(box(r*5.2,r*3.4,.1),Gd,0,.25,len+.2)); if(d>=3) for(let i=0;i<Math.min(3,d-2);i++) add(mesh(ball(.05),Gd,.14+i*.09,.06,-.34)); }
-      mz = .25; mlen = len+.22; top = .55;
+    if(type==='pak'){                                                             // Panzerjägerkanone: tief geduckt hinter einem dreiteiligen Kasemattenschild, langes Rohr mit Doppelkammer-Mündungsbremse
+      const two=b>=5, gx=two?.075:0, len=.8+a*.075+c*.04, r=(.04+a*.008)*(two?.88:1), Dk=M(0x1c1f1a,{roughness:.9}), DM=M(0x2a2a27,{tex:'metal',roughness:.9}), by=.27, shH=.36+a*.012, sy=.31;
+      add(mesh(cyl(.21,.25,.06,seg(14)),S,0,.03,0));
+      for(const sx of [-1,1]){ const tr=add(mesh(box(.055,.06,.62),A,sx*.2,.07,-.35)); tr.rotation.y=-sx*.42; const sp=add(mesh(box(.15,.11,.03),S,sx*.33,.05,-.63)); sp.rotation.y=-sx*.42; if(HI) add(mesh(cyl(.012,.012,.1,5),S,sx*.33,.11,-.6)); }      // Holme mit Erdspornen
+      add(mesh(box(.26+gx*2,.14,.34),C,0,.15,-.02));
+      { const mid=add(mesh(box(.3+gx*2,shH,.035),C2,0,sy,.2)); mid.rotation.x=-.3;                                                       // Kasemattenschild: Mittelplatte, zwei Flügel, Dachkante, Rohrblende
+        for(const sx of [-1,1]){ const w=new THREE.Group(); w.position.set(sx*(.15+gx),0,.2); w.rotation.y=sx*.62; head.add(w); const p=mesh(box(.3,shH,.03),C2,sx*.15,sy,0); p.rotation.x=-.3; w.add(p); w.add(mesh(box(.3,.035,.035),A,sx*.15,sy-shH/2+.03,.03)); if(a>=2){ const p2=mesh(box(.22,shH*.55,.02),S,sx*.15,sy+.02,.025); p2.rotation.x=-.3; w.add(p2); } }
+        const rf=add(mesh(box(.34+gx*2,.03,.16),C2,0,sy+shH*.47,.085)); rf.rotation.x=.12; add(mesh(box(.17+gx*2,.15,.07),A,0,by,.225)); if(HI) for(const sx of [-1,1]) add(mesh(box(.05,.03,.012),Dk,sx*(.11+gx),sy+.07,.2)).rotation.x=-.3; }
+      for(const q of (two?[-1,1]:[0])){ const x=q*gx; bar(r,len,x,by,A);
+        for(const z of [len+.1,len+.2]) bg.add(mesh(box(r*4.6,r*2.5,.05),DM,x,by,z)); bg.add(mesh(cyl(r*1.25,r*1.25,.16,8),DM,x,by,len+.15,H)); bg.add(mesh(cyl(r*.7,r*.7,.006),M(0x050505),x,by,len+.228,H));      // Doppelkammer-Mündungsbremse
+        bg.add(mesh(cyl(r*1.6,r*1.7,.2,seg(10)),A,x,by,.2,H));
+        if(a>=2) bg.add(mesh(cyl(r+.02,r+.02,.2,8),Ga,x,by,len*.45,H)); if(a>=4) bg.add(mesh(cyl(r+.032,r+.032,.13,8),Ga,x,by,len*.68,H)); if(a>=5) for(let k=0;k<3;k++) bg.add(mesh(new THREE.TorusGeometry(r+.012,.01,5,10),Ga,x,by,len*.82+k*.045));
+        if(d) bg.add(mesh(cyl(r+.04,r+.03,.07,8),Gd,x,by,len+.045,H)); }
+      bg.add(mesh(box(.14+gx*2,.14,.2),DM,0,by,-.05)); bg.add(mesh(cyl(.022,.022,.3,6),S,0,by+r+.035,.2,H)); if(HI) bg.add(mesh(box(.02,.07,.02),Dk,.09+gx,by+.07,-.08));      // Verschluss, Rücklaufbremse
+      add(mesh(box(.1,.02,.1),Dk,-.18,.2,-.2)); add(mesh(cyl(.012,.012,.12,5),S,-.18,.14,-.2)); if(HI){ const hw=add(mesh(new THREE.TorusGeometry(.04,.008,4,10),S,-.16,.24,.02)); hw.rotation.y=H; }      // Richtsitz, Handrad
+      for(let i=0;i<b;i++){ add(mesh(cyl(.026,.026,.14,7),Gb,.3,.07,-.2-i*.062)); add(mesh(cone(.026,.05,7),S,.3,.165,-.2-i*.062)); }                                         // Schnelllader: Granaten, Ladeschale, Trommel
+      if(b>=2) bg.add(mesh(box(.07,.02,.2),S,0,by-.06,-.24)); if(b>=3){ bg.add(mesh(cyl(.085,.085,.1,10),Gb,0,by+.01,-.2,H)); for(let i=0;i<5;i++){ const an=i/5*TAU; bg.add(mesh(cyl(.018,.018,.012,6),Dk,Math.cos(an)*.05,by+.01+Math.sin(an)*.05,-.255,H)); } }
+      if(c){ bg.add(mesh(cyl(.024,.024,.2,6),S,-.08-gx,by+.11,.05,H)); bg.add(mesh(cyl(.03,.03,.02,8),Gc,-.08-gx,by+.11,.16,H)); }                                               // Zieloptik: Fernrohr, Entfernungsmesser, Wärmebild, Antenne
+      if(c>=2){ add(mesh(box(.5+gx*2,.035,.035),Gc,0,sy+shH*.5+.04,.07)); for(const sx of [-1,1]) add(mesh(cyl(.026,.026,.03,8),Dk,sx*(.25+gx),sy+shH*.5+.04,.09,H)); }
+      if(c>=3){ add(mesh(box(.09,.08,.08),Gc,.13+gx,sy+shH*.5+.1,.03)); add(mesh(cyl(.024,.024,.012,8),M(0xff3b3b,{emissive:0xff3b3b,emissiveIntensity:1.1}),.13+gx,sy+shH*.5+.1,.075,H)); }
+      if(c>=4){ add(mesh(cyl(.006,.006,.3,4),S,-.2-gx,sy+shH*.5+.18,.02)); if(c>=5){ const ds=add(mesh(new THREE.ConeGeometry(.07,.04,10,1,true),M(0x8a8f88,{metalness:.5,roughness:.45,side:THREE.DoubleSide}),-.1,sy+shH*.5+.13,.0)); ds.rotation.x=-2.2; } }
+      for(let i=0;i<Math.min(4,d);i++){ const q=add(mesh(cyl(.034,.034,.15,8),Gd,-.3,.045+Math.floor(i/2)*.068,-.24-(i%2)*.075)); q.rotation.z=H; add(mesh(cone(.034,.05,8),M(0xc2412d,{roughness:.6}),-.3+.1,.045+Math.floor(i/2)*.068,-.24-(i%2)*.075)).rotation.z=-H; }      // Sprenggranaten
+      if(d>=3){ add(mesh(box(.2,.11,.14),WOOD,-.02,.06,-.42)); add(mesh(box(.205,.03,.145),Gd,-.02,.07,-.42)); }
+      mz = by; mlen = len+.26; top = sy+shH*.5+(c>=3?.16:c>=2?.08:.04);
     }
     if(type==='tesla'){                                                           // Blitzwerfer: Kupferspule mit Kugelelektrode
       const hgt = .5+c*.05+a*.03, El = M(0xbfe8ff,{emissive:0x6fc8ff,emissiveIntensity:1.1}), Cu = M(0xb87333,{metalness:.7,roughness:.35}), Wh = M(0xe6e2d6,{roughness:.5});
@@ -1712,25 +1736,25 @@ const BUILD = {
       if(d>=5) bg.add(mesh(box(.32,.03,.09),Gd,0,.22,len+.16));                                                                                                                       // Feuerwand: Fächerdüse
       mz=.22; mlen=len+.1; top=.52;
     }
-    if(type==='arty'){      // Feldhaubitze: geteilter Schild, Rohr mit Mantel, Rücklaufzylindern und Mündungsbremse. Kaliber macht sie ab III zum Festungsgeschütz auf Drehlafette, Ladetempo zur Batterie mit zwei und drei Rohren
-      const Dk=M(0x1c1f1a,{roughness:.9}), DM=M(0x2a2a27,{tex:'metal',roughness:.9}), GDm=M(THEME.gold,{metalness:.6,roughness:.4}), heavy=a>=3, nb=b>=4?3:b>=2?2:1, len=.75+a*.075, r=(.045+a*.009)*(nb>1?.82:1), elv=.5+(a>=5?.1:0), gap=r*2+.06, wsp=(nb-1)*gap;
-      if(!heavy){ for(const sx of [-1,1]){ const w=add(mesh(cyl(.15,.15,.07,seg(16)),Dk,sx*(.26+wsp/2),.15,0)); w.rotation.z=H; { const hb=add(mesh(cyl(.06,.06,.08,8),S,sx*(.26+wsp/2),.15,0)); hb.rotation.z=H; }
-          const tr=add(mesh(box(.05,.05,.52),A,sx*.15,.06,-.3)); tr.rotation.y=sx*.35; add(mesh(box(.1,.03,.1),S,sx*.24,.02,-.54)); } }                                                 // Räder, Spreizlafette mit Spornen
-      else { add(mesh(cyl(.3,.33,.07,seg(18)),A,0,.035,0)); add(mesh(cyl(.24,.24,.04,seg(18)),S,0,.09,0)); for(const sx of [-1,1]){ add(mesh(box(.05,.3,.36),C,sx*(.19+wsp/2),.26,-.02)); add(mesh(box(.055,.05,.37),Ga,sx*(.19+wsp/2),.42,-.02)); }      // Drehlafette mit Seitenwangen
-        add(mesh(box(.34+wsp,.03,.2),S,0,.11,-.3)); if(HI) for(const sx of [-1,1]) add(mesh(box(.012,.1,.012),S,sx*(.16+wsp/2),.17,-.39));
-        if(a>=4) for(const sx of [-1,1]) for(const sz of [-1,1]){ const og=add(mesh(box(.04,.04,.3),S,sx*.3,.03,sz*.3)); og.rotation.y=sx*sz*.8; add(mesh(cyl(.05,.06,.03,8),A,sx*.38,.015,sz*.4)); } }      // Stützbeine
-      add(mesh(box(.3+wsp,.16,.26),C,0,.22,0));
-      for(const sx of [-1,1]){ const sw=.2+wsp/2, sh=add(mesh(box(sw,.3,.03),C2,sx*(.04+r+sw/2+wsp/2),.31,.15)); sh.rotation.x=-.2; const tp=add(mesh(box(sw,.09,.03),C2,sx*(.04+r+sw/2+wsp/2),.475,.1)); tp.rotation.x=-.8; }      // zweigeteilter Schild mit abgewinkelter Oberkante
-      if(HI) add(mesh(box(.07,.02,.036),Dk,-(.1+r+wsp/2),.38,.135)).rotation.x=-.2;
-      const el=new THREE.Group(); el.position.set(0,.3,.02); el.rotation.x=-elv; bg.add(el);
-      for(let i=0;i<nb;i++){ const x=(i-(nb-1)/2)*gap; el.add(mesh(cyl(r,r*1.22,len,seg(14)),A,x,0,len/2,H)); el.add(mesh(cyl(r*1.5,r*1.55,len*.36,seg(14)),A,x,0,len*.18,H));
-        for(const z of [len-.02,len-.1]) el.add(mesh(cyl(r+.032,r+.032,.04,seg(14)),DM,x,0,z,H)); el.add(mesh(box(r*2+.09,.03,.05),DM,x,0,len-.06)); el.add(mesh(cyl(r*.72,r*.72,.006),M(0x050505),x,0,len+.003,H));      // Rohr mit Mantel, Mündungsbremse, Seele
-        for(let k=0;k<a;k++) el.add(mesh(new THREE.TorusGeometry(r+.02,.014,6,14),Ga,x,0,len*.42+k*.07)); if(d>=5) el.add(mesh(cyl(r+.045,r+.034,.04,10),Gd,x,0,len+.025,H)); }
-      el.add(mesh(box(.13+wsp,.14,.2),A,0,0,-.05)); el.add(mesh(cyl(.024,.024,.34,8),S,0,r*1.5+.03,.2,H)); for(const sx of [-1,1]) el.add(mesh(cyl(.018,.018,.32,6),S,sx*(.075+wsp/2),-.02,.22,H)); if(HI){ el.add(mesh(cyl(.02,.02,.1,6),S,.1+wsp/2,.04,-.05)); el.add(mesh(box(.02,.06,.02),Dk,-.085-wsp/2,.05,-.1)); }      // Verschluss, Rücklaufzylinder
-      if(a>=3) el.add(mesh(box(r*2+.13+wsp,.05,.1),Ga,0,0,len+.02));
-      if(a>=5) for(const sx of [-1,1]){ const st=add(mesh(box(.03,.42,.03),S,sx*(.1+wsp/2),.32,.36)); st.rotation.x=.75; }                                                               // Rohrstützen des Riesengeschützes
-      for(let i=0;i<b;i++){ g.add(mesh(cyl(.03,.03,.13,8),GDm,.37,bh+.065,-.28+i*.075)); g.add(mesh(cone(.03,.05,8),Gb,.37,bh+.155,-.28+i*.075)); }                                        // Ladetempo: Granaten, ab II Ladeautomat mit Ladeschale
-      if(b>=2){ el.add(mesh(box(.17+wsp,.12,.16),Gb,0,.1,-.08)); el.add(mesh(box(.08,.02,.2),S,0,-.04,-.24)); el.add(mesh(cyl(.028,.028,.12,8),GDm,0,-.005,-.24,H)); }
+    if(type==='arty'){      // Schweres Geschütz in einer Stellung: Sandsackring, Drehplattform mit hohen Lafettenwangen und Zahnbogen, gestuftes Rohr in einer Wiege. Kaliber macht daraus ein Festungsgeschütz mit Stützbeinen und Rohrträger, Ladetempo eine Batterie mit Ladekran
+      const Dk=M(0x1c1f1a,{roughness:.9}), DM=M(0x2a2a27,{tex:'metal',roughness:.9}), GDm=M(THEME.gold,{metalness:.6,roughness:.4}), heavy=a>=3, nb=b>=4?3:b>=2?2:1, len=.96+a*.085, r=(.047+a*.0095)*(nb>1?.8:1), elv=.62+(a>=5?.08:0), gap=r*2+.07, wsp=(nb-1)*gap, cw=.15+wsp/2;
+      if(!lv.sub) for(let i=0;i<12;i++){ if(i===0||i===11||i===1) continue; const an=i/12*TAU, sb=mesh(ball(.09),SAND,Math.sin(an)*(br+.02),bh+.05,Math.cos(an)*(br+.02)); sb.scale.set(1.5,.6,1); sb.rotation.y=an; g.add(sb); if(i%2&&HI){ const s2=mesh(ball(.085),SAND,Math.sin(an+.26)*(br+.02),bh+.14,Math.cos(an+.26)*(br+.02)); s2.scale.set(1.5,.6,1); s2.rotation.y=an; g.add(s2); } }      // Sandsackring, vorn offen
+      add(mesh(cyl(.33,.36,.06,seg(18)),A,0,.03,0)); add(mesh(cyl(.27,.27,.035,seg(18)),S,0,.075,0));
+      for(const sx of [-1,1]){ add(mesh(box(.05,.26,.42),C,sx*cw,.22,-.03)); const tp=add(mesh(box(.052,.1,.2),C,sx*cw,.37,-.12)); tp.rotation.x=.5; add(mesh(cyl(.05,.05,.06,10),S,sx*cw,.36,-.04)).rotation.z=H;      // Lafettenwangen mit Schildzapfen und Zahnbogen
+        const arc=add(mesh(new THREE.TorusGeometry(.17,.014,5,12,Math.PI*.55),Ga,sx*(cw+.03),.36,-.04)); arc.rotation.y=H; arc.rotation.z=-.3; if(HI){ const hw=add(mesh(new THREE.TorusGeometry(.045,.008,4,10),S,sx*(cw+.05),.2,-.2)); hw.rotation.y=H; } }
+      add(mesh(box(.42+wsp,.025,.22),S,0,.1,-.36)); if(HI) for(const sx of [-1,1]){ add(mesh(box(.012,.11,.012),S,sx*(.2+wsp/2),.16,-.46)); } if(HI) add(mesh(box(.42+wsp,.012,.012),S,0,.215,-.46));      // Bedienbühne mit Geländer
+      if(heavy) for(const sx of [-1,1]) for(const sz of [-1,1]){ const og=add(mesh(box(.045,.045,.34),S,sx*.3,.035,sz*.3)); og.rotation.y=sx*sz*.8; add(mesh(cyl(.06,.07,.03,8),A,sx*.4,.015,sz*.41)); }      // Stützbeine
+      const el=new THREE.Group(); el.position.set(0,.36,-.04); el.rotation.x=-elv; bg.add(el);
+      el.add(mesh(box(.13+wsp,.09,.56),A,0,-r*1.2-.03,.22)); for(const sx of [-1,1]) el.add(mesh(cyl(.02,.02,.4,6),S,sx*(.045+wsp/2),-r*1.2-.09,.26,H));      // Wiege mit Rücklaufzylindern
+      for(let i=0;i<nb;i++){ const x=(i-(nb-1)/2)*gap; el.add(mesh(cyl(r*1.7,r*1.8,len*.3,seg(14)),A,x,0,len*.15,H)); el.add(mesh(cyl(r*1.25,r*1.5,len*.34,seg(14)),A,x,0,len*.47,H)); el.add(mesh(cyl(r,r*1.2,len*.38,seg(14)),A,x,0,len*.81,H));      // gestuftes Rohr
+        el.add(mesh(cyl(r*1.9,r*1.9,.03,seg(14)),DM,x,0,len*.3,H)); el.add(mesh(cyl(r*1.4,r*1.4,.025,seg(14)),DM,x,0,len*.64,H));
+        for(const z of [len-.02,len-.12]) el.add(mesh(box(r*4.6,r*2.6,.05),DM,x,0,z)); el.add(mesh(cyl(r*.72,r*.72,.006),M(0x050505),x,0,len+.008,H));      // Doppelkammer-Mündungsbremse, Seele
+        for(let k=0;k<a;k++) el.add(mesh(new THREE.TorusGeometry(r*1.3+.012,.013,6,14),Ga,x,0,len*.36+k*.055)); if(d>=5) el.add(mesh(cyl(r+.05,r+.036,.05,10),Gd,x,0,len+.03,H)); }
+      el.add(mesh(box(.15+wsp,.17,.15),DM,0,0,-.07)); if(HI){ el.add(mesh(cyl(.014,.014,.14,5),S,.09+wsp/2,.05,-.08)); el.add(mesh(ball(.022),Dk,.09+wsp/2,.12,-.08)); }      // Verschlussblock mit Hebel
+      if(a>=3) for(const sx of [-1,1]){ const eq=add(mesh(cyl(.022,.022,.36,6),Ga,sx*(cw-.05),.3,.14)); eq.rotation.x=H-elv-.25; }                                         // Ausgleicher
+      if(a>=5){ el.add(mesh(box(.03,.03,len*.7),S,0,-r*1.2-.14,len*.45)); for(let k=0;k<4;k++){ const st=mesh(box(.02,.13,.02),S,0,-r*1.2-.08,len*.2+k*len*.17); st.rotation.x=k%2?.5:-.5; el.add(st); } }      // Rohrträger des Riesengeschützes
+      for(let i=0;i<b;i++){ g.add(mesh(cyl(.03,.03,.13,8),GDm,.4,bh+.065,-.3+i*.075)); g.add(mesh(cone(.03,.05,8),Gb,.4,bh+.155,-.3+i*.075)); }                               // Ladetempo: Granaten, ab II Ladekran mit hängender Granate
+      if(b>=2){ add(mesh(cyl(.016,.016,.5,6),S,.26+wsp/2,.3,-.34)); const arm=add(mesh(box(.3,.022,.022),Gb,.13+wsp/2,.55,-.3)); arm.rotation.y=-.3; add(mesh(cyl(.004,.004,.13,4),Dk,.02+wsp/2,.48,-.27)); const hs=add(mesh(cyl(.03,.03,.12,8),GDm,.02+wsp/2,.4,-.27)); hs.rotation.x=H; el.add(mesh(box(.17+wsp,.1,.12),Gb,0,.12,-.08)); }
       if(c){ for(let i=0;i<3;i++){ const an=i/3*TAU, lg=mesh(cyl(.01,.01,.3,5),S,-.38+Math.sin(an)*.06,bh+.14,.2+Math.cos(an)*.06); lg.rotation.z=-Math.sin(an)*.4; lg.rotation.x=Math.cos(an)*.4; g.add(lg); }      // Präzision: Entfernungsmesser, ab II Rechner, ab III Laser, ab V Radarschüssel
         g.add(mesh(box(.1+c*.01,.05,.07),S,-.38,bh+.31,.2)); g.add(mesh(cyl(.02,.02,.012,8),Gc,-.38,bh+.31,.24,H)); }
       if(c>=2){ g.add(mesh(box(.13,.1,.1),Gc,-.38,bh+.05,-.12)); g.add(mesh(box(.1,.06,.006),M(0x7dff9a,{emissive:0x39d86a,emissiveIntensity:.9}),-.38,bh+.06,-.068)); }
@@ -1738,7 +1762,7 @@ const BUILD = {
       if(c>=5){ const ds=add(mesh(new THREE.ConeGeometry(.09,.05,12,1,true),M(0x8a8f88,{metalness:.5,roughness:.45,side:THREE.DoubleSide}),.2+wsp/2,.58,.08)); ds.rotation.x=-2.2; add(mesh(cyl(.008,.008,.1,5),S,.2+wsp/2,.52,.1)); }
       if(d){ el.add(mesh(cyl(.085+d*.005,.085+d*.005,.09,12),Gd,0,0,-.19,H)); for(let i=0;i<d;i++){ const an=i/d*TAU; el.add(mesh(ball(.022),S,Math.cos(an)*.05,Math.sin(an)*.05,-.245)); } }      // Streumunition: Trommel mit Bomblets, ab III Streubehälter, ab V Streukopf an der Mündung
       if(d>=3) for(let i=0;i<3;i++){ g.add(mesh(cyl(.05,.05,.16,10),Gd,-.37,bh+.08,-.32+i*.11)); g.add(mesh(cyl(.052,.052,.02,10),S,-.37,bh+.15,-.32+i*.11)); }
-      mz=.3+Math.sin(elv)*len; mlen=Math.cos(elv)*len; top=.78+(a>=5?.12:0);
+      mz=.36+Math.sin(elv)*len; mlen=Math.cos(elv)*len-.04; top=.42+Math.sin(elv)*len+.06;
     }
     if(type==='radar'){                                                           // Radarturm: wächst mit jeder Stufe vom Dreibein zur Radarstation; jeder Pfad hat sein eigenes Hauptmerkmal
       const Y = new THREE.Vector3(0,1,0), V = (x,y,z) => new THREE.Vector3(x,y,z), Dk = M(0x1c1f1a,{roughness:.9}), Rd = M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:.9}), Wh = M(0xdcdcd2,{roughness:.6});
@@ -1856,6 +1880,12 @@ const BUILD = {
     g.add(mesh(cyl(.13,.13,.03,10),S,0,.31,0)); g.add(mesh(box(.05,.02,.16),M(P,{roughness:.7}),0,.33,0));                       // Luke mit Farbstreifen des Pfads
     for(let i=0;i<5;i++){ const an=i/5*TAU+.4, sb=mesh(box(.2,.1,.13),SAND,Math.sin(an)*.43,.05,Math.cos(an)*.43); sb.rotation.y=an; g.add(sb); }
     g.add(mesh(box(.16,.12,.12),WOOD,.3,.26,.12)); g.add(mesh(cyl(.035,.035,.16,6),S,-.28,.28,-.14));
+    /* Versorgungsposten: Tarnplane, Kistenstapel, Fässer, Funkmast und Wimpel in der Farbe des Pfads */
+    { const TP=M(0x4d5a3a,{roughness:1,tex:'camo',side:THREE.DoubleSide}), PM=M(P,{roughness:.7}), BR=M(0x8a3a2a,{roughness:.7});
+      for(const sx of [-1,1]){ const tp=mesh(box(.34,.012,.4),TP,sx*.15-.02,.47,-.08); tp.rotation.z=-sx*.5; g.add(tp); } for(const [x,z] of [[-.3,.1],[.26,.1],[-.3,-.26],[.26,-.26]]) g.add(mesh(cyl(.012,.012,.26,5),S,x-.02,.33,z));
+      g.add(mesh(box(.15,.1,.11),WOOD,-.12,.36,-.1)); g.add(mesh(box(.13,.09,.1),WOOD,.06,.355,-.14)); g.add(mesh(box(.12,.08,.1),SAND,-.03,.45,-.12)); g.add(mesh(box(.155,.02,.115),PM,-.12,.385,-.1));
+      for(let i=0;i<2;i++){ g.add(mesh(cyl(.05,.05,.13,10),BR,.33+i*.0,.065,-.22-i*.12)); g.add(mesh(cyl(.052,.052,.015,10),S,.33,.1,-.22-i*.12)); }
+      g.add(mesh(cyl(.008,.008,.62,5),S,-.34,.45,.26)); g.add(mesh(box(.012,.07,.16),PM,-.34,.71,.34)); if(HI) g.add(mesh(ball(.018),M(0xff5a4a,{emissive:0xff5a4a,emissiveIntensity:1}),-.34,.77,.26)); }
     return g;
   },
   hero(id){          // body und arm werden für Animationen bewegt
@@ -2785,7 +2815,11 @@ function buildTerrain(m,group){
       b.scale.setScalar(SP.size); b.userData={w:[W(-1),W(1)],sh,ph:i*.33+(i%2)*.12,r:SP.r+(i%3)*.7,h:SP.h+i*.22,sp:SP.sp,glide:SP.glide,sc:0}; scene.add(b); TER.birds.push(b); } }
   /* Steppenläufer in der Wüste */
   for(const s of TER.tumble||[]){ scene.remove(s); disposeGroup(s); } TER.tumble=[];
-  if(MAP_THEME_OF[m.id]==='wueste') for(let i=0;i<(HI?3:1);i++){ const s=new THREE.Mesh(new THREE.IcosahedronGeometry(.16,1),new THREE.MeshBasicMaterial({color:0x8a6a3a,wireframe:true})); s.userData.own=true; s.userData.z=(rnd()-.5)*ROWS; s.userData.ph=rnd()*30; scene.add(s); TER.tumble.push(s); }
+  if(MAP_THEME_OF[m.id]==='wueste') { const mats=[M(0xb89a5e,{roughness:1}),M(0x9a7c46,{roughness:1}),M(0xd0b47a,{roughness:1})];
+    for(let i=0;i<(HI?4:2);i++){ const s=new THREE.Group(), R=.17+rnd()*.07;                                    // lockeres, rundes Gestrüpp aus verschlungenen Ästen
+      for(let k=0;k<(HI?13:7);k++){ const rr=R*(.55+rnd()*.5), q=new THREE.Mesh(new THREE.TorusGeometry(rr,.007+rnd()*.006,3,HI?12:8,Math.PI*(1.1+rnd()*.9)),mats[k%3]); q.rotation.set(rnd()*TAU,rnd()*TAU,rnd()*TAU); q.position.set((rnd()-.5)*R*.3,(rnd()-.5)*R*.3,(rnd()-.5)*R*.3); q.castShadow=HI; s.add(q); }
+      if(HI) for(let k=0;k<6;k++){ const q=new THREE.Mesh(new THREE.CylinderGeometry(.004,.006,R*1.5,3),mats[1]); q.rotation.set(rnd()*TAU,0,rnd()*TAU); s.add(q); }
+      s.userData.own=true; Object.assign(s.userData,{z:(rnd()-.5)*ROWS,ph:rnd()*40,R,x:-99,sp:.7+rnd()*.5,rot:0,dt:0}); scene.add(s); TER.tumble.push(s); } }
 }
 /* Punkte im Labyrinth: zeigen beim Bauen, wo Türme einrasten – sonst unsichtbar */
 function gridDots(show){
@@ -2806,7 +2840,11 @@ function terrainTick(t){
     b.position.set(Math.cos(a)*u.r*1.3,u.h+Math.sin(a*2.3)*.4+lift,Math.sin(a)*u.r); b.rotation.y=-a+Math.PI; b.rotation.z=-.25;                                    // fliegt in Kreisrichtung, leicht in die Kurve gelegt
     const gl=!scared && Math.sin(t*.35+u.ph*5)<u.glide*2-1, amp=gl?.08:.75, fl=Math.sin(t*(scared?13:8.5)+u.ph*9); for(const w of u.w){ w.inr.rotation.z=w.sx*(fl*amp+(gl?.12:0)); w.out.rotation.z=w.sx*(Math.sin(t*(scared?13:8.5)+u.ph*9-.9)*amp*1.25); }
     u.sh.position.set(b.position.x,.03,b.position.z); }
-  for(const s of TER.tumble||[]){ const u=s.userData, x=((t*.9+u.ph)%30)/30*(COLS+14)-(COLS+14)/2; s.position.set(x,.16+Math.abs(Math.sin(t*3+u.ph))*.1,u.z+Math.sin(t*.3+u.ph)*1.2); s.rotation.z=-t*2.4; s.rotation.x=t*.7; }
+  { const half=(COLS+12)/2, dtT=Math.min(.05,Math.max(0,t-(TER.tumT||t))); TER.tumT=t; const gust=.55+.45*Math.sin(t*.23)+(Math.sin(t*.07)>.75?1.3:0);      // alle in dieselbe Windrichtung, mit Böen
+    for(const s of TER.tumble||[]){ const u=s.userData; if(u.x<-half || u.x>half){ u.x=-half; u.z=(Math.sin(t*1.7+u.ph*9)*.5)*ROWS; u.ph+=3.3; }
+      const v=u.sp*Math.max(.15,gust); u.x+=v*dtT; u.rot+=v*dtT/u.R; const hop=Math.abs(Math.sin(u.rot*.5+u.ph))*(.05+.1*Math.min(1,v));
+      const edge=Math.min(1,(half-Math.abs(u.x))/1.6); s.scale.setScalar(Math.max(.01,edge)); s.position.set(u.x,u.R*.9+hop,u.z+Math.sin(t*.3+u.ph)*.8); s.rotation.z=-u.rot; s.rotation.x=Math.sin(u.rot*.3)*.6;
+      if(HI && hop<.02 && v>.6 && (u.dt-=dtT)<=0 && typeof puff==='function'){ u.dt=.35; puff(new THREE.Vector3(u.x-.15,.06,s.position.z),.5,0xcdb98a); } } }
   for(const s of TER.smoke) s.puffs.forEach((p,i)=>{ const u=((t*.25+s.ph+i/s.puffs.length)%1); p.position.set(.1*Math.sin(u*5+i),.55+u*1.6,0); p.scale.setScalar(.6+u*1.6); p.material.opacity=.42*(1-u); });
 }
 </script>
@@ -3070,10 +3108,17 @@ function recalcAll(){
   for(const t of towers){ const s=t.stats; if(!s || !s.dmg) continue;
     if(t.buffed) s.dmg *= 1+t.buffed; if(t.rb) s.range *= 1+t.rb; if(t.rr) s.rate *= 1-t.rr; if(t.rc) s.crit = Math.max(s.crit,t.rc); if(t.rs) s.see = 1; if(t.ra) s.ap = 1; }
 }
+/* Mauern verbinden sich mit Nachbarmauern: Bit 0 Nord (r-1), 1 Ost (c+1), 2 Süd (r+1), 3 West (c-1) */
+function wallMask(t){ let k=0;                                                      // nach Lage, damit es auch auf Karten mit freiem Bauen stimmt
+  for(const o of towers){ if(o===t || o.type!==t.type) continue; const dx=o.x-t.x, dz=o.z-t.z, ax=Math.abs(dx), az=Math.abs(dz);
+    if(ax<.3 && az>.8 && az<1.2) k|=dz<0?1:4; else if(az<.3 && ax>.8 && ax<1.2) k|=dx>0?2:8; }
+  return k; }
+function wallLinks(){ for(const t of towers) if(TOWERS[t.type].wall && t.group && wallMask(t)!==t.link){ const p=t.pop; buildTowerMesh(t); t.pop=p===undefined?1:Math.max(p,.6); } }
 function buildTowerMesh(t){
   if(t.group){ scene.remove(t.group); disposeGroup(t.group); }
   let b;
   if(t.type==='hero'){ const hh=t.h, hb=BUILD.hero(hh.id,{rank:NET.on?(players[hh.pid]&&players[hh.pid].rk)|0:rankOf(prog.xp), glow:hh.art&&hh.art.top>=3?parseInt(RARITY[hh.art.top].col.slice(1),16):0}); t.h.rig=hb; b={group:hb.group,head:null,muzzleY:1,mlen:0,mx:0}; }
+  else if(TOWERS[t.type].wall){ t.link=wallMask(t); b = BUILD.tower(t.type,null,{link:t.link}); }
   else b = BUILD.tower(t.type,lvOf(t));
   t.group=b.group; t.head=b.head; t.muzzleY=b.muzzleY; t.mlen=b.mlen; t.offs=b.offs||null; t.mx=b.mx||0;
   t.group.position.set(t.x,0,t.z); if(t.head && TOWERS[t.type].dmg) t.head.rotation.y=t.yaw||0; t.pop=0;
@@ -3172,6 +3217,19 @@ function fuse(a,b){
   fuseShow(a); emit({k:'fuse',id:a.id}); sfx('fuse');
   recomputePaths(); showSel(); updateUI(); return true;
 }
+/* Münzen springen aus der Bank, wenn sie auszahlt */
+function coinPop(t,gold){
+  if(!t || fx.length>200 || !gold) return; const n=Math.min(HI?9:4,2+Math.round(gold/25)), mat=M(THEME.gold,{metalness:.7,roughness:.3,emissive:THEME.gold,emissiveIntensity:.3});
+  for(let i=0;i<n;i++){ const m=new THREE.Mesh(coinGeo,mat), a=Math.random()*TAU, v=.5+Math.random()*.9; m.position.set(t.x,(t.topY||.8)+.05,t.z); m.rotation.set(Math.random()*3,Math.random()*3,0); scene.add(m); fx.push({m,v:new THREE.Vector3(Math.cos(a)*v,3.2+Math.random()*1.6,Math.sin(a)*v),life:.75,max:.75,kind:'p'}); }
+}
+/* Vorschau vor dem Kauf: was eine Fusion mit jedem möglichen Partner bringt */
+function fuseInfo(t){
+  const ps=towers.filter(o=>canFuse(t,o)).slice(0,3); if(!ps.length) return '';
+  const dps=s=>s&&s.dmg?s.dmg/s.rate:0, base=o=>o.members.length>1?fuseStats(o.type,o.members):lvStats(o.type,o.members[0].lv), bank=TOWERS[t.type].bank;
+  return '<div class="fprev">'+ps.map(o=>{ const all=t.members.concat(o.members), f=fuseStats(t.type,all), nm=(FUSION[t.type]||{})[all.reduce((k,m)=>k|1<<mMain(m),0)]||'Fusion', cost=fuseCostOf(t.type,all.length);
+    const a=bank?base(t).income+base(o).income:dps(base(t))+dps(base(o)), b=bank?f.income:dps(f);
+    return `<div><b>${nm}</b> · ${cost} Gold<br>${a?`${bank?'Einkommen':'Schaden/s'}: ${Math.round(a)} → <b>${Math.round(b)}</b> (+${Math.round((b/a-1)*100)} %)`:`Wirkung +${pct((f.fuseMul-1)/2)} %`}</div>`; }).join('')+'<small>Tippe den Partner auf der Karte an.</small></div>';
+}
 /* ---------- Fusions-Auftritt: Aufladen, dann Lichtsäule, Schockwellen und Schriftzug ---------- */
 const fuseAnims = [];
 function fuseShow(t){
@@ -3257,13 +3315,22 @@ function craftMesh(t){ const lv=lvOf(t), n=t.type==='air'&&Math.max(...lv)>=4?2:
   if(t.type==='air' && !routesOf(t).includes(t.route)) t.route='circle';
   if(t.type==='heli' && t.rx===undefined){ let bd=1e9; t.rx=t.x; t.rz=t.z+1.3; for(let i=0;i<N;i++) if(walk[i] && MAP.mode==='track'){ const p=cellPos(i%COLS,(i/COLS)|0), dq=(p.x-t.x)**2+(p.z-t.z)**2; if(dq<bd){ bd=dq; t.rx=p.x; t.rz=p.z; } } }      // schwebt zuerst über dem nächsten Stück Strecke
   if(t.group.userData.parked) t.group.userData.parked.visible=false; }
-function setRoute(t,route,x,z){ if(t.type==='air' && routesOf(t).includes(route)) t.route=route;
-  if(x!==undefined && isFinite(x) && isFinite(z)){ let dx=x-t.x, dz=z-t.z; const L=Math.hypot(dx,dz), mxL=7; if(L>mxL){ dx*=mxL/L; dz*=mxL/L; } t.rx=Math.max(-COLS/2,Math.min(COLS/2,t.x+dx)); t.rz=Math.max(-ROWS/2,Math.min(ROWS/2,t.z+dz)); }
+/* Hubschrauber ab Stufe III: Schweben, Verfolgung (hängt sich an den vordersten Gegner) oder Pendeln zwischen Punkt A und B */
+const HELI_MODES = [['hover','Schweben'],['hunt','Verfolgung'],['patrol','Pendeln']];
+const heliModes = t => Math.max.apply(null,lvOf(t))>=3 ? ['hover','hunt','patrol'] : ['hover'];
+const heliMode = t => heliModes(t).includes(t.route) ? t.route : 'hover';
+function setRoute(t,route,x,z,w){ if(t.type==='air' && routesOf(t).includes(route)) t.route=route; if(t.type==='heli' && heliModes(t).includes(route)) t.route=route;
+  if(x!==undefined && isFinite(x) && isFinite(z)){ let dx=x-t.x, dz=z-t.z; const L=Math.hypot(dx,dz), mxL=7; if(L>mxL){ dx*=mxL/L; dz*=mxL/L; } const X=Math.max(-COLS/2,Math.min(COLS/2,t.x+dx)), Z=Math.max(-ROWS/2,Math.min(ROWS/2,t.z+dz));
+    if(w===2 && t.type==='heli'){ t.qx=X; t.qz=Z; } else { t.rx=X; t.rz=Z; } }
   for(const c of t.crafts||[]) c.leg=undefined; if(typeof routeShow==='function') routeShow(state.sel); }
 function craftStep(t,dt){ const idle=!(waveRunning()||enemies.length>0), heli=t.type==='heli', lv=lvOf(t), n=(t.crafts||[]).length, slow=idle?.55:1; let k=0;      // immer in der Luft: zwischen den Wellen langsamer und höher, gelandet wird nur zur Reparatur
   for(const c of t.crafts||[]){ if(!c.m) continue; const down=c.downT>state.time, home=down; let px, pz;
     if(home){ px=t.x+(heli?0:.12); pz=t.z+(heli||n<2?0:(k?.25:-.25)); }                                                   // eigener Stellplatz je Flugzeug auf der Piste
-    else if(heli){ px=t.rx; pz=t.rz; }
+    else if(heli){ px=t.rx; pz=t.rz; const md=heliMode(t);
+      if(md==='hunt'){ let tg=null; for(const e of enemies){ if(e.dead || (e.pos.x-t.x)**2+(e.pos.z-t.z)**2>64) continue; if(!tg||e.remaining<tg.remaining) tg=e; }      // Verfolgung: bleibt am vordersten Gegner im Einsatzgebiet
+        if(tg){ let ex=tg.pos.x-t.x, ez=tg.pos.z-t.z; const L=Math.hypot(ex,ez); if(L>7){ ex*=7/L; ez*=7/L; } px=t.x+ex; pz=t.z+ez; } }
+      else if(md==='patrol' && t.qx!==undefined){ if(c.leg===undefined) c.leg=0; const ex=c.leg?t.qx:t.rx, ez=c.leg?t.qz:t.rz;                                          // Pendeln: kurz über dem Punkt verweilen, dann zum anderen
+        if((ex-c.x)**2+(ez-c.z)**2<.03){ c.wait=(c.wait||0)+dt; if(c.wait>.8){ c.leg=1-c.leg; c.wait=0; } } px=c.leg?t.qx:t.rx; pz=c.leg?t.qz:t.rz; } }
     else { let tg=null; if(lv[0]>=4) for(const e of enemies){ if(e.dead || (e.pos.x-t.x)**2+(e.pos.z-t.z)**2>42) continue; if(!tg||e.remaining<tg.remaining) tg=e; }      // Jagdflieger ab Stufe IV: löst sich von der Bahn
       if(tg){ px=tg.pos.x; pz=tg.pos.z; }
       else if(t.route==='line' && t.rx!==undefined){ if(c.leg===undefined) c.leg=k%2; const ex=c.leg?t.rx:t.x, ez=c.leg?t.rz:t.z; if((ex-c.x)**2+(ez-c.z)**2<.6) c.leg=1-c.leg; px=c.leg?t.rx:t.x; pz=c.leg?t.rz:t.z; }
@@ -3391,7 +3458,11 @@ function projMesh(kind,big,s){                       // gibt {m, trail: Sekunden
     m.scale.setScalar(1.1*big); return {m}; }                                                                                                                  // ab Stufe III zwei Granaten nebeneinander
   if(kind==='shell'){ const m=new THREE.Mesh(PGEO.shell,brass); m.scale.setScalar(.95*big); return {m,trail:.055,tk:.45*big}; }
   if(kind==='mortar'){ const m=new THREE.Group(); m.add(new THREE.Mesh(PGEO.bomb,olive)); m.add(new THREE.Mesh(PGEO.band,M(0xd9b23a,{roughness:.6,side:THREE.DoubleSide}))); for(let i=0;i<2;i++){ const f=new THREE.Mesh(PGEO.bfin,steel); f.position.z=-.085; f.rotation.z=i*H; m.add(f); } m.scale.setScalar(1.25*big); return {m}; }
-  if(kind==='arty'){ const m=new THREE.Mesh(PGEO.shell,steel); m.scale.setScalar(2.5*big); return {m,trail:.07,tk:.9*big}; }
+  if(kind==='arty'){ const m=new THREE.Group(), cl=s.cluster>0;                                              // schwere Granate: Körper mit Führungsbändern, glühendes Heck; Streumunition mit gelbem Kopf
+    m.add(new THREE.Mesh(PGEO.shell,cl?olive:steel)); for(const z of [-.06,-.035]){ const bd=new THREE.Mesh(PGEO.band,brass); bd.position.z=z-.04; bd.scale.set(.9,.9,1); m.add(bd); }
+    if(cl){ const tp=new THREE.Mesh(PGEO.shell,M(0xe0b23a,{roughness:.5})); tp.scale.set(.72,.72,.5); tp.position.z=.06; m.add(tp); }
+    const gl=new THREE.Mesh(shotGeo,PMAT.tracerHot); gl.position.z=-.12; gl.scale.set(.9,.9,2.2); m.add(gl); const g2=new THREE.Mesh(shotGeo,PMAT.tracer); g2.position.z=-.1; g2.scale.setScalar(.6); m.add(g2);
+    m.scale.setScalar(3.1*big); return {m,trail:.04,tk:1.1*big}; }
   if(kind==='wave'){ const m=new THREE.Mesh(PGEO.wave,PMAT.wave); m.scale.setScalar(.7*big); return {m,grow:3.2}; }
   if(kind==='dyn'){ const m=new THREE.Group(); for(let i=0;i<3;i++){ const st=new THREE.Mesh(PGEO.stick,red); st.position.set((i-1)*.036,i===1?.03:0,0); m.add(st); } m.add(new THREE.Mesh(PGEO.strap,steel)); const sp=new THREE.Mesh(shotGeo,PMAT.tracer); sp.position.set(0,.03,.1); sp.scale.setScalar(.45); m.add(sp); m.scale.setScalar(big); return {m,tumble:9,trail:.07,tk:.3}; }
   if(kind==='wrench'){ const m=new THREE.Group(), st=M(THEME.steel,{metalness:.6,roughness:.35}); m.add(new THREE.Mesh(PGEO.wr1,st)); for(const z of [-.1,.1]){ const r=new THREE.Mesh(PGEO.wr2,st); r.position.z=z; m.add(r); } m.scale.setScalar(big); return {m,tumble:14}; }
@@ -3464,6 +3535,24 @@ function applyEffects(e,s){
   if(s.knock && !e.air && !BIGS[e.type] && state.time>e.kbT+1.5){ e.kbT=state.time+.2; e.kb=s.knock; }                // grosse Gegner sind standfest
   if(s.shred) reveal(e);
 }
+/* ---------- Streubomben: sichtbare Bomblets fliegen im Bogen auseinander und schlagen einzeln ein ---------- */
+const bomblets = [], blGeo = new THREE.SphereGeometry(.055,7,5), blMat = new THREE.MeshBasicMaterial({color:0xffc24a}), blMat2 = new THREE.MeshBasicMaterial({color:0x2a2c28});
+/* Effekt-Budget: je mehr gleichzeitig fliegt, desto sparsamer wird die Optik. 0 = alles, 1 = ohne Rauch und Funken, 2 = nur noch das Nötigste. Der Schaden bleibt immer gleich. */
+const fxLoad = () => { if(window.fxLoad0) return 0; const n=shots.length+bomblets.length*.5+fx.length*.5; return n>150?2:n>80?1:0; };
+function clusterBurst(at,s,col,mult){
+  const n=s.cluster|0; if(fxLoad()>=2 || bomblets.length>40){ if(!NET.client) for(let i=0;i<n;i++){ const an=i/n*TAU+Math.random(), r=.7+Math.random()*.5; for(const e of enemies){ if(e.dead || (e.air&&!s.air)) continue; const dx=e.pos.x-(at.x+Math.cos(an)*r), dz=e.pos.z-(at.z+Math.sin(an)*r); if(dx*dx+dz*dz<=.49) hit(e,s,true,mult); } }
+    pulse(at,col,1.6); blast(new THREE.Vector3(at.x,.2,at.z),1.3); return; }                                                                                     // sehr viel los: ein gemeinsamer Einschlag statt einzelner Bomblets glow(new THREE.Vector3(at.x,.5,at.z),0xffd27a,.5,.1);
+  for(let i=0;i<n;i++){ const an=i/n*TAU+Math.random()*.5, r=.75+Math.random()*.55, m=new THREE.Group(), b=new THREE.Mesh(blGeo,blMat2), c=new THREE.Mesh(blGeo,blMat); c.scale.set(1.08,.4,1.08); m.add(b,c); m.position.set(at.x,.35,at.z); scene.add(m);
+    bomblets.push({m,x0:at.x,z0:at.z,x1:at.x+Math.cos(an)*r,z1:at.z+Math.sin(an)*r,t:0,T:.38+Math.random()*.22,h:.9+Math.random()*.5,s,col,mult,tt:0}); }
+}
+function bombletTick(dt){
+  for(let i=bomblets.length-1;i>=0;i--){ const b=bomblets[i]; b.t+=dt; const u=Math.min(1,b.t/b.T); b.m.position.set(b.x0+(b.x1-b.x0)*u,.35*(1-u)+4*b.h*u*(1-u),b.z0+(b.z1-b.z0)*u); b.m.rotation.x+=dt*14; b.m.rotation.z+=dt*9;
+    if(HI && !fxLoad() && (b.tt-=dt)<=0){ b.tt=.05; puff(b.m.position.clone(),.35,0xd8c8a8); }
+    if(u>=1){ const p=new THREE.Vector3(b.x1,0,b.z1); if(!NET.client) splashAt(p,.7,b.s,b.col,b.mult); else pulse(p,b.col,.7); blast(new THREE.Vector3(b.x1,.2,b.z1),.8); if(!fxLoad()){ glow(p,0xffb347,.45,.1); if(HI) dust(p,2,.6); }
+      scene.remove(b.m); bomblets.splice(i,1); } }
+}
+/* Brandfleck am Boden, der langsam verblasst */
+function scorch(at,r){ if(fxLoad()) return; const m=new THREE.Mesh(new THREE.CircleGeometry(1,18),new THREE.MeshBasicMaterial({color:0x14100a,transparent:true,opacity:.5,depthWrite:false})); m.rotation.x=-H; m.position.set(at.x,.022,at.z); m.scale.setScalar(r); scene.add(m); fx.push({m,life:6,max:6,kind:'scorch'}); }
 function splashAt(at,rad,s,col,mult){
   for(const e of enemies){ if(e.dead || (e.air&&!s.air) || (s.airOnly&&!e.air)) continue;
     const dx=e.pos.x-at.x, dz=e.pos.z-at.z; if(dx*dx+dz*dz<=rad*rad) hit(e,s,true,mult); }
@@ -3514,7 +3603,8 @@ function fire(t,e,o){
   s.mxv=t.mx; const P=projMesh(kind,cr?big*.8:big,s), m=P.m; m.position.copy(from); m.rotation.y=fy; scene.add(m);
   const sh={m,s,col:dustCol(),big,mult,aim:true,trail:HI?P.trail:0,tk:P.tk,grow:P.grow,wob:P.wob,kind};
   if(d.arc){ const T=d.flight||.85; Object.assign(sh,{arc:true,from,to:aheadPos(e,T),t:0,T,h:t.type==='sub'?2.6:d.flight?4.2:1.6}); sfx(d.flight&&t.type!=='sub'?'gl2':'gl');
-    if(d.flight && t.type!=='sub'){ const mk=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0x1a1208,transparent:true,opacity:0,depthWrite:false})); mk.position.set(sh.to.x,.02,sh.to.z); scene.add(mk); fx.push({m:mk,life:T,max:T,kind:'aim',k:.7+s.splash*.5}); } }   // Schatten kündigt den Einschlag an
+    if(d.flight && t.type!=='sub'){ const mk=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0x1a1208,transparent:true,opacity:0,depthWrite:false})); mk.position.set(sh.to.x,.02,sh.to.z); scene.add(mk); fx.push({m:mk,life:T,max:T,kind:'aim',k:.7+s.splash*.5});
+      const m2=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0xff7a3a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); m2.position.set(sh.to.x,.03,sh.to.z); scene.add(m2); fx.push({m:m2,life:T,max:T,kind:'aim',k:.45+s.splash*.3}); } }   // Schatten kündigt den Einschlag an
   else { Object.assign(sh,{target:e,last:hitPoint(e),speed:d.speed}); sfx(t.type==='gun'&&t.mx>=3?'heavy':(t.type==='mg'||t.type==='rapid'||cr)?'ak':t.type==='rocket'?'gl':'shot'); }
   shots.push(sh);
 }
@@ -3526,8 +3616,9 @@ function impact(sh,at){
   const s=sh.s;
   if(s.splash){
     splashAt(at,s.splash,s,sh.col,sh.mult); if(s.splash>=.8) blast(at,Math.min(1.7,s.splash*.6)); if(sh.arc) shake(sh.h>3?7:2+sh.big*1.5); if(sh.arc) smoke(new THREE.Vector3(at.x,.2,at.z),sh.big); dust(at,HI?5:2,Math.min(1.6,.7+s.splash*.4)); if(sh.big>1.4 && sh.arc) sfx('boom');
-    for(let i=0;i<s.cluster;i++){ const an=i/s.cluster*TAU+Math.random(), r=.7+Math.random()*.5;
-      splashAt(new THREE.Vector3(at.x+Math.cos(an)*r,0,at.z+Math.sin(an)*r),.7,s,sh.col,sh.mult*.45); }
+    if(sh.arc && sh.h>3){ pulse(at,0xffffff,s.splash*1.5+.4); glow(at,0xffe2a0,1.1+s.splash*.5,.14); scorch(at,.5+s.splash*.45);                       // Artillerie: Druckwelle, Erdfontäne, Brandfleck
+      if(!fxLoad()) for(let i=0;i<(HI?7:3);i++){ const q=new THREE.Mesh(pGeo,B(i%2?0x5a4a34:0x8a7650)), a=Math.random()*TAU, v=1.2+Math.random()*1.6; q.position.set(at.x,.1,at.z); q.scale.setScalar(1.6+Math.random()); scene.add(q); fx.push({m:q,v:new THREE.Vector3(Math.cos(a)*v,3.5+Math.random()*3,Math.sin(a)*v),life:.6,max:.6,kind:'p'}); } }
+    if(s.cluster) clusterBurst(at,s,sh.col,sh.mult*.45);
   } else if(sh.target && !sh.target.dead){ hit(sh.target,s,false,sh.mult); if(s.chain) chainFrom(sh.target,s,sh.mult); if(HI && sh.kind==='shell') dust(at,2,.6); }
 }
 
@@ -3646,7 +3737,7 @@ function updateMines(dt){
       mn.m.scale.setScalar(.6+.4*Math.max(0,mn.uses)/(s.uses||1)); if(mn.uses<=0){ burst(new THREE.Vector3(mn.x,.2,mn.z),0x8a8f88,8); sfx('sell'); dropMine(i); } continue; }
     if(!enemies.some(e=>!e.dead&&(!e.air||s.air)&&Math.abs(e.pos.x-mn.x)<.5&&Math.abs(e.pos.z-mn.z)<.5)) continue;
     const p=new THREE.Vector3(mn.x,0,mn.z); splashAt(p,s.splash||1.2,s,mn.col,1);
-    for(let k=0;k<(s.cluster||0);k++){ const an=k/s.cluster*TAU+Math.random(), r=.7+Math.random()*.5; splashAt(new THREE.Vector3(p.x+Math.cos(an)*r,0,p.z+Math.sin(an)*r),.7,s,mn.col,.45); }
+    if(s.cluster) clusterBurst(new THREE.Vector3(p.x,0,p.z),s,mn.col,.45);
     burst(new THREE.Vector3(mn.x,.3,mn.z),0xffb347,14); smoke(p,1.6); blast(p,1.1); shake(3); sfx('boom'); dropMine(i); }
 }
 </script>
@@ -3877,7 +3968,7 @@ function update(dt){
     if(s && s.income && !C && waveRunning()){                 // Einkommen fliesst in Raten während der Welle
       t.incT=(t.incT||0)+dt; t.paid=t.paid||0;
       if(t.incT>=3 && t.paid<s.income){ t.incT=0; const g=Math.min(s.income-t.paid,Math.max(1,Math.round(s.income/6)));
-        t.paid+=g; t.earned=(t.earned||0)+g; gainTo(t.owner,g); const p=new THREE.Vector3(t.x,t.topY+.2,t.z); floatText(p,'+'+g,THEME.gold,1.1); burst(p,THEME.gold,3); updateUI(); } }
+        t.paid+=g; t.earned=(t.earned||0)+g; coinPop(t,g); gainTo(t.owner,g); const p=new THREE.Vector3(t.x,t.topY+.2,t.z); floatText(p,'+'+g,THEME.gold,1.1); burst(p,THEME.gold,3); updateUI(); } }
     if(s && !C && TOWERS[t.type].support && (s.mark||s.aura||s.shred)) for(const e of enemies){ if(e.dead) continue; const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz>s.range*s.range) continue;   // Radarturm
       if(s.mark){ e.mark=Math.max(e.markT>state.time?e.mark:0,s.mark); e.markT=state.time+.4; } if(s.shred) reveal(e);
       if(s.aura && !e.frostImm){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); } }
@@ -3908,15 +3999,16 @@ function update(dt){
     else { if(!sh.target.dead) sh.last=hitPoint(sh.target);
       const v=sh.last.clone().sub(sh.m.position), d=v.length(), st=sh.speed*dt;
       if(d<=st){ done=true; at=sh.last; } else sh.m.position.addScaledVector(v,st/d); }
-    if(sh.tumble && !done){ sh.m.rotation.x+=dt*sh.tumble; sh.m.rotation.z+=dt*sh.tumble*.37; if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail; puff(new THREE.Vector3(px,py,pz),sh.tk); } }      // geworfene Dinge überschlagen sich
+    if(sh.tumble && !done){ sh.m.rotation.x+=dt*sh.tumble; sh.m.rotation.z+=dt*sh.tumble*.37; if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail*(1+fxLoad()*2); if(fxLoad()<2) puff(new THREE.Vector3(px,py,pz),sh.tk); } }      // geworfene Dinge überschlagen sich
     if(sh.aim && !done){ const q=sh.m.position, dx=q.x-px, dy=q.y-py, dz=q.z-pz; if(dx*dx+dy*dy+dz*dz>1e-7) sh.m.lookAt(q.x+dx,q.y+dy,q.z+dz);              // Spitze in Flugrichtung
       if(sh.wob) sh.m.rotateZ(Math.sin(state.time*18+i)*.5);
       if(sh.grow) sh.m.scale.multiplyScalar(1+dt*sh.grow);
-      if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail; puff(new THREE.Vector3(px,py,pz),sh.tk); } }
+      if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail*(1+fxLoad()*2); if(fxLoad()<2) puff(new THREE.Vector3(px,py,pz),sh.tk); } }
     if(done){ impact(sh,at); scene.remove(sh.m); shots.splice(i,1); }
   }
 
   if(mines.length && !C) updateMines(dt);
+  if(bomblets.length) bombletTick(dt);
 
   for(let i=fx.length-1;i>=0;i--){
     const f=fx[i]; f.life-=dt; const k=Math.max(0,f.life/f.max);
@@ -3928,6 +4020,7 @@ function update(dt){
     if(f.kind==='flash'){ f.m.scale.setScalar(f.k*(1.6+(1-k)*2)); f.m.material.opacity=k; }
     if(f.kind==='flame'){ f.v.multiplyScalar(1-Math.min(.9,dt*3)); f.m.position.addScaledVector(f.v,dt); f.m.scale.setScalar(f.k*(.7+(1-k)*2.6)); f.m.material.color.setRGB(1,.1+.75*k,.28*k*k); f.m.material.opacity=k*.85; }
     if(f.kind==='wreck'){ f.mat.opacity=Math.min(1,k*2.2); if(Math.random()<dt*3) puff(new THREE.Vector3(f.m.position.x,.4,f.m.position.z),.8,0x242422); }
+    if(f.kind==='scorch'){ f.m.material.opacity=Math.min(.5,k*1.2); }
     if(f.kind==='aim'){ f.m.material.opacity=(1-k)*.5; f.m.scale.setScalar(f.k*(1.7-.7*(1-k))); }
     if(f.kind==='smoke'){ f.m.position.y+=dt*.7; f.m.scale.setScalar(f.k*(1.4-k*.8)); f.m.material.opacity=k*.5; }
     if(f.kind==='txt'){ f.m.position.y+=dt*.9; f.m.material.opacity=Math.min(1,k*2.5); }
@@ -3944,7 +4037,7 @@ function update(dt){
     state.hadWave=false; let inc=0, heal=0; for(const t of towers) if(t.stats&&t.stats.heal) heal+=t.stats.heal;
     if(heal && state.lives<DIFFS[state.diff].lives){ state.lives=Math.min(DIFFS[state.diff].lives,state.lives+heal); const hp=cellPos(GOAL.c,GOAL.r); hp.y=2.4; floatText(hp,'+'+heal+' Leben',THEME.ok,1.4); }
     for(const t of towers){ const s=t.stats; if(!s) continue; let g=Math.max(0,(s.income||0)-(t.paid||0)); t.paid=0; t.incT=0; if(s.interest) g+=Math.min(s.icap,Math.floor(goldOf(t.owner)*s.interest));
-      if(g){ if(!t.owner) inc+=g; t.earned=(t.earned||0)+g; gainTo(t.owner,g); floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'+'+g,THEME.gold,1.3); } }
+      if(g){ if(!t.owner) inc+=g; t.earned=(t.earned||0)+g; coinPop(t,g); gainTo(t.owner,g); floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'+'+g,THEME.gold,1.3); } }
     const gp=cellPos(GOAL.c,GOAL.r); gp.y=1.9; floatText(gp,'+'+state.pendingBonus,THEME.gold,1.6);
     gain(state.pendingBonus); emit({k:'toast',m:`Welle ${state.wave} geschafft! +${state.pendingBonus} Gold`}); toast(`Welle geschafft! +${state.pendingBonus} Gold${inc?` · Einkommen +${inc}`:''}`); state.pendingBonus=0;
     if(state.auto) state.autoTimer=2.5; updateUI();
@@ -4109,8 +4202,12 @@ function routeShow(t,pv){
   const ribbon=(pts,hw,y,c,o,ro)=>{ const v=[], n=pts.length; for(let i=0;i<n;i++){ const a=pts[Math.max(0,i-1)], b=pts[Math.min(n-1,i+1)]; let dx=b.x-a.x, dz=b.z-a.z; const L=Math.hypot(dx,dz)||1; dx/=L; dz/=L; v.push(pts[i].x-dz*hw,y,pts[i].z+dx*hw, pts[i].x+dz*hw,y,pts[i].z-dx*hw); }
     const ix=[]; for(let i=0;i<n-1;i++){ const k=i*2; ix.push(k,k+1,k+2, k+1,k+3,k+2); } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); ge.setIndex(ix); const m=new THREE.Mesh(ge,mat(c,o)); m.renderOrder=ro; g.add(m); return m; };
   const circle=(x,z,r,n)=>{ const p=[]; for(let i=0;i<=n;i++){ const a=i/n*TAU; p.push({x:x+Math.sin(a)*r,z:z+Math.cos(a)*r}); } return p; };
-  const end=pv||(t.rx!==undefined?{x:t.rx,z:t.rz}:null); let pts=[], ping=false;
-  if(heli){ if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; const d=new THREE.Mesh(new THREE.CircleGeometry(R,40),mat(COL,.16)); d.rotation.x=-Math.PI/2; d.position.set(end.x,Y,end.z); d.renderOrder=4; g.add(d); ribbon(circle(end.x,end.z,R,48),.04,Y+.01,COL,.9,5); } }
+  const second=heli&&setting&&state.ptW===2, end=second?(t.rx!==undefined?{x:t.rx,z:t.rz}:null):(pv||(t.rx!==undefined?{x:t.rx,z:t.rz}:null)); let pts=[], ping=false;
+  if(heli){ const md=heliMode(t), disc=q=>{ const d=new THREE.Mesh(new THREE.CircleGeometry(R,40),mat(COL,.16)); d.rotation.x=-Math.PI/2; d.position.set(q.x,Y,q.z); d.renderOrder=4; g.add(d); ribbon(circle(q.x,q.z,R,48),.04,Y+.01,COL,.9,5); };
+    if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; disc(end); }
+    const B=second&&pv?pv:(t.qx!==undefined?{x:t.qx,z:t.qz}:null);
+    if(md==='patrol' && end && B){ disc(B); ribbon([end,B],R,Y,COL,.2,4); ribbon([{x:t.x,z:t.z},end],.02,Y+.012,COL,.6,5); pts=[end,B]; ribbon(circle(B.x,B.z,.28,20),.05,Y+.02,0xffffff,.95,6); ribbon(circle(B.x,B.z,.1,10),.05,Y+.02,0xffffff,.95,6); }      // Pendelstrecke A–B mit Trefferkorridor
+    if(md==='hunt') ribbon(circle(t.x,t.z,ROUTE_MAX,80),.05,Y+.005,0xff9a5a,.7,5); }                                                                                  // Verfolgung: Einsatzgebiet
   else if(t.route==='line'){ if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; } }
   else for(let i=0;i<=72;i++){ const q=routeAt(t,i/72*TAU); pts.push({x:q[0],z:q[1]}); }
   if(pts.length>1){ if(!heli) ribbon(pts,R,Y,COL,.2,4); ribbon(pts,.045,Y+.012,COL,.95,5); }
@@ -4126,8 +4223,8 @@ function routeTick(dt){ if(!routeL) return; const u=routeL.userData; if(!u.arrow
   for(let i=0;i<n;i++){ let s=(u.t*1.6+i*span/n)%span, back=false; if(u.ping && s>L){ s=span-s; back=true; } let k=1; while(k<u.cum.length-1 && u.cum[k]<s) k++; const a=u.pts[k-1], b=u.pts[k], seg=(u.cum[k]-u.cum[k-1])||1, f=(s-u.cum[k-1])/seg, ar=u.arrows[i];
     ar.position.set(a.x+(b.x-a.x)*f,.075,a.z+(b.z-a.z)*f); ar.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+(back?Math.PI:0); } }
 /* Zielpunkt setzen: Banner oben, Vorschau folgt Maus oder Finger */
-function routeAsk(t){ state.setPt=t; state.ptPrev=null; if(state.build) setBuild(null); if(PHONE && !fold) setFold(true,true); routeShow(t); updateUI(); }
-function routeDone(){ const t=state.setPt, p=state.ptPrev; state.setPt=null; state.ptPrev=null; if(t && p && towers.includes(t)){ if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:t.route||'circle',x:p.x,z:p.z}); t.rx=p.x; t.rz=p.z; } else setRoute(t,t.route,p.x,p.z); buzz(12); sfx('build'); } routeShow(state.sel||t); if(!state.sel && t) setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },3500); updateUI(); }
+function routeAsk(t,w){ state.setPt=t; state.ptW=w||1; state.ptPrev=null; if(state.build) setBuild(null); if(PHONE && !fold) setFold(true,true); routeShow(t); updateUI(); }
+function routeDone(){ const t=state.setPt, p=state.ptPrev; state.setPt=null; state.ptPrev=null; if(t && p && towers.includes(t)){ if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:t.route||'circle',x:p.x,z:p.z,w:state.ptW}); if(state.ptW===2&&t.type==='heli'){ t.qx=p.x; t.qz=p.z; } else { t.rx=p.x; t.rz=p.z; } } else setRoute(t,t.route,p.x,p.z,state.ptW); buzz(12); sfx('build'); } routeShow(state.sel||t); if(!state.sel && t) setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },3500); updateUI(); }
 function routeFlash(t,ms){ routeShow(t); setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },ms||4000); }
 function showRing(t){ routeShow(t); if(t && t.crafts){ ringSel.visible=false; return; } const rng=rangeOf(t); ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); } }
 function showSel(){
@@ -4365,7 +4462,10 @@ selEl.addEventListener('click',e=>{
   if(a==='mode'){ const i=MODES.findIndex(m=>m[0]===t.mode); t.mode=MODES[(i+1)%MODES.length][0]; if(NET.client) netSend({t:'cmd',a:'mode',id:t.id,m:t.mode}); updateUI(); }
   if(a==='split') split(t);
   if(a==='route'){ const rs=routesOf(t); if(rs.length<2) toast('Weitere Flugbahnen kommen mit den Ausbauten: Jagdflieger II, Bomber II, Aufklärer II',3600); else { const nx=rs[(rs.indexOf(t.route||'circle')+1)%rs.length]; if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:nx}); t.route=nx; } else setRoute(t,nx); if(nx==='line' && t.rx===undefined) routeAsk(t); else routeShow(t); updateUI(); } }
-  if(a==='point'){ if(state.setPt===t){ state.setPt=null; state.ptPrev=null; routeShow(t); updateUI(); } else routeAsk(t); }
+  if(a==='hmode'){ const ms=heliModes(t); if(ms.length<2) toast('Verfolgung und Pendeln gibt es, sobald ein Pfad Stufe III erreicht',3400); else { const nx=ms[(ms.indexOf(heliMode(t))+1)%ms.length]; if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:nx}); t.route=nx; } else setRoute(t,nx);
+      toast(nx==='hunt'?'Verfolgung: Der Hubschrauber hängt sich an den vordersten Gegner im Einsatzgebiet':nx==='patrol'?'Pendeln: Der Hubschrauber fliegt zwischen Punkt A und B hin und her':'Schweben: Der Hubschrauber bleibt über seinem Punkt',3600); if(nx==='patrol' && t.qx===undefined) routeAsk(t,2); else routeShow(t); updateUI(); } }
+  if(a==='point2'){ if(state.setPt===t&&state.ptW===2){ state.setPt=null; state.ptPrev=null; routeShow(t); updateUI(); } else routeAsk(t,2); }
+  if(a==='point'){ if(state.setPt===t&&state.ptW!==2){ state.setPt=null; state.ptPrev=null; routeShow(t); updateUI(); } else routeAsk(t); }
   if(a==='fuse'){
     if(state.fuse){ state.fuse=null; }
     else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad auf Stufe V');
@@ -4385,7 +4485,7 @@ let lastInfo='', lastSel='';
 function setInfo(){
   let h='';
   const b=state.build;
-  if(state.setPt){ const hl=state.setPt.type==='heli'; h=`<div class="t"><b>${hl?'Schwebepunkt':'Flugstrecke'}:</b> ${state.ptPrev&&state.touch?'So fliegt '+(hl?'er':'es')+'. Passt das? Sonst tippe woanders hin.':(hl?'Tippe auf die Karte, wo der Hubschrauber schweben soll.':'Tippe auf die Karte, wohin das Flugzeug fliegen soll.')+' Höchstens 7 Felder von der Basis, der weisse Kreis zeigt die Grenze.'}</div>${state.ptPrev&&state.touch?'<button class="a hot" data-act="ptok">Übernehmen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
+  if(state.setPt){ const hl=state.setPt.type==='heli'; h=`<div class="t"><b>${hl?(state.ptW===2?'Punkt B':heliMode(state.setPt)==='patrol'?'Punkt A':'Schwebepunkt'):'Flugstrecke'}:</b> ${state.ptPrev&&state.touch?'So fliegt '+(hl?'er':'es')+'. Passt das? Sonst tippe woanders hin.':(hl?'Tippe auf die Karte, wo der Hubschrauber schweben soll.':'Tippe auf die Karte, wohin das Flugzeug fliegen soll.')+' Höchstens 7 Felder von der Basis, der weisse Kreis zeigt die Grenze.'}</div>${state.ptPrev&&state.touch?'<button class="a hot" data-act="ptok">Übernehmen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
   else if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
   else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${state.touch?'<button class="a" data-act="fetch">Hierher holen</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
@@ -4426,10 +4526,10 @@ function setSel(restore){
       let btn='';
       btn=(s.dmg&&!d.mine?`<button class="a" data-act="mode">Ziel: ${MODES.find(m=>m[0]===t.mode)[1]}</button>`:'')
         +(t.type==='air'?`<button class="a" data-act="route">Bahn: ${(ROUTES.find(r=>r[0]===(t.route||'circle'))||ROUTES[0])[1]}${routesOf(t).length>1?' ›':''}</button>${t.route==='line'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Strecke setzen</button>`:''}`:'')
-        +(t.type==='heli'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Schwebepunkt setzen</button>`:'')
+        +(t.type==='heli'?`<button class="a" data-act="hmode">Modus: ${HELI_MODES.find(q=>q[0]===heliMode(t))[1]}${heliModes(t).length>1?' ›':''}</button><button class="a ${state.setPt===t&&state.ptW!==2?'hot':''}" data-act="point">${heliMode(t)==='patrol'?'Punkt A setzen':heliMode(t)==='hunt'?'Wartepunkt setzen':'Schwebepunkt setzen'}</button>${heliMode(t)==='patrol'?`<button class="a ${state.setPt===t&&state.ptW===2?'hot':''}" data-act="point2">Punkt B setzen</button>`:''}`:'')
         +(!FUSION[t.type]?'':t.members.length<FUSE_MAX?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&state.gold>=nextFuseCost(t)?'':'off'}" data-act="fuse">Fusion · ${nextFuseCost(t)}</button>`:'')
         +(fused?`<button class="a" data-act="split">Trennen</button>`:'');
-      h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?`Fusion Grad ${pct(s.grade)} % · +${pct(s.fuseMul-1)} % ${s.dmg?'Schaden':d.bank?'Einkommen':'Wirkung'}<br>`:''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
+      h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?`Fusion Grad ${pct(s.grade)} % · +${pct(s.fuseMul-1)} % ${s.dmg?'Schaden':d.bank?'Einkommen':'Wirkung'}<br>`:''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>${state.fuse===t?fuseInfo(t):''}`;
       if(state.fuse===t) h+='<div class="msg"><b style="color:var(--txt)">Fusion:</b> Tippe einen grün markierten Turm an. Er verschmilzt mit diesem, sein Feld bleibt als Fundament stehen.</div>';
       else { if(PHONE){ if(selTab.t!==t){ selTab.t=t; selTab.p=Math.max(0,lv.indexOf(Math.max(...lv))); }
           R+=`<div class="ptabs">${P.map((x,p)=>`<button class="a pt ${p===selTab.p?'on':''}" data-pt="${p}" style="--pc:${hex(PC[p])}">${x.name}<small>${lv[p]?'Stufe '+ROMAN[lv[p]]:'–'}</small></button>`).join('')}</div>`; }
@@ -4548,7 +4648,7 @@ function showLex(back){
     h+=`<div class="tabs">${TOWER_KEYS.map(k=>`<button class="a ${k===type?'hot':''}" data-lw="${k}">${TOWERS[k].name}</button>`).join('')}</div>
     <div class="lhead">${thumbTag(type)}<div><b>${d.name}</b> · ${d.cost} Gold<br>${d.desc}${b&&b.dmg&&!d.mine?`<br><small>Schaden ${f1(b.dmg)} · ${f1(1/b.rate)}/s · ${d.craft?'Angriffsradius um das Fluggerät':'Reichweite'} ${b.range>15?'ganze Karte':f1(b.range)} · ${b.air?'Boden und Luft':'nur Boden'}${b.see?' · sieht Getarnte':''}${b.ap||b.splash?' · knackt Panzerung':''}</small>`:''}</div></div>`;
     if(type==='air') h+=`<p class="sub" style="margin:10px 0 0"><b>Flugbahnen:</b> Am Anfang kreist das Flugzeug um die Basis. «Acht» kommt mit Jagdflieger II, «Linie» (Strecke selbst legen) mit Bomber II, «Grosser Kreis» mit Aufklärer II. Ab Jagdflieger IV verfolgt es den vordersten Gegner, ab Stufe IV in einem Pfad startet ein zweites Flugzeug. Zwischen den Wellen landet es. Flakpanzer zwingen es für 5 Sekunden zur Basis zurück.</p>`;
-    if(type==='heli') h+=`<p class="sub" style="margin:10px 0 0"><b>Schwebepunkt:</b> Der Hubschrauber schwebt über einem Punkt, den du im Turmfenster setzt, höchstens 7 Felder von der Basis. Flakpanzer zwingen ihn für 5 Sekunden zur Basis zurück.</p>`;
+    if(type==='heli') h+=`<p class="sub" style="margin:10px 0 0"><b>Schwebepunkt:</b> Der Hubschrauber schwebt über einem Punkt, den du im Turmfenster setzt, höchstens 7 Felder von der Basis. Flakpanzer zwingen ihn für 5 Sekunden zur Basis zurück. <b>Ab Stufe III</b> gibt es im Turmfenster zwei weitere Modi: <b>Verfolgung</b> (hängt sich an den vordersten Gegner im Einsatzgebiet) und <b>Pendeln</b> (fliegt zwischen zwei Punkten hin und her).</p>`;
     if(d.water) h+=`<p class="sub" style="margin:10px 0 0"><b>Nur auf Wasser:</b> Jede Karte hat mindestens einen Teich, pro Wasserfeld passt ein Boot.</p>`;
     if(d.noFuse) h+=`<p class="sub" style="margin:6px 0 0">Diese Waffe lässt sich nicht fusionieren.</p>`;
     if(P){ h+=`<p class="sub" style="margin:10px 0 0">Ein Turm darf einen Hauptpfad bis Stufe V und einen Nebenpfad bis Stufe II haben.</p>`;
@@ -4619,7 +4719,7 @@ function clearField(){
   for(const t of towers.slice()) { craftDrop(t); scene.remove(t.group); disposeGroup(t.group); for(const m of t.members.slice(1)) if(m.base){ scene.remove(m.base); disposeGroup(m.base); } }
   towers.length=0; grid.fill(null);
   for(const e of enemies) if(!e.dead) removeEnemy(e); enemies.length=0;
-  for(const s of shots) scene.remove(s.m); shots.length=0;
+  for(const s of shots) scene.remove(s.m); shots.length=0; for(const b of bomblets) scene.remove(b.m); bomblets.length=0;
   for(const f of fx) scene.remove(f.m); fx.length=0;
   while(mines.length) dropMine(0); spawnQueue.length=0; undo.length=0;
   if(ghost){ scene.remove(ghost); disposeGroup(ghost,true); ghost=null; }
@@ -5125,7 +5225,7 @@ function hostCmd(pid,m){
   if(m.a==='fuse'){ const a=T(m.id), b=T(m.id2); if(own(a)&&own(b)) asPlayer(pid,()=>fuse(a,b)); }
   if(m.a==='split'){ const t=T(m.id); if(own(t)) asPlayer(pid,()=>split(t)); }
   if(m.a==='mode'){ const t=T(m.id); if(own(t)&&MODES.some(x=>x[0]===m.m)) t.mode=m.m; }
-  if(m.a==='route'){ const t=T(m.id); if(own(t)&&t.crafts) setRoute(t,String(m.r||'circle'),m.x===undefined?undefined:+m.x,m.z===undefined?undefined:+m.z); }
+  if(m.a==='route'){ const t=T(m.id); if(own(t)&&t.crafts) setRoute(t,String(m.r||'circle'),m.x===undefined?undefined:+m.x,m.z===undefined?undefined:+m.z,m.w===2?2:1); }
   if(m.a==='wave') startWave();
   if(m.a==='abil') asPlayer(pid,()=>useAbility(m.x!=null?new THREE.Vector3(+m.x,0,+m.z):undefined));
   if(m.a==='hauto') P.hero.auto=!!m.v;
@@ -5137,7 +5237,7 @@ function hostCmd(pid,m){
 function snapshot(){
   players[0].gold=state.gold; const r2=v=>Math.round(v*100)/100;
   return {t:'snap',g:players.map(p=>p.gold),L:state.lives,w:state.wave,run:waveRunning()?1:0,sp:state.speed,pa:state.paused?1:0,tm:r2(state.time),pb:state.pendingBonus,
-    T:towers.map(t=>[t.id,t.type,t.c,t.r,t.owner,t.mode,t.members.map(m=>[m.lv.join(''),m.c,m.r,m.spent]),t.crafts?[t.route||'circle',r2(t.rx||0),r2(t.rz||0),t.rx===undefined?0:1]:0]),
+    T:towers.map(t=>[t.id,t.type,t.c,t.r,t.owner,t.mode,t.members.map(m=>[m.lv.join(''),m.c,m.r,m.spent]),t.crafts?[t.route||'circle',r2(t.rx||0),r2(t.rz||0),t.rx===undefined?0:1,r2(t.qx||0),r2(t.qz||0),t.qx===undefined?0:1]:0]),
     E:enemies.filter(e=>!e.dead).map(e=>[e.id,e.type,r2(e.pos.x),r2(e.pos.z),Math.ceil(e.hp),Math.ceil(e.maxHp),(e.camo?1:0)|(e.armor?2:0)|(e.slowF<1?4:0)|(state.time<e.stunT?8:0)|(e.burnT>state.time?16:0)|(e.markT>state.time?32:0),r2(e.yaw)]),
     H:heroes.map(h=>[h.id,h.placed?1:0,h.t.c,h.t.r,Math.round(h.cd*10)/10,h.auto?1:0,r2(h.yawT)]),
     M:mines.map(m=>[r2(m.x),r2(m.z),m.wire?1:0]),c:players.map(p=>p.pid&&!p.link?0:1),ev:NET.evq.splice(0)};
@@ -5214,7 +5314,7 @@ function applySnap(S){
     if(t && t.sig===sig) continue;
     const yaw=t?t.yaw:0, keep=t&&t.crafts?t.crafts.map(c=>({x:c.x,z:c.z,y:c.y,yaw:c.yaw,a:c.a,cd:0,land:c.land,leg:c.leg})):null; if(t){ if(t.mode!==a[5] && t.sig.replace('"'+t.mode+'"','')===sig.replace('"'+a[5]+'"','')){ t.mode=a[5]; t.sig=sig; continue; } removeTower(t); }
     const p=cellPos(a[2],a[3]); t={id,type:a[1],c:a[2],r:a[3],x:p.x,z:p.z,owner:a[4],mode:a[5],cd:0,yaw,buffed:0,sig,members:a[6].map(m=>({lv:m[0].split('').map(Number),c:m[1],r:m[2],spent:m[3]}))};
-    if(a[7]){ t.route=a[7][0]; if(a[7][3]){ t.rx=a[7][1]; t.rz=a[7][2]; } if(keep) t.crafts=keep; }
+    if(a[7]){ t.route=a[7][0]; if(a[7][3]){ t.rx=a[7][1]; t.rz=a[7][2]; } if(a[7][6]){ t.qx=a[7][4]; t.qz=a[7][5]; } if(keep) t.crafts=keep; }
     buildTowerMesh(t); gset(t.c,t.r,t); towers.push(t); for(const m of t.members.slice(1)) addBase(t,m); netIdx.T[id]=t; changed=true; }
   for(const id in netIdx.T) if(!seenT[id]){ removeTower(netIdx.T[id]); delete netIdx.T[id]; changed=true; }
   /* Spezialisten */
@@ -5296,7 +5396,7 @@ setInterval(()=>{ if(document.hidden && NET.host){ const now=performance.now(), 
 function loop(now){
   requestAnimationFrame(loop);
   if(state.tut) tutTick();
-  routeTick(Math.min(.05,Math.max(0,(now-last)/1000))); fuseTick(Math.min(.05,Math.max(0,(now-last)/1000))); { const hb=$('hintb'), on=!!state.setPt&&!state.menu; if(hb.hidden===on){ hb.hidden=!on; document.body.classList.toggle('pick',on); } if(on){ const tx=state.setPt.type==='heli'?'Tippe auf die Karte: Hier schwebt der Hubschrauber':'Tippe auf die Karte: Hierhin fliegt das Flugzeug und zurück'; if(hb.textContent!==tx) hb.textContent=tx; } }
+  routeTick(Math.min(.05,Math.max(0,(now-last)/1000))); fuseTick(Math.min(.05,Math.max(0,(now-last)/1000))); if(((now/400)|0)!==((last/400)|0)) wallLinks(); { const hb=$('hintb'), on=!!state.setPt&&!state.menu; if(hb.hidden===on){ hb.hidden=!on; document.body.classList.toggle('pick',on); } if(on){ const tx=state.setPt.type==='heli'?'Tippe auf die Karte: Hier schwebt der Hubschrauber':'Tippe auf die Karte: Hierhin fliegt das Flugzeug und zurück'; if(hb.textContent!==tx) hb.textContent=tx; } }
   const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now; clock+=dt;
   step(dt);
   if(view.to && !state.menu){ const q=Math.min(1,dt*9), o=view.to; view.zoom+=(o.zoom-view.zoom)*q; view.x+=(o.x-view.x)*q; view.z+=(o.z-view.z)*q;

@@ -200,7 +200,7 @@ function hostCmd(pid,m){
   if(m.a==='fuse'){ const a=T(m.id), b=T(m.id2); if(own(a)&&own(b)) asPlayer(pid,()=>fuse(a,b)); }
   if(m.a==='split'){ const t=T(m.id); if(own(t)) asPlayer(pid,()=>split(t)); }
   if(m.a==='mode'){ const t=T(m.id); if(own(t)&&MODES.some(x=>x[0]===m.m)) t.mode=m.m; }
-  if(m.a==='route'){ const t=T(m.id); if(own(t)&&t.crafts) setRoute(t,String(m.r||'circle'),m.x===undefined?undefined:+m.x,m.z===undefined?undefined:+m.z); }
+  if(m.a==='route'){ const t=T(m.id); if(own(t)&&t.crafts) setRoute(t,String(m.r||'circle'),m.x===undefined?undefined:+m.x,m.z===undefined?undefined:+m.z,m.w===2?2:1); }
   if(m.a==='wave') startWave();
   if(m.a==='abil') asPlayer(pid,()=>useAbility(m.x!=null?new THREE.Vector3(+m.x,0,+m.z):undefined));
   if(m.a==='hauto') P.hero.auto=!!m.v;
@@ -212,7 +212,7 @@ function hostCmd(pid,m){
 function snapshot(){
   players[0].gold=state.gold; const r2=v=>Math.round(v*100)/100;
   return {t:'snap',g:players.map(p=>p.gold),L:state.lives,w:state.wave,run:waveRunning()?1:0,sp:state.speed,pa:state.paused?1:0,tm:r2(state.time),pb:state.pendingBonus,
-    T:towers.map(t=>[t.id,t.type,t.c,t.r,t.owner,t.mode,t.members.map(m=>[m.lv.join(''),m.c,m.r,m.spent]),t.crafts?[t.route||'circle',r2(t.rx||0),r2(t.rz||0),t.rx===undefined?0:1]:0]),
+    T:towers.map(t=>[t.id,t.type,t.c,t.r,t.owner,t.mode,t.members.map(m=>[m.lv.join(''),m.c,m.r,m.spent]),t.crafts?[t.route||'circle',r2(t.rx||0),r2(t.rz||0),t.rx===undefined?0:1,r2(t.qx||0),r2(t.qz||0),t.qx===undefined?0:1]:0]),
     E:enemies.filter(e=>!e.dead).map(e=>[e.id,e.type,r2(e.pos.x),r2(e.pos.z),Math.ceil(e.hp),Math.ceil(e.maxHp),(e.camo?1:0)|(e.armor?2:0)|(e.slowF<1?4:0)|(state.time<e.stunT?8:0)|(e.burnT>state.time?16:0)|(e.markT>state.time?32:0),r2(e.yaw)]),
     H:heroes.map(h=>[h.id,h.placed?1:0,h.t.c,h.t.r,Math.round(h.cd*10)/10,h.auto?1:0,r2(h.yawT)]),
     M:mines.map(m=>[r2(m.x),r2(m.z),m.wire?1:0]),c:players.map(p=>p.pid&&!p.link?0:1),ev:NET.evq.splice(0)};
@@ -289,7 +289,7 @@ function applySnap(S){
     if(t && t.sig===sig) continue;
     const yaw=t?t.yaw:0, keep=t&&t.crafts?t.crafts.map(c=>({x:c.x,z:c.z,y:c.y,yaw:c.yaw,a:c.a,cd:0,land:c.land,leg:c.leg})):null; if(t){ if(t.mode!==a[5] && t.sig.replace('"'+t.mode+'"','')===sig.replace('"'+a[5]+'"','')){ t.mode=a[5]; t.sig=sig; continue; } removeTower(t); }
     const p=cellPos(a[2],a[3]); t={id,type:a[1],c:a[2],r:a[3],x:p.x,z:p.z,owner:a[4],mode:a[5],cd:0,yaw,buffed:0,sig,members:a[6].map(m=>({lv:m[0].split('').map(Number),c:m[1],r:m[2],spent:m[3]}))};
-    if(a[7]){ t.route=a[7][0]; if(a[7][3]){ t.rx=a[7][1]; t.rz=a[7][2]; } if(keep) t.crafts=keep; }
+    if(a[7]){ t.route=a[7][0]; if(a[7][3]){ t.rx=a[7][1]; t.rz=a[7][2]; } if(a[7][6]){ t.qx=a[7][4]; t.qz=a[7][5]; } if(keep) t.crafts=keep; }
     buildTowerMesh(t); gset(t.c,t.r,t); towers.push(t); for(const m of t.members.slice(1)) addBase(t,m); netIdx.T[id]=t; changed=true; }
   for(const id in netIdx.T) if(!seenT[id]){ removeTower(netIdx.T[id]); delete netIdx.T[id]; changed=true; }
   /* Spezialisten */

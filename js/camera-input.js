@@ -149,8 +149,12 @@ function routeShow(t,pv){
   const ribbon=(pts,hw,y,c,o,ro)=>{ const v=[], n=pts.length; for(let i=0;i<n;i++){ const a=pts[Math.max(0,i-1)], b=pts[Math.min(n-1,i+1)]; let dx=b.x-a.x, dz=b.z-a.z; const L=Math.hypot(dx,dz)||1; dx/=L; dz/=L; v.push(pts[i].x-dz*hw,y,pts[i].z+dx*hw, pts[i].x+dz*hw,y,pts[i].z-dx*hw); }
     const ix=[]; for(let i=0;i<n-1;i++){ const k=i*2; ix.push(k,k+1,k+2, k+1,k+3,k+2); } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); ge.setIndex(ix); const m=new THREE.Mesh(ge,mat(c,o)); m.renderOrder=ro; g.add(m); return m; };
   const circle=(x,z,r,n)=>{ const p=[]; for(let i=0;i<=n;i++){ const a=i/n*TAU; p.push({x:x+Math.sin(a)*r,z:z+Math.cos(a)*r}); } return p; };
-  const end=pv||(t.rx!==undefined?{x:t.rx,z:t.rz}:null); let pts=[], ping=false;
-  if(heli){ if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; const d=new THREE.Mesh(new THREE.CircleGeometry(R,40),mat(COL,.16)); d.rotation.x=-Math.PI/2; d.position.set(end.x,Y,end.z); d.renderOrder=4; g.add(d); ribbon(circle(end.x,end.z,R,48),.04,Y+.01,COL,.9,5); } }
+  const second=heli&&setting&&state.ptW===2, end=second?(t.rx!==undefined?{x:t.rx,z:t.rz}:null):(pv||(t.rx!==undefined?{x:t.rx,z:t.rz}:null)); let pts=[], ping=false;
+  if(heli){ const md=heliMode(t), disc=q=>{ const d=new THREE.Mesh(new THREE.CircleGeometry(R,40),mat(COL,.16)); d.rotation.x=-Math.PI/2; d.position.set(q.x,Y,q.z); d.renderOrder=4; g.add(d); ribbon(circle(q.x,q.z,R,48),.04,Y+.01,COL,.9,5); };
+    if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; disc(end); }
+    const B=second&&pv?pv:(t.qx!==undefined?{x:t.qx,z:t.qz}:null);
+    if(md==='patrol' && end && B){ disc(B); ribbon([end,B],R,Y,COL,.2,4); ribbon([{x:t.x,z:t.z},end],.02,Y+.012,COL,.6,5); pts=[end,B]; ribbon(circle(B.x,B.z,.28,20),.05,Y+.02,0xffffff,.95,6); ribbon(circle(B.x,B.z,.1,10),.05,Y+.02,0xffffff,.95,6); }      // Pendelstrecke A–B mit Trefferkorridor
+    if(md==='hunt') ribbon(circle(t.x,t.z,ROUTE_MAX,80),.05,Y+.005,0xff9a5a,.7,5); }                                                                                  // Verfolgung: Einsatzgebiet
   else if(t.route==='line'){ if(end){ pts=[{x:t.x,z:t.z},end]; ping=true; } }
   else for(let i=0;i<=72;i++){ const q=routeAt(t,i/72*TAU); pts.push({x:q[0],z:q[1]}); }
   if(pts.length>1){ if(!heli) ribbon(pts,R,Y,COL,.2,4); ribbon(pts,.045,Y+.012,COL,.95,5); }
@@ -166,8 +170,8 @@ function routeTick(dt){ if(!routeL) return; const u=routeL.userData; if(!u.arrow
   for(let i=0;i<n;i++){ let s=(u.t*1.6+i*span/n)%span, back=false; if(u.ping && s>L){ s=span-s; back=true; } let k=1; while(k<u.cum.length-1 && u.cum[k]<s) k++; const a=u.pts[k-1], b=u.pts[k], seg=(u.cum[k]-u.cum[k-1])||1, f=(s-u.cum[k-1])/seg, ar=u.arrows[i];
     ar.position.set(a.x+(b.x-a.x)*f,.075,a.z+(b.z-a.z)*f); ar.rotation.y=Math.atan2(b.x-a.x,b.z-a.z)+(back?Math.PI:0); } }
 /* Zielpunkt setzen: Banner oben, Vorschau folgt Maus oder Finger */
-function routeAsk(t){ state.setPt=t; state.ptPrev=null; if(state.build) setBuild(null); if(PHONE && !fold) setFold(true,true); routeShow(t); updateUI(); }
-function routeDone(){ const t=state.setPt, p=state.ptPrev; state.setPt=null; state.ptPrev=null; if(t && p && towers.includes(t)){ if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:t.route||'circle',x:p.x,z:p.z}); t.rx=p.x; t.rz=p.z; } else setRoute(t,t.route,p.x,p.z); buzz(12); sfx('build'); } routeShow(state.sel||t); if(!state.sel && t) setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },3500); updateUI(); }
+function routeAsk(t,w){ state.setPt=t; state.ptW=w||1; state.ptPrev=null; if(state.build) setBuild(null); if(PHONE && !fold) setFold(true,true); routeShow(t); updateUI(); }
+function routeDone(){ const t=state.setPt, p=state.ptPrev; state.setPt=null; state.ptPrev=null; if(t && p && towers.includes(t)){ if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:t.route||'circle',x:p.x,z:p.z,w:state.ptW}); if(state.ptW===2&&t.type==='heli'){ t.qx=p.x; t.qz=p.z; } else { t.rx=p.x; t.rz=p.z; } } else setRoute(t,t.route,p.x,p.z,state.ptW); buzz(12); sfx('build'); } routeShow(state.sel||t); if(!state.sel && t) setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },3500); updateUI(); }
 function routeFlash(t,ms){ routeShow(t); setTimeout(()=>{ if(!state.setPt) routeShow(state.sel); },ms||4000); }
 function showRing(t){ routeShow(t); if(t && t.crafts){ ringSel.visible=false; return; } const rng=rangeOf(t); ringSel.visible=rng>0&&rng<15; if(rng){ ringSel.position.set(t.x,.03,t.z); ringSel.scale.setScalar(rng); } }
 function showSel(){

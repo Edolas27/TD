@@ -159,7 +159,7 @@ function update(dt){
     if(s && s.income && !C && waveRunning()){                 // Einkommen fliesst in Raten während der Welle
       t.incT=(t.incT||0)+dt; t.paid=t.paid||0;
       if(t.incT>=3 && t.paid<s.income){ t.incT=0; const g=Math.min(s.income-t.paid,Math.max(1,Math.round(s.income/6)));
-        t.paid+=g; t.earned=(t.earned||0)+g; gainTo(t.owner,g); const p=new THREE.Vector3(t.x,t.topY+.2,t.z); floatText(p,'+'+g,THEME.gold,1.1); burst(p,THEME.gold,3); updateUI(); } }
+        t.paid+=g; t.earned=(t.earned||0)+g; coinPop(t,g); gainTo(t.owner,g); const p=new THREE.Vector3(t.x,t.topY+.2,t.z); floatText(p,'+'+g,THEME.gold,1.1); burst(p,THEME.gold,3); updateUI(); } }
     if(s && !C && TOWERS[t.type].support && (s.mark||s.aura||s.shred)) for(const e of enemies){ if(e.dead) continue; const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz>s.range*s.range) continue;   // Radarturm
       if(s.mark){ e.mark=Math.max(e.markT>state.time?e.mark:0,s.mark); e.markT=state.time+.4; } if(s.shred) reveal(e);
       if(s.aura && !e.frostImm){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); } }
@@ -190,15 +190,16 @@ function update(dt){
     else { if(!sh.target.dead) sh.last=hitPoint(sh.target);
       const v=sh.last.clone().sub(sh.m.position), d=v.length(), st=sh.speed*dt;
       if(d<=st){ done=true; at=sh.last; } else sh.m.position.addScaledVector(v,st/d); }
-    if(sh.tumble && !done){ sh.m.rotation.x+=dt*sh.tumble; sh.m.rotation.z+=dt*sh.tumble*.37; if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail; puff(new THREE.Vector3(px,py,pz),sh.tk); } }      // geworfene Dinge überschlagen sich
+    if(sh.tumble && !done){ sh.m.rotation.x+=dt*sh.tumble; sh.m.rotation.z+=dt*sh.tumble*.37; if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail*(1+fxLoad()*2); if(fxLoad()<2) puff(new THREE.Vector3(px,py,pz),sh.tk); } }      // geworfene Dinge überschlagen sich
     if(sh.aim && !done){ const q=sh.m.position, dx=q.x-px, dy=q.y-py, dz=q.z-pz; if(dx*dx+dy*dy+dz*dz>1e-7) sh.m.lookAt(q.x+dx,q.y+dy,q.z+dz);              // Spitze in Flugrichtung
       if(sh.wob) sh.m.rotateZ(Math.sin(state.time*18+i)*.5);
       if(sh.grow) sh.m.scale.multiplyScalar(1+dt*sh.grow);
-      if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail; puff(new THREE.Vector3(px,py,pz),sh.tk); } }
+      if(sh.trail && (sh.tt=(sh.tt||0)-dt)<=0){ sh.tt=sh.trail*(1+fxLoad()*2); if(fxLoad()<2) puff(new THREE.Vector3(px,py,pz),sh.tk); } }
     if(done){ impact(sh,at); scene.remove(sh.m); shots.splice(i,1); }
   }
 
   if(mines.length && !C) updateMines(dt);
+  if(bomblets.length) bombletTick(dt);
 
   for(let i=fx.length-1;i>=0;i--){
     const f=fx[i]; f.life-=dt; const k=Math.max(0,f.life/f.max);
@@ -210,6 +211,7 @@ function update(dt){
     if(f.kind==='flash'){ f.m.scale.setScalar(f.k*(1.6+(1-k)*2)); f.m.material.opacity=k; }
     if(f.kind==='flame'){ f.v.multiplyScalar(1-Math.min(.9,dt*3)); f.m.position.addScaledVector(f.v,dt); f.m.scale.setScalar(f.k*(.7+(1-k)*2.6)); f.m.material.color.setRGB(1,.1+.75*k,.28*k*k); f.m.material.opacity=k*.85; }
     if(f.kind==='wreck'){ f.mat.opacity=Math.min(1,k*2.2); if(Math.random()<dt*3) puff(new THREE.Vector3(f.m.position.x,.4,f.m.position.z),.8,0x242422); }
+    if(f.kind==='scorch'){ f.m.material.opacity=Math.min(.5,k*1.2); }
     if(f.kind==='aim'){ f.m.material.opacity=(1-k)*.5; f.m.scale.setScalar(f.k*(1.7-.7*(1-k))); }
     if(f.kind==='smoke'){ f.m.position.y+=dt*.7; f.m.scale.setScalar(f.k*(1.4-k*.8)); f.m.material.opacity=k*.5; }
     if(f.kind==='txt'){ f.m.position.y+=dt*.9; f.m.material.opacity=Math.min(1,k*2.5); }
@@ -226,7 +228,7 @@ function update(dt){
     state.hadWave=false; let inc=0, heal=0; for(const t of towers) if(t.stats&&t.stats.heal) heal+=t.stats.heal;
     if(heal && state.lives<DIFFS[state.diff].lives){ state.lives=Math.min(DIFFS[state.diff].lives,state.lives+heal); const hp=cellPos(GOAL.c,GOAL.r); hp.y=2.4; floatText(hp,'+'+heal+' Leben',THEME.ok,1.4); }
     for(const t of towers){ const s=t.stats; if(!s) continue; let g=Math.max(0,(s.income||0)-(t.paid||0)); t.paid=0; t.incT=0; if(s.interest) g+=Math.min(s.icap,Math.floor(goldOf(t.owner)*s.interest));
-      if(g){ if(!t.owner) inc+=g; t.earned=(t.earned||0)+g; gainTo(t.owner,g); floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'+'+g,THEME.gold,1.3); } }
+      if(g){ if(!t.owner) inc+=g; t.earned=(t.earned||0)+g; coinPop(t,g); gainTo(t.owner,g); floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'+'+g,THEME.gold,1.3); } }
     const gp=cellPos(GOAL.c,GOAL.r); gp.y=1.9; floatText(gp,'+'+state.pendingBonus,THEME.gold,1.6);
     gain(state.pendingBonus); emit({k:'toast',m:`Welle ${state.wave} geschafft! +${state.pendingBonus} Gold`}); toast(`Welle geschafft! +${state.pendingBonus} Gold${inc?` · Einkommen +${inc}`:''}`); state.pendingBonus=0;
     if(state.auto) state.autoTimer=2.5; updateUI();

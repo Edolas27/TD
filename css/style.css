@@ -357,3 +357,6 @@ body.rail .tb .k{position:absolute;z-index:1} body.rail .tb .n{text-shadow:0 1px
 #fban.on{animation:fban 2.4s cubic-bezier(.2,1.4,.3,1) forwards}
 #fban.tri.on{animation-duration:3.2s}
 @keyframes fban{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.12)}}
+
+.fprev{margin:8px 10px 2px;padding:8px 10px;border-radius:10px;background:rgba(111,208,255,.1);border:1px solid rgba(111,208,255,.35);font-size:13px;line-height:1.35}
+.fprev>div{margin-bottom:6px}.fprev small{opacity:.75}

@@ -219,7 +219,11 @@ function buildTerrain(m,group){
       b.scale.setScalar(SP.size); b.userData={w:[W(-1),W(1)],sh,ph:i*.33+(i%2)*.12,r:SP.r+(i%3)*.7,h:SP.h+i*.22,sp:SP.sp,glide:SP.glide,sc:0}; scene.add(b); TER.birds.push(b); } }
   /* Steppenläufer in der Wüste */
   for(const s of TER.tumble||[]){ scene.remove(s); disposeGroup(s); } TER.tumble=[];
-  if(MAP_THEME_OF[m.id]==='wueste') for(let i=0;i<(HI?3:1);i++){ const s=new THREE.Mesh(new THREE.IcosahedronGeometry(.16,1),new THREE.MeshBasicMaterial({color:0x8a6a3a,wireframe:true})); s.userData.own=true; s.userData.z=(rnd()-.5)*ROWS; s.userData.ph=rnd()*30; scene.add(s); TER.tumble.push(s); }
+  if(MAP_THEME_OF[m.id]==='wueste') { const mats=[M(0xb89a5e,{roughness:1}),M(0x9a7c46,{roughness:1}),M(0xd0b47a,{roughness:1})];
+    for(let i=0;i<(HI?4:2);i++){ const s=new THREE.Group(), R=.17+rnd()*.07;                                    // lockeres, rundes Gestrüpp aus verschlungenen Ästen
+      for(let k=0;k<(HI?13:7);k++){ const rr=R*(.55+rnd()*.5), q=new THREE.Mesh(new THREE.TorusGeometry(rr,.007+rnd()*.006,3,HI?12:8,Math.PI*(1.1+rnd()*.9)),mats[k%3]); q.rotation.set(rnd()*TAU,rnd()*TAU,rnd()*TAU); q.position.set((rnd()-.5)*R*.3,(rnd()-.5)*R*.3,(rnd()-.5)*R*.3); q.castShadow=HI; s.add(q); }
+      if(HI) for(let k=0;k<6;k++){ const q=new THREE.Mesh(new THREE.CylinderGeometry(.004,.006,R*1.5,3),mats[1]); q.rotation.set(rnd()*TAU,0,rnd()*TAU); s.add(q); }
+      s.userData.own=true; Object.assign(s.userData,{z:(rnd()-.5)*ROWS,ph:rnd()*40,R,x:-99,sp:.7+rnd()*.5,rot:0,dt:0}); scene.add(s); TER.tumble.push(s); } }
 }
 /* Punkte im Labyrinth: zeigen beim Bauen, wo Türme einrasten – sonst unsichtbar */
 function gridDots(show){
@@ -240,6 +244,10 @@ function terrainTick(t){
     b.position.set(Math.cos(a)*u.r*1.3,u.h+Math.sin(a*2.3)*.4+lift,Math.sin(a)*u.r); b.rotation.y=-a+Math.PI; b.rotation.z=-.25;                                    // fliegt in Kreisrichtung, leicht in die Kurve gelegt
     const gl=!scared && Math.sin(t*.35+u.ph*5)<u.glide*2-1, amp=gl?.08:.75, fl=Math.sin(t*(scared?13:8.5)+u.ph*9); for(const w of u.w){ w.inr.rotation.z=w.sx*(fl*amp+(gl?.12:0)); w.out.rotation.z=w.sx*(Math.sin(t*(scared?13:8.5)+u.ph*9-.9)*amp*1.25); }
     u.sh.position.set(b.position.x,.03,b.position.z); }
-  for(const s of TER.tumble||[]){ const u=s.userData, x=((t*.9+u.ph)%30)/30*(COLS+14)-(COLS+14)/2; s.position.set(x,.16+Math.abs(Math.sin(t*3+u.ph))*.1,u.z+Math.sin(t*.3+u.ph)*1.2); s.rotation.z=-t*2.4; s.rotation.x=t*.7; }
+  { const half=(COLS+12)/2, dtT=Math.min(.05,Math.max(0,t-(TER.tumT||t))); TER.tumT=t; const gust=.55+.45*Math.sin(t*.23)+(Math.sin(t*.07)>.75?1.3:0);      // alle in dieselbe Windrichtung, mit Böen
+    for(const s of TER.tumble||[]){ const u=s.userData; if(u.x<-half || u.x>half){ u.x=-half; u.z=(Math.sin(t*1.7+u.ph*9)*.5)*ROWS; u.ph+=3.3; }
+      const v=u.sp*Math.max(.15,gust); u.x+=v*dtT; u.rot+=v*dtT/u.R; const hop=Math.abs(Math.sin(u.rot*.5+u.ph))*(.05+.1*Math.min(1,v));
+      const edge=Math.min(1,(half-Math.abs(u.x))/1.6); s.scale.setScalar(Math.max(.01,edge)); s.position.set(u.x,u.R*.9+hop,u.z+Math.sin(t*.3+u.ph)*.8); s.rotation.z=-u.rot; s.rotation.x=Math.sin(u.rot*.3)*.6;
+      if(HI && hop<.02 && v>.6 && (u.dt-=dtT)<=0 && typeof puff==='function'){ u.dt=.35; puff(new THREE.Vector3(u.x-.15,.06,s.position.z),.5,0xcdb98a); } } }
   for(const s of TER.smoke) s.puffs.forEach((p,i)=>{ const u=((t*.25+s.ph+i/s.puffs.length)%1); p.position.set(.1*Math.sin(u*5+i),.55+u*1.6,0); p.scale.setScalar(.6+u*1.6); p.material.opacity=.42*(1-u); });
 }

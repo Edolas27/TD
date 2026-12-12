@@ -79,7 +79,10 @@ selEl.addEventListener('click',e=>{
   if(a==='mode'){ const i=MODES.findIndex(m=>m[0]===t.mode); t.mode=MODES[(i+1)%MODES.length][0]; if(NET.client) netSend({t:'cmd',a:'mode',id:t.id,m:t.mode}); updateUI(); }
   if(a==='split') split(t);
   if(a==='route'){ const rs=routesOf(t); if(rs.length<2) toast('Weitere Flugbahnen kommen mit den Ausbauten: Jagdflieger II, Bomber II, Aufklärer II',3600); else { const nx=rs[(rs.indexOf(t.route||'circle')+1)%rs.length]; if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:nx}); t.route=nx; } else setRoute(t,nx); if(nx==='line' && t.rx===undefined) routeAsk(t); else routeShow(t); updateUI(); } }
-  if(a==='point'){ if(state.setPt===t){ state.setPt=null; state.ptPrev=null; routeShow(t); updateUI(); } else routeAsk(t); }
+  if(a==='hmode'){ const ms=heliModes(t); if(ms.length<2) toast('Verfolgung und Pendeln gibt es, sobald ein Pfad Stufe III erreicht',3400); else { const nx=ms[(ms.indexOf(heliMode(t))+1)%ms.length]; if(NET.client){ netSend({t:'cmd',a:'route',id:t.id,r:nx}); t.route=nx; } else setRoute(t,nx);
+      toast(nx==='hunt'?'Verfolgung: Der Hubschrauber hängt sich an den vordersten Gegner im Einsatzgebiet':nx==='patrol'?'Pendeln: Der Hubschrauber fliegt zwischen Punkt A und B hin und her':'Schweben: Der Hubschrauber bleibt über seinem Punkt',3600); if(nx==='patrol' && t.qx===undefined) routeAsk(t,2); else routeShow(t); updateUI(); } }
+  if(a==='point2'){ if(state.setPt===t&&state.ptW===2){ state.setPt=null; state.ptPrev=null; routeShow(t); updateUI(); } else routeAsk(t,2); }
+  if(a==='point'){ if(state.setPt===t&&state.ptW!==2){ state.setPt=null; state.ptPrev=null; routeShow(t); updateUI(); } else routeAsk(t); }
   if(a==='fuse'){
     if(state.fuse){ state.fuse=null; }
     else if(!hasPaths(t)) toast('Fusion: Dieser Turm braucht zuerst einen Pfad auf Stufe V');
@@ -99,7 +102,7 @@ let lastInfo='', lastSel='';
 function setInfo(){
   let h='';
   const b=state.build;
-  if(state.setPt){ const hl=state.setPt.type==='heli'; h=`<div class="t"><b>${hl?'Schwebepunkt':'Flugstrecke'}:</b> ${state.ptPrev&&state.touch?'So fliegt '+(hl?'er':'es')+'. Passt das? Sonst tippe woanders hin.':(hl?'Tippe auf die Karte, wo der Hubschrauber schweben soll.':'Tippe auf die Karte, wohin das Flugzeug fliegen soll.')+' Höchstens 7 Felder von der Basis, der weisse Kreis zeigt die Grenze.'}</div>${state.ptPrev&&state.touch?'<button class="a hot" data-act="ptok">Übernehmen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
+  if(state.setPt){ const hl=state.setPt.type==='heli'; h=`<div class="t"><b>${hl?(state.ptW===2?'Punkt B':heliMode(state.setPt)==='patrol'?'Punkt A':'Schwebepunkt'):'Flugstrecke'}:</b> ${state.ptPrev&&state.touch?'So fliegt '+(hl?'er':'es')+'. Passt das? Sonst tippe woanders hin.':(hl?'Tippe auf die Karte, wo der Hubschrauber schweben soll.':'Tippe auf die Karte, wohin das Flugzeug fliegen soll.')+' Höchstens 7 Felder von der Basis, der weisse Kreis zeigt die Grenze.'}</div>${state.ptPrev&&state.touch?'<button class="a hot" data-act="ptok">Übernehmen</button>':''}<button class="a" data-act="cancel">Abbrechen</button>`; }
   else if(state.aim) h=`<div class="t"><b>Luftschlag:</b> Tippe das Feld an, das getroffen werden soll.</div><button class="a" data-act="cancel">Abbrechen</button>`;
   else if(b==='hero') h=`<div class="t"><b>${hero.def.name}</b> – wähle ein Feld für deinen Spezialisten. ${hero.def.passive}</div>${state.touch&&state.hover?'<button class="a hot" data-act="build">Hier hin</button>':''}${state.touch?'<button class="a" data-act="fetch">Hierher holen</button>':''}${hero.placed?'<button class="a" data-act="cancel">Abbrechen</button>':''}`;
   else if(b==='raze') h=`<div class="t"><b>Abriss</b> – Mauern antippen oder darüber ziehen. Am PC geht auch Rechtsklick-Ziehen.</div><button class="a" data-act="cancel">Fertig</button>`;
@@ -140,10 +143,10 @@ function setSel(restore){
       let btn='';
       btn=(s.dmg&&!d.mine?`<button class="a" data-act="mode">Ziel: ${MODES.find(m=>m[0]===t.mode)[1]}</button>`:'')
         +(t.type==='air'?`<button class="a" data-act="route">Bahn: ${(ROUTES.find(r=>r[0]===(t.route||'circle'))||ROUTES[0])[1]}${routesOf(t).length>1?' ›':''}</button>${t.route==='line'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Strecke setzen</button>`:''}`:'')
-        +(t.type==='heli'?`<button class="a ${state.setPt===t?'hot':''}" data-act="point">Schwebepunkt setzen</button>`:'')
+        +(t.type==='heli'?`<button class="a" data-act="hmode">Modus: ${HELI_MODES.find(q=>q[0]===heliMode(t))[1]}${heliModes(t).length>1?' ›':''}</button><button class="a ${state.setPt===t&&state.ptW!==2?'hot':''}" data-act="point">${heliMode(t)==='patrol'?'Punkt A setzen':heliMode(t)==='hunt'?'Wartepunkt setzen':'Schwebepunkt setzen'}</button>${heliMode(t)==='patrol'?`<button class="a ${state.setPt===t&&state.ptW===2?'hot':''}" data-act="point2">Punkt B setzen</button>`:''}`:'')
         +(!FUSION[t.type]?'':t.members.length<FUSE_MAX?`<button class="a ${state.fuse===t?'hot':hasPaths(t)&&state.gold>=nextFuseCost(t)?'':'off'}" data-act="fuse">Fusion · ${nextFuseCost(t)}</button>`:'')
         +(fused?`<button class="a" data-act="split">Trennen</button>`:'');
-      h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?`Fusion Grad ${pct(s.grade)} % · +${pct(s.fuseMul-1)} % ${s.dmg?'Schaden':d.bank?'Einkommen':'Wirkung'}<br>`:''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>`;
+      h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>${fused?`Fusion Grad ${pct(s.grade)} % · +${pct(s.fuseMul-1)} % ${s.dmg?'Schaden':d.bank?'Einkommen':'Wirkung'}<br>`:''}${sub}</small></div>${X}</div><div class="pa">${btn}${sellB}</div>${state.fuse===t?fuseInfo(t):''}`;
       if(state.fuse===t) h+='<div class="msg"><b style="color:var(--txt)">Fusion:</b> Tippe einen grün markierten Turm an. Er verschmilzt mit diesem, sein Feld bleibt als Fundament stehen.</div>';
       else { if(PHONE){ if(selTab.t!==t){ selTab.t=t; selTab.p=Math.max(0,lv.indexOf(Math.max(...lv))); }
           R+=`<div class="ptabs">${P.map((x,p)=>`<button class="a pt ${p===selTab.p?'on':''}" data-pt="${p}" style="--pc:${hex(PC[p])}">${x.name}<small>${lv[p]?'Stufe '+ROMAN[lv[p]]:'–'}</small></button>`).join('')}</div>`; }
@@ -262,7 +265,7 @@ function showLex(back){
     h+=`<div class="tabs">${TOWER_KEYS.map(k=>`<button class="a ${k===type?'hot':''}" data-lw="${k}">${TOWERS[k].name}</button>`).join('')}</div>
     <div class="lhead">${thumbTag(type)}<div><b>${d.name}</b> · ${d.cost} Gold<br>${d.desc}${b&&b.dmg&&!d.mine?`<br><small>Schaden ${f1(b.dmg)} · ${f1(1/b.rate)}/s · ${d.craft?'Angriffsradius um das Fluggerät':'Reichweite'} ${b.range>15?'ganze Karte':f1(b.range)} · ${b.air?'Boden und Luft':'nur Boden'}${b.see?' · sieht Getarnte':''}${b.ap||b.splash?' · knackt Panzerung':''}</small>`:''}</div></div>`;
     if(type==='air') h+=`<p class="sub" style="margin:10px 0 0"><b>Flugbahnen:</b> Am Anfang kreist das Flugzeug um die Basis. «Acht» kommt mit Jagdflieger II, «Linie» (Strecke selbst legen) mit Bomber II, «Grosser Kreis» mit Aufklärer II. Ab Jagdflieger IV verfolgt es den vordersten Gegner, ab Stufe IV in einem Pfad startet ein zweites Flugzeug. Zwischen den Wellen landet es. Flakpanzer zwingen es für 5 Sekunden zur Basis zurück.</p>`;
-    if(type==='heli') h+=`<p class="sub" style="margin:10px 0 0"><b>Schwebepunkt:</b> Der Hubschrauber schwebt über einem Punkt, den du im Turmfenster setzt, höchstens 7 Felder von der Basis. Flakpanzer zwingen ihn für 5 Sekunden zur Basis zurück.</p>`;
+    if(type==='heli') h+=`<p class="sub" style="margin:10px 0 0"><b>Schwebepunkt:</b> Der Hubschrauber schwebt über einem Punkt, den du im Turmfenster setzt, höchstens 7 Felder von der Basis. Flakpanzer zwingen ihn für 5 Sekunden zur Basis zurück. <b>Ab Stufe III</b> gibt es im Turmfenster zwei weitere Modi: <b>Verfolgung</b> (hängt sich an den vordersten Gegner im Einsatzgebiet) und <b>Pendeln</b> (fliegt zwischen zwei Punkten hin und her).</p>`;
     if(d.water) h+=`<p class="sub" style="margin:10px 0 0"><b>Nur auf Wasser:</b> Jede Karte hat mindestens einen Teich, pro Wasserfeld passt ein Boot.</p>`;
     if(d.noFuse) h+=`<p class="sub" style="margin:6px 0 0">Diese Waffe lässt sich nicht fusionieren.</p>`;
     if(P){ h+=`<p class="sub" style="margin:10px 0 0">Ein Turm darf einen Hauptpfad bis Stufe V und einen Nebenpfad bis Stufe II haben.</p>`;
@@ -333,7 +336,7 @@ function clearField(){
   for(const t of towers.slice()) { craftDrop(t); scene.remove(t.group); disposeGroup(t.group); for(const m of t.members.slice(1)) if(m.base){ scene.remove(m.base); disposeGroup(m.base); } }
   towers.length=0; grid.fill(null);
   for(const e of enemies) if(!e.dead) removeEnemy(e); enemies.length=0;
-  for(const s of shots) scene.remove(s.m); shots.length=0;
+  for(const s of shots) scene.remove(s.m); shots.length=0; for(const b of bomblets) scene.remove(b.m); bomblets.length=0;
   for(const f of fx) scene.remove(f.m); fx.length=0;
   while(mines.length) dropMine(0); spawnQueue.length=0; undo.length=0;
   if(ghost){ scene.remove(ghost); disposeGroup(ghost,true); ghost=null; }
