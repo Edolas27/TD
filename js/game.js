@@ -596,17 +596,19 @@ const PGEO = { tracer:(()=>{ const q=new THREE.BoxGeometry(.022,.022,.36); q.tra
   rocket:lathe([[0,-.15],[.028,-.15],[.028,.07],[.016,.12],[0,.15]]), fin:new THREE.BoxGeometry(.11,.006,.07), flame:(()=>{ const q=new THREE.ConeGeometry(.03,.2,6); q.rotateX(-H); q.translate(0,0,-.25); return q; })(),
   stick:(()=>{ const q=new THREE.CylinderGeometry(.017,.017,.16,6); q.rotateX(H); return q; })(), strap:new THREE.BoxGeometry(.12,.06,.02), wr1:new THREE.BoxGeometry(.03,.014,.2), wr2:new THREE.TorusGeometry(.03,.012,4,8,4.4),
   wave:new THREE.TorusGeometry(.1,.016,5,18), cone:(()=>{ const q=new THREE.ConeGeometry(.07,.36,6); q.rotateX(H); q.translate(0,0,.18); return q; })(), disc:new THREE.CylinderGeometry(.13,.15,.05,10), mark:(()=>{ const q=new THREE.RingGeometry(.5,.62,28); q.rotateX(-H); return q; })() };
-const PMAT = { tracer:new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}), tracerHot:new THREE.MeshBasicMaterial({color:0xff8a3a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),
+const PMAT = { tracerRed:new THREE.MeshBasicMaterial({color:0xff4a3a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}), tracer:new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}), tracerHot:new THREE.MeshBasicMaterial({color:0xff8a3a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),
   flame:new THREE.MeshBasicMaterial({color:0xffa040,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}), wave:new THREE.MeshBasicMaterial({color:0x8fd0ff,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}) };
 function projMesh(kind,big,s){                       // gibt {m, trail: Sekunden zwischen Rauchwölkchen, tk: deren Grösse, grow, wob} zurück
   const brass=M(0xb8923c,{metalness:.7,roughness:.35}), steel=M(0x3b3f3a,{metalness:.5,roughness:.5}), olive=M(0x55624a,{roughness:.7}), red=M(0xa23a2c,{roughness:.6});
-  if(kind==='tracer'){ const m=new THREE.Mesh(PGEO.tracer,s.burn?PMAT.tracerHot:PMAT.tracer); m.scale.set(big,big,.8+big*.25); return {m}; }
+  if(kind==='tracer'){ const m=new THREE.Mesh(PGEO.tracer,s.trc?PMAT.tracerRed:s.burn?PMAT.tracerHot:PMAT.tracer); m.scale.set(big*(s.trc?1.25:1),big*(s.trc?1.25:1),(.8+big*.25)*(s.trc?1.7:1)); return {m}; }      // jede fünfte Kugel ist eine rote Leuchtspur
   if(kind==='dart'){ const m=new THREE.Group(), hot=s.mxv>=3; m.add(new THREE.Mesh(PGEO.dart,M(0x2c302c,{metalness:.7,roughness:.3}))); for(let i=0;i<2;i++){ const f=new THREE.Mesh(PGEO.dfin,steel); f.position.z=-.14; f.rotation.z=i*H+H/2; m.add(f); }
     const gl=new THREE.Mesh(PGEO.dglow,hot?PMAT.tracerHot:PMAT.tracer); gl.scale.set(1,1,hot?1.5:1); m.add(gl); const tip=new THREE.Mesh(shotGeo,PMAT.tracer); tip.position.z=.2; tip.scale.setScalar(hot?.55:.38); m.add(tip); m.scale.setScalar(1.25*big); return {m,trail:.03,tk:.28*big}; }
   if(kind==='flak'){ const m=new THREE.Group(), n=s.mxv>=3?2:1; for(let i=0;i<n;i++){ const x=n>1?(i-.5)*.1:0, b=new THREE.Mesh(PGEO.fshell,steel), bd=new THREE.Mesh(PGEO.band,M(0xd9b23a,{roughness:.6,side:THREE.DoubleSide})), tl=new THREE.Mesh(PGEO.ftail,PMAT.tracer); b.position.x=bd.position.x=tl.position.x=x; bd.position.z=-.035; bd.scale.set(.8,.8,1); m.add(b,bd,tl); }
     m.scale.setScalar(1.1*big); return {m}; }                                                                                                                  // ab Stufe III zwei Granaten nebeneinander
-  if(kind==='shell'){ const m=new THREE.Mesh(PGEO.shell,brass); m.scale.setScalar(.95*big); return {m,trail:.055,tk:.45*big}; }
-  if(kind==='mortar'){ const m=new THREE.Group(); m.add(new THREE.Mesh(PGEO.bomb,olive)); m.add(new THREE.Mesh(PGEO.band,M(0xd9b23a,{roughness:.6,side:THREE.DoubleSide}))); for(let i=0;i<2;i++){ const f=new THREE.Mesh(PGEO.bfin,steel); f.position.z=-.085; f.rotation.z=i*H; m.add(f); } m.scale.setScalar(1.25*big); return {m}; }
+  if(kind==='shell'){ if(s.mxv>=3){ const m=new THREE.Group(); m.add(new THREE.Mesh(PGEO.shell,steel)); const bd=new THREE.Mesh(PGEO.band,brass); bd.position.z=-.07; m.add(bd);      // Kanone ab Stufe III: Granate mit Führungsband und Leuchtspur
+      const gl=new THREE.Mesh(shotGeo,PMAT.tracerHot); gl.position.z=-.13; gl.scale.set(.75,.75,s.mxv>=5?2.6:1.8); m.add(gl); m.scale.setScalar((1.15+(s.mxv>=5?.2:0))*big); return {m,trail:.07,tk:.4*big}; }
+    const m=new THREE.Mesh(PGEO.shell,brass); m.scale.setScalar(.95*big); return {m,trail:.055,tk:.45*big}; }
+  if(kind==='mortar'){ const m=new THREE.Group(); m.add(new THREE.Mesh(PGEO.bomb,olive)); m.add(new THREE.Mesh(PGEO.band,M(0xd9b23a,{roughness:.6,side:THREE.DoubleSide}))); for(let i=0;i<2;i++){ const f=new THREE.Mesh(PGEO.bfin,steel); f.position.z=-.085; f.rotation.z=i*H; m.add(f); } m.scale.setScalar(1.25*big); return {m,trail:.075,tk:.3*big,tcol:0x8a8a82}; }
   if(kind==='arty'){ const m=new THREE.Group(), cl=s.cluster>0;                                              // schwere Granate: Körper mit Führungsbändern, glühendes Heck; Streumunition mit gelbem Kopf
     m.add(new THREE.Mesh(PGEO.shell,cl?olive:steel)); for(const z of [-.06,-.035]){ const bd=new THREE.Mesh(PGEO.band,brass); bd.position.z=z-.04; bd.scale.set(.9,.9,1); m.add(bd); }
     if(cl){ const tp=new THREE.Mesh(PGEO.shell,M(0xe0b23a,{roughness:.5})); tp.scale.set(.72,.72,.5); tp.position.z=.06; m.add(tp); }
@@ -618,12 +620,12 @@ function projMesh(kind,big,s){                       // gibt {m, trail: Sekunden
   if(kind==='coin'){ const m=new THREE.Mesh(coinGeo,M(THEME.gold,{metalness:.7,roughness:.3})); m.scale.setScalar(.9*big); return {m,tumble:16}; }
   if(kind==='bolt'){ const m=new THREE.Mesh(PGEO.shell,M(THEME.steel,{metalness:.6,roughness:.35})); m.scale.set(.5*big,.5*big,.9*big); return {m}; }
   if(kind==='flare'){ const c=s.fcol||0xffffff, mat=PMAT['f'+c]||(PMAT['f'+c]=new THREE.MeshBasicMaterial({color:c,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})), m=new THREE.Group(), a=new THREE.Mesh(shotGeo,mat), t=new THREE.Mesh(PGEO.tracer,mat); a.scale.setScalar(.9); m.add(a,t); m.scale.setScalar(big); return {m}; }
-  const m=new THREE.Group(), b=new THREE.Mesh(PGEO.rocket,olive); m.add(b); for(let i=0;i<2;i++){ const f=new THREE.Mesh(PGEO.fin,red); f.position.z=-.12; f.rotation.z=i*H; m.add(f); } m.add(new THREE.Mesh(PGEO.flame,PMAT.flame)); m.scale.setScalar(big); return {m,trail:.035,tk:.7*big,wob:1};
+  const m=new THREE.Group(), b=new THREE.Mesh(PGEO.rocket,olive); m.add(b); for(let i=0;i<2;i++){ const f=new THREE.Mesh(PGEO.fin,red); f.position.z=-.12; f.rotation.z=i*H; m.add(f); } m.add(new THREE.Mesh(PGEO.flame,PMAT.flame)); m.scale.setScalar(big); return {m,trail:.028,tk:.85*big,wob:1.6,tcol:0xe6e6e0,tlife:.95};      // Rakete: dichte weisse Rauchfahne, die kurz stehen bleibt
 }
 function glow(pos,col,r,life){ if(fx.length>220) return; const m=new THREE.Mesh(boomGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})); m.position.copy(pos); m.scale.setScalar(r*.3); scene.add(m); fx.push({m,life,max:life,kind:'boom',r}); }      // kurzes Aufleuchten
-function puff(pos,k,col){                            // ein einzelnes Rauch- oder Staubwölkchen
-  if(fx.length>200) return; const m=new THREE.Mesh(shotGeo,new THREE.MeshBasicMaterial({color:col||0x5a5a54,transparent:true,opacity:.45,depthWrite:false}));
-  m.position.copy(pos); scene.add(m); fx.push({m,life:.5,max:.5,kind:'smoke',k:(k||1)*1.6});
+function puff(pos,k,col,life){                       // ein einzelnes Rauch- oder Staubwölkchen
+  if(fx.length>200) return; life=life||.5; const m=new THREE.Mesh(shotGeo,new THREE.MeshBasicMaterial({color:col||0x5a5a54,transparent:true,opacity:.45,depthWrite:false}));
+  m.position.copy(pos); scene.add(m); fx.push({m,life,max:life,kind:'smoke',k:(k||1)*1.6});
 }
 const DUST = { wueste:0xc8a66a, winter:0xe6edf2, ruine:0x7c7c74 };
 const dustCol = () => DUST[MAP&&MAP_THEME_OF[MAP.id]] || 0x7a6848;
@@ -746,14 +748,15 @@ function fire(t,e,o){
     if(t.type==='tesla'){ let p0=from.clone(); const n=HI?5:3; for(let i=1;i<=n;i++){ const p1=from.clone().lerp(end,i/n); if(i<n){ p1.x+=(Math.random()-.5)*.28; p1.y+=(Math.random()-.5)*.22; p1.z+=(Math.random()-.5)*.28; } beam(p0,p1,0xdff3ff,.012+.006*big,.11); beam(p0,p1,0x6fc8ff,.03+.01*big,.2); p0=p1; }      // gezackter Blitz
       if(t.mx>=3 && HI){ const mid=from.clone().lerp(end,.5), f1=mid.clone().add(new THREE.Vector3((Math.random()-.5)*.7,.1+Math.random()*.4,(Math.random()-.5)*.7)); beam(mid,f1,0x9fd8ff,.012,.12); }      // ab Stufe III ein Seitenast
       glow(from,0xbfe8ff,.32+.06*big,.1); burst(from,0xdff3ff,HI?2:1); glow(end,0x8fd0ff,.5,.14); burst(end,0xbfe8ff,HI?3:1); sfx('zap'); return; }
-    beam(from,end,0xfff6d8,.006+.004*big,.09); beam(from,end,0xffd890,.014+.01*big,.34); dust(first,HI?3:1,.8); sfx('zap'); return;      // heller Strich mit Nachleuchten
+    beam(from,end,0xfff6d8,.006+.004*big,.09); beam(from,end,0xffd890,.014+.01*big,.34); dust(first,HI?3:1,.8); if(!fxLoad()){ glow(first,0xfff2c0,.34+.05*big,.1); glow(from,0xffe2a0,.22,.07); } sfx('zap'); return;      // heller Strich mit Nachleuchten
   }
   const kind = d.arc ? (t.type==='sub'?'rocket':d.flight?'arty':'mortar') : cr ? (s.ap?'rocket':s.splash?'mortar':'tracer') : t.type==='rocket'?'rocket' : t.type==='frost'?'wave' : t.type==='pak'?'dart' : t.type==='flak'?'flak' : (t.type==='mg'||t.type==='rapid')?'tracer' : 'shell';
-  s.mxv=t.mx; const P=projMesh(kind,cr?big*.8:big,s), m=P.m; m.position.copy(from); m.rotation.y=fy; scene.add(m);
-  const sh={m,s,col:dustCol(),big,mult,aim:true,trail:HI?P.trail:0,tk:P.tk,grow:P.grow,wob:P.wob,kind};
+  s.mxv=t.mx; s.trc=kind==='tracer'&&!cr&&((t.shotN=(t.shotN||0)+1)%5===0)?1:0; const P=projMesh(kind,cr?big*.8:big,s), m=P.m; m.position.copy(from); m.rotation.y=fy; scene.add(m);
+  const sh={m,s,col:dustCol(),big,mult,aim:true,trail:HI?P.trail:0,tk:P.tk,tcol:P.tcol,tlife:P.tlife,grow:P.grow,wob:P.wob,kind};
   if(d.arc){ const T=d.flight||.85; Object.assign(sh,{arc:true,from,to:aheadPos(e,T),t:0,T,h:t.type==='sub'?2.6:d.flight?4.2:1.6}); sfx(d.flight&&t.type!=='sub'?'gl2':'gl');
     if(d.flight && t.type!=='sub'){ const mk=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0x1a1208,transparent:true,opacity:0,depthWrite:false})); mk.position.set(sh.to.x,.02,sh.to.z); scene.add(mk); fx.push({m:mk,life:T,max:T,kind:'aim',k:.7+s.splash*.5});
-      const m2=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0xff7a3a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); m2.position.set(sh.to.x,.03,sh.to.z); scene.add(m2); fx.push({m:m2,life:T,max:T,kind:'aim',k:.45+s.splash*.3}); } }   // Schatten kündigt den Einschlag an
+      const m2=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0xff7a3a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); m2.position.set(sh.to.x,.03,sh.to.z); scene.add(m2); fx.push({m:m2,life:T,max:T,kind:'aim',k:.45+s.splash*.3}); }
+    else if(t.type!=='sub' && !fxLoad()){ const mk=new THREE.Mesh(PGEO.mark.clone(),new THREE.MeshBasicMaterial({color:0x1a1208,transparent:true,opacity:0,depthWrite:false})); mk.position.set(sh.to.x,.02,sh.to.z); scene.add(mk); fx.push({m:mk,life:T,max:T,kind:'aim',k:.3+(s.splash||1)*.3}); } }   // Schatten kündigt den Einschlag an, beim Mörser kleiner
   else { Object.assign(sh,{target:e,last:hitPoint(e),speed:d.speed}); sfx(t.type==='gun'&&t.mx>=3?'heavy':(t.type==='mg'||t.type==='rapid'||cr)?'ak':t.type==='rocket'?'gl':'shot'); }
   shots.push(sh);
 }
