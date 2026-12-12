@@ -234,7 +234,7 @@ const mMain = m => { let b=-1, bv=0; m.lv.forEach((v,i)=>{ if(v>bv){ bv=v; b=i; 
 const lvOf = t => { const lv=[0,0,0,0]; for(const m of t.members) m.lv.forEach((v,i)=>{ if(v>lv[i]) lv[i]=v; }); return lv; };      // je Pfad zählt die höchste Stufe aller verschmolzenen Türme
 const maskOf = t => t.members.reduce((s,m)=>s|mMask(m),0);
 const mainMask = t => t.members.reduce((s,m)=>s|(1<<mMain(m)),0);      // Fusion zählt nur die Hauptpfade; Nebenpfade dürfen sich überschneiden
-const upMember = (t,p) => t.members.length>1 ? (t.members.find(x=>x.lv[p]>0&&canUp(t,x,p)) || t.members.find(x=>x.lv[p]>0)) : t.members[0];
+const upMember = (t,p) => t.members.length>1 ? (t.members.find(x=>x.lv[p]>0&&canUp(t,x,p)) || t.members.filter(x=>x.lv[p]>0).sort((a,b)=>b.lv[p]-a.lv[p])[0]) : t.members[0];      // sonst der Turm mit der höchsten Stufe in diesem Pfad
 const spentOf = t => t.members.reduce((s,m)=>s+m.spent,0);
 function towerName(t){
   if(t.members.length>1) return FUSION[t.type][mainMask(t)];

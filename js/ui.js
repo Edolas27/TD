@@ -151,10 +151,10 @@ function setSel(restore){
       else { if(PHONE){ if(selTab.t!==t){ selTab.t=t; selTab.p=Math.max(0,lv.indexOf(Math.max(...lv))); }
           R+=`<div class="ptabs">${P.map((x,p)=>`<button class="a pt ${p===selTab.p?'on':''}" data-pt="${p}" style="--pc:${hex(PC[p])}">${x.name}<small>${lv[p]?'Stufe '+ROMAN[lv[p]]:'–'}</small></button>`).join('')}</div>`; }
        for(let p=0;p<P.length;p++){ if(PHONE && p!==selTab.p) continue;
-        const m = upMember(t,p), cur = m?m.lv[p]:0;
+        const m = upMember(t,p), mc = m?m.lv[p]:0, cur = Math.max(mc,lv[p]);      // angezeigt wird die höchste Stufe aller verschmolzenen Türme
         let pips=''; for(let k=1;k<=MAX_TIER;k++) pips+=`<i class="pip ${k<=cur?'on':''} ${pipInfo&&pipInfo[0]===p&&pipInfo[1]===k?'pick':''}" data-pip="${p},${k}" title="${P[p].names[k-1]}"></i>`;
         let right;
-        if(m && canUp(t,m,p)){ const tier=cur+1, cost=upCost(t,tier), l2=lv.slice(), nm=P[p].names[tier-1]; l2[p]=tier;
+        if(m && canUp(t,m,p)){ const tier=mc+1, cost=upCost(t,tier), l2=lv.slice(), nm=P[p].names[tier-1]; l2[p]=tier;
           right=`<button class="ub ${state.gold<cost?'poor':''}" data-p="${p}" data-lv="${l2.join(',')}" data-n="${nm}">${thumbTag(t.type,l2)}<span><b>${nm}</b><small>${upgradeText(t.type,m.lv,p,tier)}</small></span><em>${cost}</em></button>`; }
         else right=`<div class="ub lock">${cur>=MAX_TIER?'Maximal ausgebaut':fused&&!m?'Nicht Teil dieser Fusion':cur===0?'Gesperrt: nur zwei Pfade pro Turm':'Gesperrt: Nebenpfad geht nur bis Stufe II'}</div>`;
         R+=`<div class="prow" style="--pc:${hex(PC[p])}"><div class="pl"><b>${P[p].name}</b><span class="pips">${pips}</span></div>${right}</div>`;
