@@ -346,3 +346,6 @@ body.rail .tb img{width:78px;height:78px;margin:-6px 0 -4px} body.rail.phone .tb
 body.pick #panel{display:none}
 body.rail .tb{overflow:hidden} body.rail .tb img{transform:scale(1.5)} body.rail .tb .n,body.rail .tb .c,body.rail .tb .k{position:relative;z-index:1}
 body.rail .tb .k{position:absolute;z-index:1} body.rail .tb .n{text-shadow:0 1px 3px #000,0 0 6px #000a}
+
+.go.quit{background:#7a2f25;border-color:#a8483a;color:#fff;margin-top:10px}
+#more .a.quit{background:#7a2f25;color:#fff}

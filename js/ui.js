@@ -24,7 +24,7 @@ function showMore(){
     <button class="a" data-m="sound">Ton einstellen</button>
     ${NET.on?'<button class="a" data-m="ping">Ping: Feld markieren</button>':''}
     ${fsOk&&!standalone?'<button class="a" data-m="full">Vollbild</button>':''}
-    <button class="a" data-m="home">${NET.on?'Raum verlassen':'Startmenü'}</button>`;
+    <button class="a quit" data-m="home">Spiel verlassen</button>`;
   el.hidden=false;
 }
 $('bMore').addEventListener('click',showMore);
@@ -50,8 +50,8 @@ const fullHint = () => standalone ? '' : fsOk ? '<button class="go sec" id="pFul
 $('bHome').addEventListener('click',()=>{
   if(!state.started || state.over || (state.wave===0 && !towers.length)){ showMenu(); return; }
   if(!NET.client) state.paused=true;
-  openCard(`<h1>${NET.on?'Raum verlassen?':'Match beenden?'}</h1><div class="sub">${MAP.name} · Welle ${state.wave}. Der Spielstand geht verloren.</div>
-  <button class="go" id="pResume">Weiterspielen</button><button class="go sec" id="pMenu">Zurück ins Startmenü</button>`);
+  openCard(`<h1>Spiel verlassen?</h1><div class="sub">${MAP.name} · Welle ${state.wave}. Dieses Match wird beendet${NET.on?' und du verlässt den Raum':''}. Erfahrung und Bestleistung bleiben erhalten.</div>
+  <button class="go" id="pResume">Weiterspielen</button><button class="go quit" id="pMenu">Spiel verlassen</button>`);
 });
 function setDetail(hi,auto){       // Detailstufe umschalten: Vorschaubilder und alle Modelle neu aufbauen
   HI=hi; autoDetail=false; if(!auto){ prefs.detail=hi?'high':'low'; save(); } for(const k in thumbs) delete thumbs[k];
@@ -212,7 +212,7 @@ function showRanks(){
 }
 function showMenu(){
   if(NET.on) netClose();
-  if(state.booted){ tutEnd0(); if(state.started && !state.over) award(false); } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
+  if(state.booted){ tutEnd0(); if(state.started && !state.over){ award(false); if(!state.tut && MAP && state.wave>(bests[MAP.id]||0)){ bests[MAP.id]=state.wave; save(); } } } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
   const LVO={leicht:0,mittel:1,schwer:2}, maps=MAPS.filter(m=>m.mode===prefs.mode).sort((a,b)=>LVO[a.level]-LVO[b.level]); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;      // nach Stufe geordnet
   const m=MAPS.find(x=>x.id===prefs.map); if(MAP!==m || towers.length || enemies.length || hero) { clearField(); loadMap(m); recomputePaths(); if(state.booted) fitCamera(); }
   const won = x => (wins[x.id]||[]).map(d=>DIFFS[d].name).join(', ');
@@ -414,7 +414,7 @@ function showPause(){
   <button class="go sec" id="pShake">Kamerawackeln: ${prefs.shake===false?'aus':'an'}</button>
   ${fullHint()}
   ${NET.client?'':`<button class="go sec" id="pRestart">${NET.host?'Zurück in die Lobby':'Neustart'}</button>`}
-  <button class="go sec" id="pMenu">${NET.on?'Raum verlassen':'Zurück zum Hauptmenü'}</button></div>`);
+  </div><button class="go quit" id="pMenu">${NET.on?'Spiel verlassen (Raum verlassen)':'Spiel verlassen'}</button>`);
 }
 function resume(){ if(!NET.client) state.paused=false; ov.classList.add('hide'); updateUI(); }
 function showHelp(back){
