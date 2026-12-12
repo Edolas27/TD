@@ -272,7 +272,9 @@ function clientMsg(m){
   if(m.t==='tolobby'){ if(NET.lobby) showLobby(); return; }
   if(m.t==='start'){ NET.pid=m.cfg.me; players=m.names.map((n,i)=>({pid:i,name:n,heroId:m.cfg.heroes[i].id,gold:0,rk:(m.rks||[])[i]|0})); netIdx={T:{},E:{}}; startMatch(m.cfg); return; }
   if(m.t==='snap' && state.started) applySnap(m);
-  if(m.t==='end'){ state.over=true; state.wave=Math.max(state.wave,m.wave||0); const aw=award(m.kind==='win'); openCard(`<h1>${m.kind==='win'?'Gewonnen!':'Basis gefallen'}</h1><div class="sub">${MAP.name} · Welle ${m.wave}</div>${awardHtml(aw)}
+  if(m.t==='end'){ state.over=true; state.wave=Math.max(state.wave,m.wave||0); const win=m.kind==='win', id=MAP.id, d=state.diff, newMed=win&&!(wins[id]||[]).includes(d); if(newMed) wins[id]=(wins[id]||[]).concat(d);
+    const aw=award(win)||(newMed?{gainX:0,news:[]}:null); if(newMed) aw.news.unshift(`Medaille: ${MEDAL[d][0]} auf ${MAP.name}`); if(state.wave>(bests[id]||0)) bests[id]=state.wave; save();
+    openCard(`<h1>${m.kind==='win'?'Gewonnen!':'Basis gefallen'}</h1><div class="sub">${MAP.name} · Welle ${m.wave}</div>${awardHtml(aw)}${win?savedLine(id,d):''}
     <p class="sub">Der Ersteller entscheidet, wie es weitergeht.</p><button class="go sec" id="gMenu">Raum verlassen</button>`); }
 }
 let netIdx = {T:{},E:{}};

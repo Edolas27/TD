@@ -90,7 +90,7 @@ function award(win){                                 // Erfahrung für neu gesch
   const dw=Math.max(0,state.wave-(state.xpW||0)), mul=XP_MUL[state.diff]||1, r0=rankOf(prog.xp), open0=HERO_KEYS.filter(heroOpen), maps0=MAPS.filter(mapOpen), gainX=Math.round(dw*mul+(win?25*mul:0));
   state.xpW=state.wave; if(!gainX){ const it=lootRoll(win); return it?{gainX:0,news:[lootNews(it,'Artefakt gefunden')]}:null; }
   const hid=me?me.id:prefs.hero, m0=mastery(hid); prog.xp+=gainX; prog.hero[hid]=(prog.hero[hid]||0)+Math.round(dw*mul);
-  try{ localStorage.setItem('td_prog',JSON.stringify(prog)); }catch(e){}
+  saveProg();
   const news=[]; for(let r=r0+1;r<=rankOf(prog.xp);r++) news.push(`Neuer Rang: ${RANKS[r]}${GOLD_RANKS.includes(r)?` · +${RANK_GOLD} Startgold`:''}`);
   for(const it of rankArts()) news.push(lootNews(it,'Artefakt zum Rang'));
   { const it=lootRoll(win); if(it) news.push(lootNews(it,'Artefakt gefunden')); }
@@ -101,8 +101,28 @@ function award(win){                                 // Erfahrung für neu gesch
 }
 function rankBar(){ const r=rankOf(prog.xp), a=RANK_XP[r], b=RANK_XP[r+1]; return `<div class="rank"><b>${rankBadge(r,26)}${RANKS[r]}</b><span class="xpb"><i style="width:${b?Math.round((prog.xp-a)/(b-a)*100):100}%"></i></span><small>${b?`${prog.xp} / ${b} Erfahrung · nächster Rang: ${RANKS[r+1]} (${rankGives(r+1)})`:`${prog.xp} Erfahrung · höchster Rang`} · ${medals()} ${medals()===1?'Medaille':'Medaillen'}${rankGold()?` · Startgold +${rankGold()}`:''}</small></div>`; }
 function awardHtml(a){ return a?`<p class="sub" style="margin-top:10px">+${a.gainX} Erfahrung</p>${a.news.map(n=>`<p class="news">${n}</p>`).join('')}${rankBar()}`:rankBar(); }
-const save = () => { try{ localStorage.setItem('td_prefs',JSON.stringify(prefs)); localStorage.setItem('td_bests',JSON.stringify(bests)); localStorage.setItem('td_wins',JSON.stringify(wins));
-  localStorage.setItem('td_seen',JSON.stringify(seen)); localStorage.setItem('td_mute',muted?'1':'0'); }catch(e){} };
+/* ---------- Sicheres Speichern ----------
+   Vor jedem Schreiben wird der Stand im Speicher mit dem zusammengeführt, was dort schon liegt (zweites Fenster, andere Version):
+   Medaillen, Bestwerte, Orden und Erfahrung können so nie mehr kleiner werden. */
+let saveFail = false;
+const lsGet = k => { try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
+const lsSet = (k,v) => { try{ localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v)); return true; }catch(e){ saveWarn(); return false; } };
+function saveWarn(){ if(saveFail) return; saveFail=true; setTimeout(()=>{ if(typeof toast==='function') toast('Achtung: Der Spielstand lässt sich nicht speichern (Speicher gesperrt oder voll). Fortschritt geht beim Schliessen verloren.',9000); },50); }
+function mergeWins(o){ if(!o||typeof o!=='object') return; for(const k in o) for(const d of (Array.isArray(o[k])?o[k]:[])) if(DIFFS[d] && !(wins[k]||[]).includes(d)) wins[k]=(wins[k]||[]).concat(d); }
+function mergeBests(o){ if(!o||typeof o!=='object') return; for(const k in o) if(+o[k]>(bests[k]||0)) bests[k]=+o[k]; }
+function mergeSeen(o){ if(!o||typeof o!=='object') return; for(const k in o) if(o[k]&&!seen[k]) seen[k]=o[k]; }
+function mergeProg(o,full){ if(!o||typeof o!=='object') return; prog.xp=Math.max(prog.xp||0,+o.xp||0);
+  for(const k in o.hero||{}) prog.hero[k]=Math.max(prog.hero[k]||0,+o.hero[k]||0);
+  if(o.boss){ prog.boss=prog.boss||{}; for(const k in o.boss) prog.boss[k]=Math.max(prog.boss[k]||0,+o.boss[k]||0); }
+  if(full && (o.uid||0)>(prog.uid||0)){ prog.inv=o.inv||[]; prog.eq=o.eq||{}; prog.pity=o.pity||0; prog.uid=o.uid; }
+  prog.rk=Math.max(prog.rk||0,o.rk||0); }
+const saveProg = () => { mergeProg(lsGet('td_prog'),false); return lsSet('td_prog',prog); };
+const save = () => { mergeWins(lsGet('td_wins')); mergeBests(lsGet('td_bests')); mergeSeen(lsGet('td_seen'));
+  let ok=lsSet('td_prefs',prefs); ok=lsSet('td_bests',bests)&&ok; ok=lsSet('td_wins',wins)&&ok; ok=lsSet('td_seen',seen)&&ok; lsSet('td_mute',muted?'1':'0'); return ok; };
+/* ist die Medaille wirklich im Speicher angekommen? */
+const savedLine = (id,d) => { const w=lsGet('td_wins'); return w&&Array.isArray(w[id])&&w[id].includes(d) ? '<p class="sub" style="margin-top:8px">✓ Spielstand gespeichert</p>' : '<p class="news" style="color:#ff8a70">⚠ Spielstand konnte nicht gespeichert werden – die Medaille geht beim Schliessen verloren.</p>'; };
+window.addEventListener('storage',e=>{ let v=null; try{ v=JSON.parse(e.newValue||'null'); }catch(x){}                 // ein anderes Fenster hat gespeichert: hier nachführen
+  if(e.key==='td_wins') mergeWins(v); else if(e.key==='td_bests') mergeBests(v); else if(e.key==='td_seen') mergeSeen(v); else if(e.key==='td_prog') mergeProg(v,true); });
 
 const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
 function computeDist(extra){

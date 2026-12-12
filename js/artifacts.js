@@ -43,7 +43,6 @@ const ART_RANK = {2:1, 5:2, 8:2, 11:3, 12:4};                         // Rang (I
 const NO_ART = () => ({cd:0,aura:0,dmg:0,rate:0,abil:0,gold:0,lives:0,price:0,see:0,tdmg:0,wgold:0,top:0});      // top = höchste angelegte Seltenheit, für den Sockelring
 
 prog.inv = prog.inv||[]; prog.eq = prog.eq||{}; prog.pity = prog.pity||0; prog.uid = prog.uid||0; prog.rk = prog.rk||0;
-const saveProg = () => { try{ localStorage.setItem('td_prog',JSON.stringify(prog)); }catch(e){} };
 const artItem = u => prog.inv.find(i=>i.u===u);
 const artText = it => ART_STATS[ARTS[it.k].stat].t(ART_STATS[ARTS[it.k].stat].v[it.r]);
 const artName = it => `<b style="color:${RARITY[it.r].col}">${ARTS[it.k].name}</b>`;

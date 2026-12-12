@@ -452,7 +452,7 @@ function showWin(){
   state.paused=true; netAll({t:'end',kind:'win',wave:state.wave}); const id=MAP.id, d=state.diff;
   const newMed=!(wins[id]||[]).includes(d), aw0=newMed?null:0, aw=(()=>{ const m0=MAPS.filter(mapOpen); if(newMed) wins[id]=(wins[id]||[]).concat(d); const a=award(true)||{gainX:0,news:[]}; for(const m of MAPS) if(mapOpen(m)&&!m0.includes(m)&&!a.news.includes('Neue Karte: '+m.name)) a.news.push('Neue Karte: '+m.name); if(newMed) a.news.unshift(`Medaille: ${MEDAL[d][0]} auf ${MAP.name}`); return a; })();
   if(state.wave>(bests[id]||0)) bests[id]=state.wave; save(); sfx('abil');
-  openCard(`<h1>Gewonnen!</h1><div class="sub">${MAP.name} · ${DIFFS[d].name} · Welle ${state.wave} geschafft</div><div class="big">${state.lives} Leben übrig</div>${awardHtml(aw)}
+  openCard(`<h1>Gewonnen!</h1><div class="sub">${MAP.name} · ${DIFFS[d].name} · Welle ${state.wave} geschafft</div><div class="big">${state.lives} Leben übrig</div>${awardHtml(aw)}${savedLine(id,d)}
   <button class="go" id="wGo">Endlos weiterspielen</button><button class="go sec" id="gMenu">Zurück zum Hauptmenü</button>`);
 }
 function gameOver(){
