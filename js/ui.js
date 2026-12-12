@@ -111,7 +111,7 @@ function setInfo(){
   else {
     const n=state.wave+1, bw=nextBreakerWave(); let w='';
     if(bw && (bw-state.wave<=2 || enemies.some(e=>e.type==='breaker')))
-      w=` <span class="w">⚠ Räumpanzer ${bw===n&&!enemies.some(e=>e.type==='breaker')?'in dieser Welle':enemies.some(e=>e.type==='breaker')?'unterwegs':'in Welle '+bw}: ${breakWalls.length?`reisst ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} ein (rot markiert)`:'findet keinen Grund, Mauern einzureissen'}.</span>`;
+      w=` <span class="w">⚠ Räumpanzer ${bw===n&&!enemies.some(e=>e.type==='breaker')?'in dieser Welle':enemies.some(e=>e.type==='breaker')?'unterwegs':'in Welle '+bw}: ${breakWalls.length?`reisst ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} ein${breakerDue()?' (rot markiert)':''}`:'findet keinen Grund, Mauern einzureissen'}.</span>`;
     else if(breakWalls.length) w=` <span class="w">⚠ Räumpanzer (Welle ${bw}) würde ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} einreissen.</span>`;
     h=`<div class="t"><b>Welle ${n}:</b> ${describeWave(n)}${state.wave===0&&MAP.mode==='maze'?' · Baue zuerst ein Labyrinth!':''}${w}</div>${hero&&!hero.placed?'<button class="a hot" data-act="hero">Spezialist platzieren</button>':''}`;
   }
@@ -134,7 +134,7 @@ function setSel(restore){
     else if(d.wall) h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>Blockiert den Weg. Keine Upgrades.</small></div>${X}</div><div class="pa">${sellB}</div>`;
     else {
       const s=t.stats, fused=t.members.length>1, bn=bonusAt(t.c,t.r), PC=THEME.pathColors;
-      const sub = !s.dmg ? `${d.support?`Umkreis ${f1(s.range)} · Türme darin sehen Getarnte${s.buff?` · +${pct(s.buff)} % Schaden`:''}${s.supRange?` · +${pct(s.supRange)} % Reichweite`:''}`:''}${d.support&&s.income?' · ':''}${s.income?`${s.income} Gold pro Welle`:''}${s.interest?` · ${pct(s.interest)} % Zinsen (max. ${s.icap})`:''}`
+      const sub = !s.dmg ? `${d.support?`Umkreis ${f1(s.range)} · Türme darin sehen Getarnte${s.buff?` · +${pct(s.buff)} % Schaden`:''}${s.supRange?` · +${pct(s.supRange)} % Reichweite`:''}`:''}${d.support&&s.income?' · ':''}${s.income?`${s.income} Gold pro Welle`:''}${s.interest?` · ${pct(s.interest)} % Zinsen (max. ${s.icap}, voll ab ${Math.ceil(s.icap/s.interest)} Gold)`:''}${s.disc?`<br>Umkreis ${f1(s.range)}: Ausbauten ${pct(s.disc)} % billiger${s.supBounty?` · +${s.supBounty} Gold pro Abschuss`:''}${s.bossGold?` · ${s.bossGold} Gold pro Boss`:''}`:''}${d.bank?`<br>Bisher verdient: ${t.earned||0} Gold${t.saved?` · ${t.saved} Gold Rabatt gegeben`:''}`:''}`
         : d.mine ? `Minen: Schaden ${f1(s.dmg)} · Fläche ${f1(s.splash)} · alle ${f1(s.rate)} s · höchstens ${s.cap} · Umkreis ${f1(s.range)}`
         : `Schaden ${f1(s.dmg)} · ${f1(1/s.rate)}/s · Reichweite ${s.range>15?'ganze Karte':f1(s.range)}<br>${s.air?'Boden + Luft':'nur Boden'}${s.see?' · sieht Getarnte':''}${s.ap||s.splash?' · knackt Panzer':''}${t.buffed?' · verstärkt':''}${bn?' · Bonusfeld':''}`;
       let btn='';
@@ -151,7 +151,7 @@ function setSel(restore){
         const m = upMember(t,p), cur = m?m.lv[p]:0;
         let pips=''; for(let k=1;k<=MAX_TIER;k++) pips+=`<i class="pip ${k<=cur?'on':''} ${pipInfo&&pipInfo[0]===p&&pipInfo[1]===k?'pick':''}" data-pip="${p},${k}" title="${P[p].names[k-1]}"></i>`;
         let right;
-        if(m && canUp(t,m,p)){ const tier=cur+1, cost=tierCost(t.type,tier), l2=lv.slice(), nm=P[p].names[tier-1]; l2[p]=tier;
+        if(m && canUp(t,m,p)){ const tier=cur+1, cost=upCost(t,tier), l2=lv.slice(), nm=P[p].names[tier-1]; l2[p]=tier;
           right=`<button class="ub ${state.gold<cost?'poor':''}" data-p="${p}" data-lv="${l2.join(',')}" data-n="${nm}">${thumbTag(t.type,l2)}<span><b>${nm}</b><small>${upgradeText(t.type,m.lv,p,tier)}</small></span><em>${cost}</em></button>`; }
         else right=`<div class="ub lock">${cur>=MAX_TIER?'Maximal ausgebaut':fused&&!m?'Nicht Teil dieser Fusion':cur===0?'Gesperrt: nur zwei Pfade pro Turm':'Gesperrt: Nebenpfad geht nur bis Stufe II'}</div>`;
         R+=`<div class="prow" style="--pc:${hex(PC[p])}"><div class="pl"><b>${P[p].name}</b><span class="pips">${pips}</span></div>${right}</div>`;

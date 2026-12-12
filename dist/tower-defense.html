@@ -605,7 +605,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='11.12. – 53', GAME_NAME='Crossfire';</script>
+<script>const VERSION='12.12. – 54', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -704,7 +704,7 @@ const TOWERS = {            // cat: 'w' = Reiter Waffen, 'b' = Reiter Bauten
   pak:    { name:'Pak',           cost:120, dmg:190, range:4.2, rate:2.7, speed:26, ap:1, big:1.5, cat:'w', desc:'Panzerabwehrkanone: langsamer, sehr starker Einzelschuss, durchschlägt Panzerung. Trifft keine Flieger.' },
   tesla:  { name:'Blitzwerfer',   cost:90,  dmg:15, range:2.6, rate:.45,  hitscan:true, chain:3, shieldX:3, air:1, cat:'w', desc:'Stromschlag springt auf mehrere Gegner über und baut Schilde dreimal so schnell ab.' },
   wall:   { name:'Mauer',         cost:5,   wall:true, cat:'b', desc:'Kein Angriff. Gedrückt halten und ziehen baut eine ganze Reihe.' },
-  bank:   { name:'Bank',          cost:90,  bank:true, income:12, cat:'b', desc:'Kein Angriff. Zahlt während jeder Welle laufend Gold aus.' },
+  bank:   { name:'Bank',          cost:90,  bank:true, income:18, cat:'b', desc:'Kein Angriff. Zahlt während jeder Welle laufend Gold aus. Pfad Handel: Rabatt und Abschussgold im Umkreis.' },
   radar:  { name:'Radarturm',     cost:70,  support:true, range:2.5, see:1, cat:'b', desc:'Kein Angriff. Türme in seinem Umkreis sehen getarnte Gegner.' },
   air:    { name:'Flugplatz',     cost:160, dmg:18, range:2.3, rate:.22, speed:22, air:1, craft:'plane', noFuse:1, cat:'w', desc:'Startbasis: Ein Flugzeug kreist über der Karte und greift an, was unter seiner Bahn liegt. Ausbauten bringen neue Flugbahnen.' },
   heli:   { name:'Heliport',      cost:140, dmg:22, range:2.3, rate:.4,  speed:20, air:1, craft:'heli',  noFuse:1, cat:'w', desc:'Ein Kampfhubschrauber schwebt über einem Punkt, den du selbst setzt.' },
@@ -833,8 +833,9 @@ const PATHS = {
     PD('Fernzünder',  ['Sensorzünder','Fernzünder','Luftmine','Lenkmine','Schwarmminen'],              {range:[.5,.8,1.1,1.4,1.8], crit:[0,.15,.18,.22,.25], air:[0,0,1,1,1], chain:[0,0,0,2,3], buff:[0,0,0,0,.15]}),
   ],
   bank: [
-    PD('Tresor', ['Sparschwein','Tresor','Schatzkammer','Goldspeicher','Staatsschatz'], {income:[8,20,36,58,90]}),
-    PD('Zinsen', ['Sparbuch','Zinsen','Anlagefonds','Börsenhändler','Goldesel'],        {interest:[.02,.03,.04,.05,.07], icap:[20,40,70,110,160]}),
+    PD('Tresor', ['Sparschwein','Tresor','Schatzkammer','Goldspeicher','Staatsschatz'], {income:[12,30,56,95,155]}),
+    PD('Zinsen', ['Sparbuch','Zinsen','Anlagefonds','Börsenhändler','Goldesel'],        {interest:[.05,.06,.08,.10,.12], icap:[30,55,90,140,200]}),
+    PD('Handel', ['Marktstand','Händler','Kontor','Handelshaus','Monopol'],             {range:[2.2,2.4,2.6,2.8,3.2], disc:[.05,.08,.11,.14,.18], sellUp:[0,.1,.15,.2,.3], supBounty:[0,0,1,2,3], bossGold:[0,0,0,0,150]}),
   ],
 };
 /* Fusionsnamen je Pfad-Kombination (Bitmaske: Pfad1=1, Pfad2=2, Pfad3=4, Pfad4=8) */
@@ -852,6 +853,7 @@ const FUSION = {
   arty:  {3:'Donnerbatterie',5:'Präzisionshammer',9:'Eisenregen',6:'Zielbatterie',10:'Splitterbatterie',12:'Zielregen',7:'Feuerleitbatterie',11:'Bergbrecher',13:'Präzisionssturm',14:'Flächenfeuer',15:'Jüngstes Gericht'},
   radar: {3:'Leitradar',5:'Zielradar',9:'Lageradar',6:'Feuerleitstand',10:'Führungsposten',12:'Zielposten',7:'Gefechtszentrale',11:'Stabsquartier',13:'Aufklärungszentrale',14:'Leitzentrale',15:'Oberkommando'},
   miner: {3:'Schnellsprenger',5:'Klebesprenger',9:'Fernsprenger',6:'Haftverleger',10:'Fernverleger',12:'Haftzünder',7:'Sperrverband',11:'Minenkommando',13:'Sprengmeisterei',14:'Sperrkommando',15:'Minenhölle'},
+  bank:  {3:'Zentralbank',5:'Handelsbank',6:'Börse',7:'Weltbank'},
   sniper:{3:'Kampfbüchse',5:'Bohrkanone',9:'Goldkaliber',6:'Nadellanze',10:'Goldregen',12:'Goldspiess',7:'Durchbrecher',11:'Scharfrichter',13:'Königsmacher',14:'Schatzlanze',15:'Letztes Wort'},
 };
 const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_BONUS = .15, FUSE_COST = 4000, FUSE_MAX = 3;
@@ -950,7 +952,7 @@ const MAPS = [
 ];
 
 const ADDK = ['range','splash','slow','dur','income'];
-const SKEYS = ['burn','pois','multi','cluster','air','stun','pierce','bounty','knock','big','crit','chain','mark','buff','see','ap','shred','exec','ramp','aura','interest','icap','supRange','supRate','supCrit','supAp','heal','supBounty','cap','wide','airOnly','shieldX'];
+const SKEYS = ['burn','pois','multi','cluster','air','stun','pierce','bounty','knock','big','crit','chain','mark','buff','see','ap','shred','exec','ramp','aura','interest','icap','supRange','supRate','supCrit','supAp','heal','supBounty','cap','wide','airOnly','shieldX','disc','sellUp','bossGold'];
 /* Werte eines Turms aus seinen Pfadstufen lv = [a,b,c,d] */
 function lvStats(type,lv){
   const b = TOWERS[type], s = {dmg:b.dmg||0,range:b.range||0,rate:b.rate||1,splash:b.splash||0,slow:b.slow||0,dur:b.slowDur||0,income:b.income||0};
@@ -977,7 +979,8 @@ const FX_TXT = {
   exec:b=>`erledigt Gegner unter ${pct(b)} % Leben`, ramp:b=>`Dauerfeuer bis +${pct(b)} % Schaden`, stun:b=>`betäubt mit ${pct(b)} % Chance`,
   multi:b=>`${b} Ziele gleichzeitig`, cluster:b=>`${b} Streubomben`, pierce:b=>`durchschlägt ${b} weitere Gegner`, bounty:b=>`+${b} Gold pro Abschuss`,
   income:b=>`${b} Gold pro Welle (laufend)`, supRange:b=>`Türme im Umkreis +${pct(b)} % Reichweite`, supRate:b=>`Türme im Umkreis feuern ${pct(b)} % schneller`,
-  supCrit:b=>`Türme im Umkreis: ${pct(b)} % kritische Treffer`, heal:b=>`repariert die Basis: +${b} Leben pro Welle`, supBounty:b=>`+${b} Gold pro Abschuss im Umkreis`, cap:b=>`bis zu ${b} Minen gleichzeitig`, interest:b=>`${pct(b)} % Zinsen pro Welle`,
+  supCrit:b=>`Türme im Umkreis: ${pct(b)} % kritische Treffer`, heal:b=>`repariert die Basis: +${b} Leben pro Welle`, supBounty:b=>`+${b} Gold pro Abschuss im Umkreis`, cap:b=>`bis zu ${b} Minen gleichzeitig`, interest:b=>`${pct(b)} % Zinsen pro Welle`, icap:b=>`Zins höchstens ${b} Gold`,
+  disc:b=>`Ausbauten im Umkreis ${pct(b)} % billiger`, sellUp:b=>`Verkauf im Umkreis während der Welle +${pct(b)} % Erlös`, bossGold:b=>`${b} Gold Prämie pro besiegtem Boss`,
 };
 const FLAGS = ['ap','see','air','shred','aura','knock','supAp','wide'];
 /* Beschreibt, was eine Stufe bringt: neue Fähigkeiten zuerst, dann bessere Werte */
@@ -2874,8 +2877,11 @@ function recomputePaths(){
     for(const sp of SPAWNS){ let cur={...sp}, guard=0;
       while(!same(cur,GOAL) && guard++<N){ const nx=bestNeighbor(cur.c,cur.r,bdist); if(!nx) break; const o=grid[idx(nx.c,nx.r)]; if(o&&o.type==='wall'&&!breakWalls.includes(o)) breakWalls.push(o); cur=nx; } }
   } else bdist = dist;
-  warnPool.show(breakWalls,(o,t)=>o.position.set(t.x,1.05,t.z));
+  warnShow();
 }
+/* Mauern blinken nur, wenn der Räumpanzer wirklich kommt: in der nächsten Welle oder schon unterwegs */
+function breakerDue(){ return MAP.mode==='maze' && (nextBreakerWave()===state.wave+1 || enemies.some(e=>e.type==='breaker'&&!e.dead) || spawnQueue.some(q=>q.type==='breaker')); }
+function warnShow(){ const on=breakerDue(); state.warnOn=on; warnPool.show(on?breakWalls:[],(o,t)=>o.position.set(t.x,1.05,t.z)); }
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v4 = new THREE.Vector3(), one = new THREE.Vector3(1,1,1);
 function drawFlow(clock){
   let n=0;
@@ -2937,6 +2943,8 @@ const price = x => { let f=1; if(hero){ if(hero.id==='eng') f*=.88; if(hero.art.
 const heroLvl = () => 1+Math.floor(state.wave/5);
 const tierCost = (type,tier) => price(Math.round((TOWERS[type].cost*.85+12)*TIER_COST[tier-1]/5)*5);      // fester Sockel: Ausbauten billiger Waffen sind nicht mehr fast gratis
 
+const upCost = (t,tier) => { const c=tierCost(t.type,tier); return t.disc ? Math.max(5,Math.round(c*(1-t.disc)/5)*5) : c; };
+
 /* ---------- Türme ----------
    Ein Turm hat members: [{lv:[a,b,c,d], spent, c, r}]. Normal ist es einer; bei einer Fusion sind es mehrere,
    und jeder ausser dem ersten hat auf seinem alten Feld (c,r) ein Fundament. */
@@ -2958,7 +2966,10 @@ function calcStats(t){
 }
 /* Werte aller Türme neu rechnen (nötig wegen «Nachbartürme stärker») */
 function recalcAll(){
-  for(const t of towers){ if(!TOWERS[t.type].wall) t.stats = calcStats(t); t.buffed = 0; t.rb = 0; t.rr = 0; t.rc = 0; t.rs = 0; t.ra = 0; }
+  for(const t of towers){ if(!TOWERS[t.type].wall) t.stats = calcStats(t); t.buffed = 0; t.rb = 0; t.rr = 0; t.rc = 0; t.rs = 0; t.ra = 0; t.disc = 0; t.discBy = null; t.sellUp = 0; }
+  for(const t of towers){ const s=t.stats; if(!s || !s.disc) continue;                                  // Bank, Pfad Handel: Rabatt und besserer Verkauf im Umkreis (der beste zählt)
+    for(const o of towers){ if(o===t || !o.members || TOWERS[o.type].wall) continue; const dx=o.x-t.x, dz=o.z-t.z; if(dx*dx+dz*dz>s.range*s.range) continue;
+      if(s.disc>o.disc){ o.disc=s.disc; o.discBy=t; } o.sellUp=Math.max(o.sellUp,s.sellUp||0); } }
   for(const t of towers){ const s=t.stats; if(!s) continue;
     if(TOWERS[t.type].support){ for(const o of towers){ if(o===t || !o.stats || !o.stats.dmg) continue; const dx=o.x-t.x, dz=o.z-t.z; if(dx*dx+dz*dz>s.range*s.range) continue;        // Radarturm: wirkt im Umkreis
         o.buffed=Math.max(o.buffed,s.buff); o.rb=Math.max(o.rb,s.supRange); o.rr=Math.max(o.rr,s.supRate); o.rc=Math.max(o.rc,s.supCrit); o.rs=1; o.ra=Math.max(o.ra,s.supAp); } }
@@ -3019,16 +3030,17 @@ function canUp(t,m,p){
 }
 function upgrade(t,path){
   if(!t.members || TOWERS[t.type].wall) return;
-  if(NET.client){ const m0=upMember(t,path); if(m0&&canUp(t,m0,path)){ if(state.gold<tierCost(t.type,m0.lv[path]+1)) toast('Nicht genug Gold'); else { netSend({t:'cmd',a:'up',id:t.id,p:path}); buzz(20); } } return; }
+  if(NET.client){ const m0=upMember(t,path); if(m0&&canUp(t,m0,path)){ if(state.gold<upCost(t,m0.lv[path]+1)) toast('Nicht genug Gold'); else { netSend({t:'cmd',a:'up',id:t.id,p:path}); buzz(20); } } return; }
   const m = upMember(t,path);
   if(!m || !canUp(t,m,path)) return;
-  const cost=tierCost(t.type,m.lv[path]+1); if(state.gold<cost){ toast('Nicht genug Gold'); return; }
+  const cost=upCost(t,m.lv[path]+1); if(state.gold<cost){ toast('Nicht genug Gold'); return; }
+  if(t.discBy) t.discBy.saved=(t.discBy.saved||0)+tierCost(t.type,m.lv[path]+1)-cost;
   state.gold-=cost; m.spent+=cost; m.lv[path]++; buildTowerMesh(t); recalcAll();
   const col=THEME.pathColors[path], p=new THREE.Vector3(t.x,0,t.z), tier=m.lv[path];
   emit({k:'col',x:t.x,z:t.z,c:col}); column(p,col,tier>=4?1.5:1); pulse(p,col,1+tier*.25); burst(new THREE.Vector3(t.x,t.topY,t.z),col,10+tier*4); sfx('up'); buzz(tier>=4?[20,40,30]:20);
   showSel(); updateUI();
 }
-const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*.7):spentOf(t);
+const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*Math.min(1,.7+(t.sellUp||0))):spentOf(t);
 function removeTower(t){
   craftDrop(t);
   scene.remove(t.group); disposeGroup(t.group); gset(t.c,t.r,null); const i=towers.indexOf(t); if(i>=0) towers.splice(i,1);
@@ -3057,7 +3069,7 @@ function fuse(a,b){
   if(!canFuse(a,b)) return false;
   if(state.gold<FUSE_COST){ toast(`Die Fusion kostet ${FUSE_COST} Gold`); return false; }
   if(NET.client){ netSend({t:'cmd',a:'fuse',id:a.id,id2:b.id}); return true; }
-  state.gold-=FUSE_COST;
+  state.gold-=FUSE_COST; a.earned=(a.earned||0)+(b.earned||0); a.saved=(a.saved||0)+(b.saved||0);
   scene.remove(b.group); disposeGroup(b.group); towers.splice(towers.indexOf(b),1);
   for(const m of b.members){ if(m.base){ const o=gget(m.c,m.r); if(o) o.owner=a; } else addBase(a,m); a.members.push(m); }
   buildTowerMesh(a);
@@ -3185,7 +3197,8 @@ function damage(e,dmg,bonusGold,dot){
       const R=ENEMIES.arv.revive, rv=enemies.find(a=>a.type==='arv'&&!a.dead&&a.charge>0&&(a.pos.x-e.pos.x)**2+(a.pos.z-e.pos.z)**2<=R*R);
       if(rv){ rv.charge--; e.revived=true; e.hp=e.maxHp*.5; e.burnT=e.poisT=0; floatText(hitPoint(e),'geborgen',0xffb300,1.1); column(e.pos,0xffb300,.8); beam(hitPoint(rv),hitPoint(e),0xffb300,.02,.4); return; } }
     let g=e.def.bounty+(bonusGold||0)+(HG('hunt')?1+Math.floor(heroLvl()/2):0); const hp=hitPoint(e);
-    for(const t of towers){ const s=t.stats; if(s&&s.supBounty){ const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz<=s.range*s.range){ g+=s.supBounty; break; } } }
+    for(const t of towers){ const s=t.stats; if(s&&s.supBounty){ const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz<=s.range*s.range){ g+=s.supBounty; t.earned=(t.earned||0)+s.supBounty; break; } } }
+    if(isBoss(e)) for(const t of towers){ const s=t.stats; if(s&&s.bossGold){ gainTo(t.owner,s.bossGold); t.earned=(t.earned||0)+s.bossGold; floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'Prämie +'+s.bossGold,THEME.gold,1.5); } }
     gain(g); floatText(hp,'+'+g,THEME.gold,isBoss(e)?1.8:1);
     { const hh=HG('hunt'); if(hh&&hh.placed) fly(hp,new THREE.Vector3(hh.t.x,.9,hh.t.z)); }
     burst(hp,bonusGold?THEME.gold:THEME.enemies[e.type].color,isBoss(e)?26:10);
@@ -3742,7 +3755,7 @@ function update(dt){
     if(s && s.income && !C && waveRunning()){                 // Einkommen fliesst in Raten während der Welle
       t.incT=(t.incT||0)+dt; t.paid=t.paid||0;
       if(t.incT>=3 && t.paid<s.income){ t.incT=0; const g=Math.min(s.income-t.paid,Math.max(1,Math.round(s.income/6)));
-        t.paid+=g; gainTo(t.owner,g); const p=new THREE.Vector3(t.x,t.topY+.2,t.z); floatText(p,'+'+g,THEME.gold,1.1); burst(p,THEME.gold,3); updateUI(); } }
+        t.paid+=g; t.earned=(t.earned||0)+g; gainTo(t.owner,g); const p=new THREE.Vector3(t.x,t.topY+.2,t.z); floatText(p,'+'+g,THEME.gold,1.1); burst(p,THEME.gold,3); updateUI(); } }
     if(s && !C && TOWERS[t.type].support && (s.mark||s.aura||s.shred)) for(const e of enemies){ if(e.dead) continue; const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz>s.range*s.range) continue;   // Radarturm
       if(s.mark){ e.mark=Math.max(e.markT>state.time?e.mark:0,s.mark); e.markT=state.time+.4; } if(s.shred) reveal(e);
       if(s.aura && !e.frostImm){ e.slowF=Math.min(e.slowF,1-s.slow*.6); e.slowT=Math.max(e.slowT,state.time+.15); } }
@@ -3809,7 +3822,7 @@ function update(dt){
     state.hadWave=false; let inc=0, heal=0; for(const t of towers) if(t.stats&&t.stats.heal) heal+=t.stats.heal;
     if(heal && state.lives<DIFFS[state.diff].lives){ state.lives=Math.min(DIFFS[state.diff].lives,state.lives+heal); const hp=cellPos(GOAL.c,GOAL.r); hp.y=2.4; floatText(hp,'+'+heal+' Leben',THEME.ok,1.4); }
     for(const t of towers){ const s=t.stats; if(!s) continue; let g=Math.max(0,(s.income||0)-(t.paid||0)); t.paid=0; t.incT=0; if(s.interest) g+=Math.min(s.icap,Math.floor(goldOf(t.owner)*s.interest));
-      if(g){ if(!t.owner) inc+=g; gainTo(t.owner,g); floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'+'+g,THEME.gold,1.3); } }
+      if(g){ if(!t.owner) inc+=g; t.earned=(t.earned||0)+g; gainTo(t.owner,g); floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'+'+g,THEME.gold,1.3); } }
     const gp=cellPos(GOAL.c,GOAL.r); gp.y=1.9; floatText(gp,'+'+state.pendingBonus,THEME.gold,1.6);
     gain(state.pendingBonus); emit({k:'toast',m:`Welle ${state.wave} geschafft! +${state.pendingBonus} Gold`}); toast(`Welle geschafft! +${state.pendingBonus} Gold${inc?` · Einkommen +${inc}`:''}`); state.pendingBonus=0;
     if(state.auto) state.autoTimer=2.5; updateUI();
@@ -4262,7 +4275,7 @@ function setInfo(){
   else {
     const n=state.wave+1, bw=nextBreakerWave(); let w='';
     if(bw && (bw-state.wave<=2 || enemies.some(e=>e.type==='breaker')))
-      w=` <span class="w">⚠ Räumpanzer ${bw===n&&!enemies.some(e=>e.type==='breaker')?'in dieser Welle':enemies.some(e=>e.type==='breaker')?'unterwegs':'in Welle '+bw}: ${breakWalls.length?`reisst ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} ein (rot markiert)`:'findet keinen Grund, Mauern einzureissen'}.</span>`;
+      w=` <span class="w">⚠ Räumpanzer ${bw===n&&!enemies.some(e=>e.type==='breaker')?'in dieser Welle':enemies.some(e=>e.type==='breaker')?'unterwegs':'in Welle '+bw}: ${breakWalls.length?`reisst ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} ein${breakerDue()?' (rot markiert)':''}`:'findet keinen Grund, Mauern einzureissen'}.</span>`;
     else if(breakWalls.length) w=` <span class="w">⚠ Räumpanzer (Welle ${bw}) würde ${breakWalls.length} Mauer${breakWalls.length>1?'n':''} einreissen.</span>`;
     h=`<div class="t"><b>Welle ${n}:</b> ${describeWave(n)}${state.wave===0&&MAP.mode==='maze'?' · Baue zuerst ein Labyrinth!':''}${w}</div>${hero&&!hero.placed?'<button class="a hot" data-act="hero">Spezialist platzieren</button>':''}`;
   }
@@ -4285,7 +4298,7 @@ function setSel(restore){
     else if(d.wall) h=`<div class="ph">${thumbTag(t.type,lv)}<div><b>${name}</b><small>Blockiert den Weg. Keine Upgrades.</small></div>${X}</div><div class="pa">${sellB}</div>`;
     else {
       const s=t.stats, fused=t.members.length>1, bn=bonusAt(t.c,t.r), PC=THEME.pathColors;
-      const sub = !s.dmg ? `${d.support?`Umkreis ${f1(s.range)} · Türme darin sehen Getarnte${s.buff?` · +${pct(s.buff)} % Schaden`:''}${s.supRange?` · +${pct(s.supRange)} % Reichweite`:''}`:''}${d.support&&s.income?' · ':''}${s.income?`${s.income} Gold pro Welle`:''}${s.interest?` · ${pct(s.interest)} % Zinsen (max. ${s.icap})`:''}`
+      const sub = !s.dmg ? `${d.support?`Umkreis ${f1(s.range)} · Türme darin sehen Getarnte${s.buff?` · +${pct(s.buff)} % Schaden`:''}${s.supRange?` · +${pct(s.supRange)} % Reichweite`:''}`:''}${d.support&&s.income?' · ':''}${s.income?`${s.income} Gold pro Welle`:''}${s.interest?` · ${pct(s.interest)} % Zinsen (max. ${s.icap}, voll ab ${Math.ceil(s.icap/s.interest)} Gold)`:''}${s.disc?`<br>Umkreis ${f1(s.range)}: Ausbauten ${pct(s.disc)} % billiger${s.supBounty?` · +${s.supBounty} Gold pro Abschuss`:''}${s.bossGold?` · ${s.bossGold} Gold pro Boss`:''}`:''}${d.bank?`<br>Bisher verdient: ${t.earned||0} Gold${t.saved?` · ${t.saved} Gold Rabatt gegeben`:''}`:''}`
         : d.mine ? `Minen: Schaden ${f1(s.dmg)} · Fläche ${f1(s.splash)} · alle ${f1(s.rate)} s · höchstens ${s.cap} · Umkreis ${f1(s.range)}`
         : `Schaden ${f1(s.dmg)} · ${f1(1/s.rate)}/s · Reichweite ${s.range>15?'ganze Karte':f1(s.range)}<br>${s.air?'Boden + Luft':'nur Boden'}${s.see?' · sieht Getarnte':''}${s.ap||s.splash?' · knackt Panzer':''}${t.buffed?' · verstärkt':''}${bn?' · Bonusfeld':''}`;
       let btn='';
@@ -4302,7 +4315,7 @@ function setSel(restore){
         const m = upMember(t,p), cur = m?m.lv[p]:0;
         let pips=''; for(let k=1;k<=MAX_TIER;k++) pips+=`<i class="pip ${k<=cur?'on':''} ${pipInfo&&pipInfo[0]===p&&pipInfo[1]===k?'pick':''}" data-pip="${p},${k}" title="${P[p].names[k-1]}"></i>`;
         let right;
-        if(m && canUp(t,m,p)){ const tier=cur+1, cost=tierCost(t.type,tier), l2=lv.slice(), nm=P[p].names[tier-1]; l2[p]=tier;
+        if(m && canUp(t,m,p)){ const tier=cur+1, cost=upCost(t,tier), l2=lv.slice(), nm=P[p].names[tier-1]; l2[p]=tier;
           right=`<button class="ub ${state.gold<cost?'poor':''}" data-p="${p}" data-lv="${l2.join(',')}" data-n="${nm}">${thumbTag(t.type,l2)}<span><b>${nm}</b><small>${upgradeText(t.type,m.lv,p,tier)}</small></span><em>${cost}</em></button>`; }
         else right=`<div class="ub lock">${cur>=MAX_TIER?'Maximal ausgebaut':fused&&!m?'Nicht Teil dieser Fusion':cur===0?'Gesperrt: nur zwei Pfade pro Turm':'Gesperrt: Nebenpfad geht nur bis Stufe II'}</div>`;
         R+=`<div class="prow" style="--pc:${hex(PC[p])}"><div class="pl"><b>${P[p].name}</b><span class="pips">${pips}</span></div>${right}</div>`;
@@ -5179,6 +5192,7 @@ function loop(now){
   drawFlow(clock); bossTick();
   for(const a of spawnArrows){ const u=a.userData, w=Math.sin(clock*4)*.18; a.position.x=u.bx+u.ix*w; a.position.z=u.bz+u.iz*w; }
   const k=.5+.5*Math.sin(clock*6);
+  if(breakerDue()!==!!state.warnOn) warnShow();
   for(const o of warnPool.items) if(o.visible){ o.position.y=1.0+.08*k; o.material.opacity=.65+.35*k; }
   for(const o of fusePool.items) if(o.visible){ o.position.y=o.userData.t.topY+.45+.12*k; o.rotation.y+=dt*3; }
   if(state.sel){ const t=state.sel; selFrame.material.opacity=.55+.45*k; selFrame.scale.setScalar(1+.06*k); selArrow.position.y=t.topY+.42+.1*k; selArrow.rotation.y+=dt*3; }

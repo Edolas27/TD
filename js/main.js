@@ -34,6 +34,7 @@ function loop(now){
   drawFlow(clock); bossTick();
   for(const a of spawnArrows){ const u=a.userData, w=Math.sin(clock*4)*.18; a.position.x=u.bx+u.ix*w; a.position.z=u.bz+u.iz*w; }
   const k=.5+.5*Math.sin(clock*6);
+  if(breakerDue()!==!!state.warnOn) warnShow();
   for(const o of warnPool.items) if(o.visible){ o.position.y=1.0+.08*k; o.material.opacity=.65+.35*k; }
   for(const o of fusePool.items) if(o.visible){ o.position.y=o.userData.t.topY+.45+.12*k; o.rotation.y+=dt*3; }
   if(state.sel){ const t=state.sel; selFrame.material.opacity=.55+.45*k; selFrame.scale.setScalar(1+.06*k); selArrow.position.y=t.topY+.42+.1*k; selArrow.rotation.y+=dt*3; }

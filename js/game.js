@@ -137,8 +137,11 @@ function recomputePaths(){
     for(const sp of SPAWNS){ let cur={...sp}, guard=0;
       while(!same(cur,GOAL) && guard++<N){ const nx=bestNeighbor(cur.c,cur.r,bdist); if(!nx) break; const o=grid[idx(nx.c,nx.r)]; if(o&&o.type==='wall'&&!breakWalls.includes(o)) breakWalls.push(o); cur=nx; } }
   } else bdist = dist;
-  warnPool.show(breakWalls,(o,t)=>o.position.set(t.x,1.05,t.z));
+  warnShow();
 }
+/* Mauern blinken nur, wenn der Räumpanzer wirklich kommt: in der nächsten Welle oder schon unterwegs */
+function breakerDue(){ return MAP.mode==='maze' && (nextBreakerWave()===state.wave+1 || enemies.some(e=>e.type==='breaker'&&!e.dead) || spawnQueue.some(q=>q.type==='breaker')); }
+function warnShow(){ const on=breakerDue(); state.warnOn=on; warnPool.show(on?breakWalls:[],(o,t)=>o.position.set(t.x,1.05,t.z)); }
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v4 = new THREE.Vector3(), one = new THREE.Vector3(1,1,1);
 function drawFlow(clock){
   let n=0;
@@ -200,6 +203,8 @@ const price = x => { let f=1; if(hero){ if(hero.id==='eng') f*=.88; if(hero.art.
 const heroLvl = () => 1+Math.floor(state.wave/5);
 const tierCost = (type,tier) => price(Math.round((TOWERS[type].cost*.85+12)*TIER_COST[tier-1]/5)*5);      // fester Sockel: Ausbauten billiger Waffen sind nicht mehr fast gratis
 
+const upCost = (t,tier) => { const c=tierCost(t.type,tier); return t.disc ? Math.max(5,Math.round(c*(1-t.disc)/5)*5) : c; };
+
 /* ---------- Türme ----------
    Ein Turm hat members: [{lv:[a,b,c,d], spent, c, r}]. Normal ist es einer; bei einer Fusion sind es mehrere,
    und jeder ausser dem ersten hat auf seinem alten Feld (c,r) ein Fundament. */
@@ -221,7 +226,10 @@ function calcStats(t){
 }
 /* Werte aller Türme neu rechnen (nötig wegen «Nachbartürme stärker») */
 function recalcAll(){
-  for(const t of towers){ if(!TOWERS[t.type].wall) t.stats = calcStats(t); t.buffed = 0; t.rb = 0; t.rr = 0; t.rc = 0; t.rs = 0; t.ra = 0; }
+  for(const t of towers){ if(!TOWERS[t.type].wall) t.stats = calcStats(t); t.buffed = 0; t.rb = 0; t.rr = 0; t.rc = 0; t.rs = 0; t.ra = 0; t.disc = 0; t.discBy = null; t.sellUp = 0; }
+  for(const t of towers){ const s=t.stats; if(!s || !s.disc) continue;                                  // Bank, Pfad Handel: Rabatt und besserer Verkauf im Umkreis (der beste zählt)
+    for(const o of towers){ if(o===t || !o.members || TOWERS[o.type].wall) continue; const dx=o.x-t.x, dz=o.z-t.z; if(dx*dx+dz*dz>s.range*s.range) continue;
+      if(s.disc>o.disc){ o.disc=s.disc; o.discBy=t; } o.sellUp=Math.max(o.sellUp,s.sellUp||0); } }
   for(const t of towers){ const s=t.stats; if(!s) continue;
     if(TOWERS[t.type].support){ for(const o of towers){ if(o===t || !o.stats || !o.stats.dmg) continue; const dx=o.x-t.x, dz=o.z-t.z; if(dx*dx+dz*dz>s.range*s.range) continue;        // Radarturm: wirkt im Umkreis
         o.buffed=Math.max(o.buffed,s.buff); o.rb=Math.max(o.rb,s.supRange); o.rr=Math.max(o.rr,s.supRate); o.rc=Math.max(o.rc,s.supCrit); o.rs=1; o.ra=Math.max(o.ra,s.supAp); } }
@@ -282,16 +290,17 @@ function canUp(t,m,p){
 }
 function upgrade(t,path){
   if(!t.members || TOWERS[t.type].wall) return;
-  if(NET.client){ const m0=upMember(t,path); if(m0&&canUp(t,m0,path)){ if(state.gold<tierCost(t.type,m0.lv[path]+1)) toast('Nicht genug Gold'); else { netSend({t:'cmd',a:'up',id:t.id,p:path}); buzz(20); } } return; }
+  if(NET.client){ const m0=upMember(t,path); if(m0&&canUp(t,m0,path)){ if(state.gold<upCost(t,m0.lv[path]+1)) toast('Nicht genug Gold'); else { netSend({t:'cmd',a:'up',id:t.id,p:path}); buzz(20); } } return; }
   const m = upMember(t,path);
   if(!m || !canUp(t,m,path)) return;
-  const cost=tierCost(t.type,m.lv[path]+1); if(state.gold<cost){ toast('Nicht genug Gold'); return; }
+  const cost=upCost(t,m.lv[path]+1); if(state.gold<cost){ toast('Nicht genug Gold'); return; }
+  if(t.discBy) t.discBy.saved=(t.discBy.saved||0)+tierCost(t.type,m.lv[path]+1)-cost;
   state.gold-=cost; m.spent+=cost; m.lv[path]++; buildTowerMesh(t); recalcAll();
   const col=THEME.pathColors[path], p=new THREE.Vector3(t.x,0,t.z), tier=m.lv[path];
   emit({k:'col',x:t.x,z:t.z,c:col}); column(p,col,tier>=4?1.5:1); pulse(p,col,1+tier*.25); burst(new THREE.Vector3(t.x,t.topY,t.z),col,10+tier*4); sfx('up'); buzz(tier>=4?[20,40,30]:20);
   showSel(); updateUI();
 }
-const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*.7):spentOf(t);
+const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*Math.min(1,.7+(t.sellUp||0))):spentOf(t);
 function removeTower(t){
   craftDrop(t);
   scene.remove(t.group); disposeGroup(t.group); gset(t.c,t.r,null); const i=towers.indexOf(t); if(i>=0) towers.splice(i,1);
@@ -320,7 +329,7 @@ function fuse(a,b){
   if(!canFuse(a,b)) return false;
   if(state.gold<FUSE_COST){ toast(`Die Fusion kostet ${FUSE_COST} Gold`); return false; }
   if(NET.client){ netSend({t:'cmd',a:'fuse',id:a.id,id2:b.id}); return true; }
-  state.gold-=FUSE_COST;
+  state.gold-=FUSE_COST; a.earned=(a.earned||0)+(b.earned||0); a.saved=(a.saved||0)+(b.saved||0);
   scene.remove(b.group); disposeGroup(b.group); towers.splice(towers.indexOf(b),1);
   for(const m of b.members){ if(m.base){ const o=gget(m.c,m.r); if(o) o.owner=a; } else addBase(a,m); a.members.push(m); }
   buildTowerMesh(a);
@@ -448,7 +457,8 @@ function damage(e,dmg,bonusGold,dot){
       const R=ENEMIES.arv.revive, rv=enemies.find(a=>a.type==='arv'&&!a.dead&&a.charge>0&&(a.pos.x-e.pos.x)**2+(a.pos.z-e.pos.z)**2<=R*R);
       if(rv){ rv.charge--; e.revived=true; e.hp=e.maxHp*.5; e.burnT=e.poisT=0; floatText(hitPoint(e),'geborgen',0xffb300,1.1); column(e.pos,0xffb300,.8); beam(hitPoint(rv),hitPoint(e),0xffb300,.02,.4); return; } }
     let g=e.def.bounty+(bonusGold||0)+(HG('hunt')?1+Math.floor(heroLvl()/2):0); const hp=hitPoint(e);
-    for(const t of towers){ const s=t.stats; if(s&&s.supBounty){ const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz<=s.range*s.range){ g+=s.supBounty; break; } } }
+    for(const t of towers){ const s=t.stats; if(s&&s.supBounty){ const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz<=s.range*s.range){ g+=s.supBounty; t.earned=(t.earned||0)+s.supBounty; break; } } }
+    if(isBoss(e)) for(const t of towers){ const s=t.stats; if(s&&s.bossGold){ gainTo(t.owner,s.bossGold); t.earned=(t.earned||0)+s.bossGold; floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'Prämie +'+s.bossGold,THEME.gold,1.5); } }
     gain(g); floatText(hp,'+'+g,THEME.gold,isBoss(e)?1.8:1);
     { const hh=HG('hunt'); if(hh&&hh.placed) fly(hp,new THREE.Vector3(hh.t.x,.9,hh.t.z)); }
     burst(hp,bonusGold?THEME.gold:THEME.enemies[e.type].color,isBoss(e)?26:10);

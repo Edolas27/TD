@@ -15,7 +15,7 @@ const TOWERS = {            // cat: 'w' = Reiter Waffen, 'b' = Reiter Bauten
   pak:    { name:'Pak',           cost:120, dmg:190, range:4.2, rate:2.7, speed:26, ap:1, big:1.5, cat:'w', desc:'Panzerabwehrkanone: langsamer, sehr starker Einzelschuss, durchschlägt Panzerung. Trifft keine Flieger.' },
   tesla:  { name:'Blitzwerfer',   cost:90,  dmg:15, range:2.6, rate:.45,  hitscan:true, chain:3, shieldX:3, air:1, cat:'w', desc:'Stromschlag springt auf mehrere Gegner über und baut Schilde dreimal so schnell ab.' },
   wall:   { name:'Mauer',         cost:5,   wall:true, cat:'b', desc:'Kein Angriff. Gedrückt halten und ziehen baut eine ganze Reihe.' },
-  bank:   { name:'Bank',          cost:90,  bank:true, income:12, cat:'b', desc:'Kein Angriff. Zahlt während jeder Welle laufend Gold aus.' },
+  bank:   { name:'Bank',          cost:90,  bank:true, income:18, cat:'b', desc:'Kein Angriff. Zahlt während jeder Welle laufend Gold aus. Pfad Handel: Rabatt und Abschussgold im Umkreis.' },
   radar:  { name:'Radarturm',     cost:70,  support:true, range:2.5, see:1, cat:'b', desc:'Kein Angriff. Türme in seinem Umkreis sehen getarnte Gegner.' },
   air:    { name:'Flugplatz',     cost:160, dmg:18, range:2.3, rate:.22, speed:22, air:1, craft:'plane', noFuse:1, cat:'w', desc:'Startbasis: Ein Flugzeug kreist über der Karte und greift an, was unter seiner Bahn liegt. Ausbauten bringen neue Flugbahnen.' },
   heli:   { name:'Heliport',      cost:140, dmg:22, range:2.3, rate:.4,  speed:20, air:1, craft:'heli',  noFuse:1, cat:'w', desc:'Ein Kampfhubschrauber schwebt über einem Punkt, den du selbst setzt.' },
@@ -144,8 +144,9 @@ const PATHS = {
     PD('Fernzünder',  ['Sensorzünder','Fernzünder','Luftmine','Lenkmine','Schwarmminen'],              {range:[.5,.8,1.1,1.4,1.8], crit:[0,.15,.18,.22,.25], air:[0,0,1,1,1], chain:[0,0,0,2,3], buff:[0,0,0,0,.15]}),
   ],
   bank: [
-    PD('Tresor', ['Sparschwein','Tresor','Schatzkammer','Goldspeicher','Staatsschatz'], {income:[8,20,36,58,90]}),
-    PD('Zinsen', ['Sparbuch','Zinsen','Anlagefonds','Börsenhändler','Goldesel'],        {interest:[.02,.03,.04,.05,.07], icap:[20,40,70,110,160]}),
+    PD('Tresor', ['Sparschwein','Tresor','Schatzkammer','Goldspeicher','Staatsschatz'], {income:[12,30,56,95,155]}),
+    PD('Zinsen', ['Sparbuch','Zinsen','Anlagefonds','Börsenhändler','Goldesel'],        {interest:[.05,.06,.08,.10,.12], icap:[30,55,90,140,200]}),
+    PD('Handel', ['Marktstand','Händler','Kontor','Handelshaus','Monopol'],             {range:[2.2,2.4,2.6,2.8,3.2], disc:[.05,.08,.11,.14,.18], sellUp:[0,.1,.15,.2,.3], supBounty:[0,0,1,2,3], bossGold:[0,0,0,0,150]}),
   ],
 };
 /* Fusionsnamen je Pfad-Kombination (Bitmaske: Pfad1=1, Pfad2=2, Pfad3=4, Pfad4=8) */
@@ -163,6 +164,7 @@ const FUSION = {
   arty:  {3:'Donnerbatterie',5:'Präzisionshammer',9:'Eisenregen',6:'Zielbatterie',10:'Splitterbatterie',12:'Zielregen',7:'Feuerleitbatterie',11:'Bergbrecher',13:'Präzisionssturm',14:'Flächenfeuer',15:'Jüngstes Gericht'},
   radar: {3:'Leitradar',5:'Zielradar',9:'Lageradar',6:'Feuerleitstand',10:'Führungsposten',12:'Zielposten',7:'Gefechtszentrale',11:'Stabsquartier',13:'Aufklärungszentrale',14:'Leitzentrale',15:'Oberkommando'},
   miner: {3:'Schnellsprenger',5:'Klebesprenger',9:'Fernsprenger',6:'Haftverleger',10:'Fernverleger',12:'Haftzünder',7:'Sperrverband',11:'Minenkommando',13:'Sprengmeisterei',14:'Sperrkommando',15:'Minenhölle'},
+  bank:  {3:'Zentralbank',5:'Handelsbank',6:'Börse',7:'Weltbank'},
   sniper:{3:'Kampfbüchse',5:'Bohrkanone',9:'Goldkaliber',6:'Nadellanze',10:'Goldregen',12:'Goldspiess',7:'Durchbrecher',11:'Scharfrichter',13:'Königsmacher',14:'Schatzlanze',15:'Letztes Wort'},
 };
 const TIER_COST = [.8,1.3,2,3.2,5], MAX_TIER = 5, SIDE_TIER = 2, ROMAN = ['','I','II','III','IV','V'], FUSE_BONUS = .15, FUSE_COST = 4000, FUSE_MAX = 3;
@@ -261,7 +263,7 @@ const MAPS = [
 ];
 
 const ADDK = ['range','splash','slow','dur','income'];
-const SKEYS = ['burn','pois','multi','cluster','air','stun','pierce','bounty','knock','big','crit','chain','mark','buff','see','ap','shred','exec','ramp','aura','interest','icap','supRange','supRate','supCrit','supAp','heal','supBounty','cap','wide','airOnly','shieldX'];
+const SKEYS = ['burn','pois','multi','cluster','air','stun','pierce','bounty','knock','big','crit','chain','mark','buff','see','ap','shred','exec','ramp','aura','interest','icap','supRange','supRate','supCrit','supAp','heal','supBounty','cap','wide','airOnly','shieldX','disc','sellUp','bossGold'];
 /* Werte eines Turms aus seinen Pfadstufen lv = [a,b,c,d] */
 function lvStats(type,lv){
   const b = TOWERS[type], s = {dmg:b.dmg||0,range:b.range||0,rate:b.rate||1,splash:b.splash||0,slow:b.slow||0,dur:b.slowDur||0,income:b.income||0};
@@ -288,7 +290,8 @@ const FX_TXT = {
   exec:b=>`erledigt Gegner unter ${pct(b)} % Leben`, ramp:b=>`Dauerfeuer bis +${pct(b)} % Schaden`, stun:b=>`betäubt mit ${pct(b)} % Chance`,
   multi:b=>`${b} Ziele gleichzeitig`, cluster:b=>`${b} Streubomben`, pierce:b=>`durchschlägt ${b} weitere Gegner`, bounty:b=>`+${b} Gold pro Abschuss`,
   income:b=>`${b} Gold pro Welle (laufend)`, supRange:b=>`Türme im Umkreis +${pct(b)} % Reichweite`, supRate:b=>`Türme im Umkreis feuern ${pct(b)} % schneller`,
-  supCrit:b=>`Türme im Umkreis: ${pct(b)} % kritische Treffer`, heal:b=>`repariert die Basis: +${b} Leben pro Welle`, supBounty:b=>`+${b} Gold pro Abschuss im Umkreis`, cap:b=>`bis zu ${b} Minen gleichzeitig`, interest:b=>`${pct(b)} % Zinsen pro Welle`,
+  supCrit:b=>`Türme im Umkreis: ${pct(b)} % kritische Treffer`, heal:b=>`repariert die Basis: +${b} Leben pro Welle`, supBounty:b=>`+${b} Gold pro Abschuss im Umkreis`, cap:b=>`bis zu ${b} Minen gleichzeitig`, interest:b=>`${pct(b)} % Zinsen pro Welle`, icap:b=>`Zins höchstens ${b} Gold`,
+  disc:b=>`Ausbauten im Umkreis ${pct(b)} % billiger`, sellUp:b=>`Verkauf im Umkreis während der Welle +${pct(b)} % Erlös`, bossGold:b=>`${b} Gold Prämie pro besiegtem Boss`,
 };
 const FLAGS = ['ap','see','air','shred','aura','knock','supAp','wide'];
 /* Beschreibt, was eine Stufe bringt: neue Fähigkeiten zuerst, dann bessere Werte */
