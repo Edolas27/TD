@@ -14,6 +14,7 @@ setInterval(()=>{ if(document.hidden && NET.host){ const now=performance.now(), 
 function loop(now){
   requestAnimationFrame(loop);
   if(state.tut) tutTick();
+  { const im=!!state.menu&&!state.started&&!ov.classList.contains('hide'); if(document.body.classList.contains('inmenu')!==im) document.body.classList.toggle('inmenu',im); }
   routeTick(Math.min(.05,Math.max(0,(now-last)/1000))); fuseTick(Math.min(.05,Math.max(0,(now-last)/1000))); if(((now/400)|0)!==((last/400)|0)) wallLinks(); { const hb=$('hintb'), on=!!state.setPt&&!state.menu; if(hb.hidden===on){ hb.hidden=!on; document.body.classList.toggle('pick',on); } if(on){ const tx=state.setPt.type==='heli'?'Tippe auf die Karte: Hier schwebt der Hubschrauber':'Tippe auf die Karte: Hierhin fliegt das Flugzeug und zurück'; if(hb.textContent!==tx) hb.textContent=tx; } }
   const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now; clock+=dt;
   step(dt);

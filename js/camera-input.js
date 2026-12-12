@@ -312,9 +312,10 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'&&!NET.on){ e.preventDefault(); let t; while((t=undo.pop())){ if(towers.includes(t)&&t.members.length===1&&t.members[0].lv.every(v=>!v)){ sell(t,false,true); break; } } return; }
   if(k==='p'){ state.paused?resume():showPause(); return; }
+  if(k==='escape' && (state.paused || (NET.on && !ov.classList.contains('hide') && card.dataset.w==='pause'))){ resume(); return; }
   if(state.paused) return;
   const keys=barKeys(), n=parseInt(e.key,10); if(n>=1&&n<=keys.length){ setBuild(keys[n-1]); return; }
-  if(k==='escape'){ if(state.build) setBuild(null); else if(state.aim||state.fuse){ state.aim=false; state.fuse=null; showSel(); updateUI(); } else deselect(); }
+  if(k==='escape'){ if(state.build) setBuild(null); else if(state.aim||state.fuse){ state.aim=false; state.fuse=null; showSel(); updateUI(); } else if(state.sel) deselect(); else showPause(); }
   if(k===' '){ e.preventDefault(); startWave(); }
   if(k==='x' && MAP.mode==='maze') setBuild('raze');
   if(k==='tab'){ e.preventDefault(); state.tab=state.tab==='w'?'b':'w'; buildBar(); updateUI(); }

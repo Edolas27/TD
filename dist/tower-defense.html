@@ -378,6 +378,99 @@ body.rail .tb .k{position:absolute;z-index:1} body.rail .tb .n{text-shadow:0 1px
 
 .fprev{margin:8px 10px 2px;padding:8px 10px;border-radius:10px;background:rgba(111,208,255,.1);border:1px solid rgba(111,208,255,.35);font-size:13px;line-height:1.35}
 .fprev>div{margin-bottom:6px}.fprev small{opacity:.75}
+
+/* ---------- Menü im Vollbild (Aufbau wie in Bloons) ---------- */
+#ov.fullm{padding:0;background:linear-gradient(#0b0e08d9,#0b0e08f2)}
+#ov.fullm.homem{background:linear-gradient(#0b0e0866,#0b0e0800 30%,#0b0e0800 55%,#0b0e08cc)}
+body.inmenu #top,body.inmenu #bottom,body.inmenu #panel,body.inmenu #rot{visibility:hidden}
+.card.full{width:100%;height:100%;max-height:none;border:0;border-radius:0;background:none;box-shadow:none;animation:none;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 18px)}
+.card.full::before,.card.full::after{display:none}
+.card.full>*{width:100%;max-width:1120px;margin-left:auto;margin-right:auto;flex:none}
+.hm-ic{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--txt);border:1px solid #ffffff30;border-bottom:4px solid #000a;background:linear-gradient(#3f4a33,#262d1f);box-shadow:inset 0 1px 0 #ffffff30}
+.hm-ic svg{width:26px;height:26px;pointer-events:none} .hm-ic[disabled]{opacity:.3}
+.hm-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hm-rank{flex:0 1 420px;min-width:0;text-align:left;padding:0;background:none;border:0;color:inherit} .hm-rank *{pointer-events:none}
+.hm-tr{display:flex;align-items:center;gap:10px}
+.hm-med{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#0009;border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}
+.hm-med i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#e0a92e)}
+.card.full .hm-title{margin-top:10px;max-width:560px}
+.card.full .hm-mid{display:flex;justify-content:center;gap:10px;margin-top:auto;max-width:560px}
+.hm-chip{flex:1 1 0;min-width:0;text-align:left;padding:10px 14px;border-radius:14px;color:var(--txt);border:1px solid #ffffff24;border-bottom:4px solid #000a;background:linear-gradient(#ffffff22,#ffffff0b),#1c2117e6;box-shadow:inset 0 1px 0 #ffffff30}
+.hm-chip b{display:block;font-size:16px} .hm-chip small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-chip *,.hm-round *,.hm-play *,.mtab *{pointer-events:none}
+.hm-bottom{display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2.2vw,26px);padding-top:16px}
+.hm-round{width:clamp(74px,11vw,112px);background:none;border:0;color:var(--txt);text-align:center;padding:0}
+.hm-round .ri{display:grid;place-items:center;width:clamp(62px,8.4vw,88px);height:clamp(62px,8.4vw,88px);margin:0 auto 6px;border-radius:50%;overflow:hidden;border:3px solid #55623f;border-bottom-width:6px;background:radial-gradient(circle at 50% 30%,#4a573a,#20261a);box-shadow:0 6px 0 #0b0e08,inset 0 2px 0 #ffffff30}
+.hm-round .ri img{width:100%;height:100%;object-fit:cover} .hm-round .ri svg{width:52%;height:52%;color:#ffe9a8}
+.hm-round b{display:block;font-size:14px} .hm-round small{display:block;color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-play{width:clamp(170px,26vw,300px);height:clamp(84px,12vw,120px);margin:0 clamp(4px,1.5vw,18px);border-radius:26px;border:4px solid #7a5a12;border-bottom-width:10px;color:#241a04;
+  background:repeating-linear-gradient(-45deg,#0000 0 22px,#0000001f 22px 44px),linear-gradient(#ffd96a,#f0a91e);box-shadow:0 8px 0 #0b0e08,0 0 40px #ffc23d55,inset 0 3px 0 #fff6}
+.hm-play b{font-size:clamp(28px,4.4vw,46px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 0 #fff5}
+.hm-play:active{transform:translateY(4px);border-bottom-width:6px}
+.hm-ver{color:var(--mut);text-align:center;font-size:12px;margin-top:10px}
+.card.full .mhead{display:flex;align-items:center;gap:14px;text-align:left;padding:10px 14px}
+.mhead>div:nth-child(2){flex:1;min-width:0} .mhead h1{font-size:clamp(24px,4vw,38px)!important;letter-spacing:0!important;line-height:1.15} .mhead p{font-size:13.5px!important;margin-top:2px!important}
+.mhead>i{width:1px}
+.mmode{display:flex;gap:6px} .mmode .opt{padding:9px 14px;font-weight:800;font-size:14px;text-align:center}
+.mtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.mtab{padding:9px 10px;border-radius:14px 14px 4px 4px;color:var(--mut);background:#ffffff0d;border:1px solid var(--line);border-bottom:4px solid #0008;text-align:center}
+.mtab b{display:block;font-size:17px;color:var(--txt)} .mtab small{display:block;font-size:12px}
+.mtab.on{background:var(--acc);border-color:#0000;color:#3a3320} .mtab.on b{color:#1b1b1b}
+.card.full .mpager{display:flex;align-items:center;gap:10px;margin-top:12px;flex:1 1 auto;min-height:0}
+.grid.maps6{flex:1;grid-template-columns:repeat(3,1fr);gap:12px;align-content:center}
+.grid.maps6 .opt{padding:10px} .grid.maps6 .opt img{aspect-ratio:16/10;object-fit:cover} .grid.maps6 .opt b{font-size:17px}
+.grid.maps6 .rnd{align-items:center;justify-content:center;text-align:center;border-style:dashed;border-color:#ffffff30} .rnd .q{font-size:54px;font-weight:900;color:var(--acc);line-height:1}
+.mfoot{text-align:center;margin:10px auto 0!important;font-size:12.5px}
+.card.full .mgo{display:flex;gap:18px;align-items:stretch;margin-top:14px;flex:1 1 auto;min-height:0}
+.mgoimg{flex:0 1 40%;min-width:0;width:40%;height:auto;align-self:center;object-fit:contain;border-radius:16px;border:2px solid #3d4732;background:#0006}
+.mdiffs{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mdiff{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:14px 8px}
+.mdiff b{font-size:24px!important} .mdiff small{font-size:14px!important} .mdiff .mm{margin-top:8px;color:var(--txt)!important;font-weight:700}
+.mmed{width:44px;height:44px;border-radius:50%;margin-bottom:8px;box-shadow:inset 0 -5px 0 #0004,inset 0 3px 0 #fff6,0 3px 0 #0008}
+.card.full .mhero{display:grid;grid-template-columns:minmax(240px,1fr) 1.3fr;gap:16px;margin-top:14px;flex:1 1 auto;min-height:0}
+.mhlist{display:flex;flex-direction:column;gap:8px;overflow:auto;padding-right:4px} .mhlist .opt{display:flex;align-items:center;gap:10px} .mhlist img{width:56px;height:56px;flex:none}
+.mhbig{overflow:auto;padding:16px;border-radius:16px;background:#12160ecc;border:2px solid #3d4732;text-align:center}
+.mhbig canvas,.mhbig>img{width:min(240px,60%);height:auto;aspect-ratio:1} .mhbig h2{font-size:26px;margin:4px 0} .mhbig p{text-align:left;color:#cfd6c2;margin:8px 0;line-height:1.35} .mhbig .chk{justify-content:center}
+.card.full .mset{max-width:620px;overflow:auto;margin-top:12px;padding:4px 16px 16px;border-radius:16px;background:#12160ecc;border:2px solid #3d4732}
+@media (max-width:700px){
+  .hm-top{flex-direction:column;align-items:stretch} .hm-rank{flex:none} .hm-tr{justify-content:space-between}
+  .hm-bottom{flex-wrap:wrap} .hm-play{order:2;width:100%;margin:10px 0 0} .hm-round{flex:1 1 0;width:auto}
+  .mhead .mmode{display:none} .mhead{gap:10px}
+  .grid.maps6{grid-template-columns:repeat(2,1fr);align-content:start;overflow:auto} .card.full .mpager{align-items:stretch}
+  .card.full .mgo{flex-direction:column} .mgoimg{flex:none;width:70%;max-height:24vh} .mdiffs{grid-template-columns:1fr} .mdiff{flex-direction:row;justify-content:flex-start;gap:12px;text-align:left} .mdiff .mm{margin:0 0 0 auto} .mmed{margin:0;width:36px;height:36px}
+  .card.full .mhero{grid-template-columns:1fr;overflow:auto} .mhlist{flex-direction:row;overflow-x:auto;flex:none} .mhlist .opt{flex:0 0 190px} .mhbig{overflow:visible}
+  .mtabs.withmode{grid-template-columns:repeat(3,1fr)}
+}
+.mmode2{display:none} @media (max-width:700px){ .mmode2{display:flex;gap:6px;margin-top:10px} .mmode2 .opt{flex:1;text-align:center;font-weight:800;padding:9px} }
+@media (max-width:700px){ .mdiff{display:grid!important;grid-template-columns:auto 1fr auto;column-gap:12px;row-gap:0;text-align:left;align-items:center;justify-items:start;padding:12px 14px}
+  .mdiff .mmed{grid-row:1/4} .mdiff b,.mdiff small{grid-column:2} .mdiff .mm{grid-column:3;grid-row:1/4;margin:0} }
+
+/* Im Spiel bleiben oben nur Auto, Tempo und das Zahnrad: alles andere steckt im Menü */
+#bSound,#bFull,#bHome,#bMore,body.phone #bMore{display:none!important}
+/* Fenster, die aus dem Hauptmenü geöffnet werden (Lexikon, Artefakte, Ränge, Ton, Koop), füllen den Bildschirm wie die Menüseiten */
+.card.mwin,body.skin .card.mwin{width:min(1120px,100%);height:100%;max-height:100%}
+/* Menü im Spiel: zwei Spalten, damit alles ohne Scrollen sichtbar ist */
+.card[data-w=pause]{width:min(680px,100%)}
+.card[data-w=pause] .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px} .card[data-w=pause] .pgrid .go{margin:0;height:46px;font-size:14.5px} .card[data-w=pause] .pgrid p{grid-column:1/-1}
+@media (max-width:480px){ .card[data-w=pause] .pgrid{grid-template-columns:1fr} }
+/* Handy im Querformat: wenig Höhe, alles kompakter */
+@media (max-height:520px){
+  .card.full,body.skin .card.full,body.skin.phone .card.full{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+  body.skin .card.full[data-w=menu] .hm-title{padding:8px 12px 8px;max-width:330px} body.skin .card.full[data-w=menu] .hm-title h1{font-size:34px} body.skin .card.full[data-w=menu] .hm-title p{display:none}
+  .hm-top{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 8px);padding:0 calc(env(safe-area-inset-right) + 14px) 0 calc(env(safe-area-inset-left) + 14px);pointer-events:none;max-width:none!important} .hm-top>*{pointer-events:auto}
+  .hm-rank{flex:0 1 250px;transform-origin:0 0;transform:scale(.82)} .hm-med{padding:6px 10px;font-size:12.5px} .hm-ic{width:44px;height:44px}
+  .card.full .hm-title{margin-top:44px}
+  .card.full .hm-mid{max-width:420px;gap:8px} .hm-chip{padding:6px 12px} .hm-chip b{font-size:14px} .hm-chip small{font-size:11.5px}
+  .hm-bottom{padding-top:8px;align-items:center} .hm-round .ri{width:56px;height:56px;margin-bottom:3px;border-bottom-width:4px} .hm-round b{font-size:12.5px} .hm-round small{display:none}
+  .hm-play{height:68px;border-bottom-width:7px;border-radius:20px} .hm-play b{font-size:28px} .hm-ver{display:none}
+  .card.full .mhead{padding:6px 10px} body.skin .card.full[data-w=menu] .mhead h1{font-size:22px} body.skin .card.full[data-w=menu] .mhead p{display:none}
+  .mtabs{margin-top:8px} .mtab{padding:5px 8px;display:flex;align-items:baseline;justify-content:center;gap:8px} .mtab b{font-size:15px}
+  .card.full .mpager{margin-top:8px} .grid.maps6{grid-template-columns:repeat(4,1fr);gap:8px;align-content:start;overflow:auto} .grid.maps6 .opt{padding:6px} .grid.maps6 .opt img{aspect-ratio:16/8} .grid.maps6 .opt b{font-size:14px} .grid.maps6 .opt small{font-size:11.5px} .rnd .q{font-size:30px}
+  .mfoot{display:none} .card.full .mgo{margin-top:8px;gap:12px} .mdiff{padding:8px 6px} .mdiff b{font-size:19px!important} .mdiff small{font-size:12.5px!important} .mmed{width:30px;height:30px;margin-bottom:4px}
+  .card.full .mhero{margin-top:8px;gap:10px} .mhlist img{width:40px;height:40px} .mhbig{padding:10px} .mhbig canvas.spin,.mhbig>img{width:110px;float:left;margin-right:12px} .mhbig h2{text-align:left}
+  .card[data-w=pause] .pgrid .go{height:40px}
+}
 </style>
 <style>
 /* =====================================================================
@@ -578,6 +671,13 @@ body.skin.phone #coach{transform:translateX(-50%)}
 
 /* Spezialisten grösser zeigen, damit sich die Details lohnen */
 .grid.heroes img,.grid.heroes .ic{width:96px;height:96px} .lgrid.wide .lt img,.lgrid.wide .lt .ic{max-width:170px}
+/* Menü im Vollbild: kein Fensterrahmen, die Karte scheint durch */
+body.skin .card.full,body.skin.phone .card.full{background:none;border:0;border-radius:0;box-shadow:none;outline:0;animation:none;transform:none;
+  padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 18px)}
+body.skin .card.full::before,body.skin .card.full::after{display:none}
+body.skin .card.full[data-w=menu] .mtitle{margin:0 auto}
+body.skin .card.full[data-w=menu] .mhead h1{font-size:clamp(22px,3.6vw,36px)} body.skin .card.full[data-w=menu] .mhead p{margin-top:4px;font-size:11.5px;padding:3px 9px}
+.mhbig canvas.spin{position:static;inset:auto;display:block;margin:0 auto;touch-action:auto;width:min(240px,60%);height:auto;aspect-ratio:1;filter:drop-shadow(0 6px 4px #000b)}
 </style>
 </head>
 <body>
@@ -590,7 +690,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
   <button class="btn" id="bAuto" title="Nächste Welle automatisch starten">Auto</button>
   <button class="btn" id="bSpeed" title="Spielgeschwindigkeit (+ / −)">1×</button>
   <button class="btn" id="bSound" title="Ton einstellen" aria-label="Ton einstellen">♪</button>
-  <button class="btn" id="bMenu" title="Pause und Menü (P)">❚❚</button>
+  <button class="btn" id="bMenu" title="Menü und Pause (Esc oder P)" aria-label="Menü"><svg viewBox="0 0 24 24" width="22" height="22" style="pointer-events:none;vertical-align:middle"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   <button class="btn" id="bFull" title="Vollbild (F)">⛶</button>
   <button class="btn" id="bHome" title="Zurück ins Startmenü">⌂</button>
   <button class="btn" id="bMore" title="Mehr" aria-label="Mehr">☰</button>
@@ -619,7 +719,7 @@ body.skin.phone #coach{transform:translateX(-50%)}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='12.12. – 59', GAME_NAME='Crossfire';</script>
+<script>const VERSION='12.12. – 60', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -4365,9 +4465,10 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'&&!NET.on){ e.preventDefault(); let t; while((t=undo.pop())){ if(towers.includes(t)&&t.members.length===1&&t.members[0].lv.every(v=>!v)){ sell(t,false,true); break; } } return; }
   if(k==='p'){ state.paused?resume():showPause(); return; }
+  if(k==='escape' && (state.paused || (NET.on && !ov.classList.contains('hide') && card.dataset.w==='pause'))){ resume(); return; }
   if(state.paused) return;
   const keys=barKeys(), n=parseInt(e.key,10); if(n>=1&&n<=keys.length){ setBuild(keys[n-1]); return; }
-  if(k==='escape'){ if(state.build) setBuild(null); else if(state.aim||state.fuse){ state.aim=false; state.fuse=null; showSel(); updateUI(); } else deselect(); }
+  if(k==='escape'){ if(state.build) setBuild(null); else if(state.aim||state.fuse){ state.aim=false; state.fuse=null; showSel(); updateUI(); } else if(state.sel) deselect(); else showPause(); }
   if(k===' '){ e.preventDefault(); startWave(); }
   if(k==='x' && MAP.mode==='maze') setBuild('raze');
   if(k==='tab'){ e.preventDefault(); state.tab=state.tab==='w'?'b':'w'; buildBar(); updateUI(); }
@@ -4570,8 +4671,8 @@ function toast(msg,ms){ if(state.acting) return; const t=$('toast'); t.textConte
 
 /* ---------- Menüs ---------- */
 const card=$('card'), ov=$('ov');
-const CARD_KIND = [[/class="mtitle"/,'menu'],[/<h1>Lexikon/,'lex'],[/<h1>Pause/,'pause'],[/<h1>Ausrüstung/,'arts'],[/<h1>(Lobby|Mehrspieler)/,'net'],[/<h1>Gewonnen/,'win'],[/<h1>Basis gefallen/,'over'],[/<h1>Anleitung/,'help']];
-function openCard(html,wide){ if(state.booted) setTimeout(layout,0); card.className='card'+(wide?' wide':''); card.dataset.w=(CARD_KIND.find(k=>k[0].test(html.slice(0,400)))||[0,'dlg'])[1]; card.innerHTML=html; card.scrollTop=0; ov.classList.remove('hide'); }
+const CARD_KIND = [[/class="mtitle/,'menu'],[/<h1>Lexikon/,'lex'],[/<h1>(Pause|Menü)</,'pause'],[/<h1>Ausrüstung/,'arts'],[/<h1>(Lobby|Mehrspieler)/,'net'],[/<h1>Gewonnen/,'win'],[/<h1>Basis gefallen/,'over'],[/<h1>Anleitung/,'help']];
+function openCard(html,wide){ ov.classList.remove('fullm','homem'); const mw=state.menu&&!state.started; if(state.booted) setTimeout(layout,0); card.className='card'+(wide?' wide':''); card.dataset.w=(CARD_KIND.find(k=>k[0].test(html.slice(0,400)))||[0,'dlg'])[1]; card.innerHTML=html; card.scrollTop=0; if(mw) card.classList.add('mwin'); ov.classList.remove('hide'); }
 const mapThumbs={};
 function mapThumb(m){
   if(mapThumbs[m.id]) return mapThumbs[m.id];
@@ -4596,7 +4697,9 @@ function showRanks(){
   h+=`</div><button class="go stick" id="rBack">Zurück</button>`;
   openCard(h,true); card.scrollTop=0; const el=card.querySelector('.rrow.mine'); if(el) el.scrollIntoView({block:'center'});
 }
-function showMenu(){
+let menuPage='home', menuLvl='', menuPgI=0;
+function showMenu(pg){
+  if(pg) menuPage=pg; else if(state.started) menuPage='home';
   if(NET.on) netClose();
   if(state.booted){ tutEnd0(); if(state.started && !state.over){ award(false); if(!state.tut && MAP && state.wave>(bests[MAP.id]||0)){ bests[MAP.id]=state.wave; save(); } } } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
   const LVO={leicht:0,mittel:1,schwer:2}, maps=MAPS.filter(m=>m.mode===prefs.mode).sort((a,b)=>LVO[a.level]-LVO[b.level]); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;      // nach Stufe geordnet
@@ -4605,34 +4708,58 @@ function showMenu(){
   if(prefs.unlockAll){ delete prefs.unlockAll; save(); } if(!heroOpen(prefs.hero)) prefs.hero='hunt'; if(!mapOpen(m)) { prefs.map=maps.find(mapOpen).id; return showMenu(); }
   const medal = x => `<span class="med">${Object.keys(DIFFS).map(d=>`<i title="${MEDAL[d][0]}: ${DIFFS[d].name}" style="${(wins[x.id]||[]).includes(d)?'background:'+MEDAL[d][1]:''}"></i>`).join('')}</span>`;
   const stars = k => { const l=mastery(k); return `<small><span class="stars">${'★'.repeat(l)}<span style="opacity:.25">${'★'.repeat(5-l)}</span></span> Meisterstufe ${l}${l>1?` · Fähigkeit lädt ${(l-1)*4} % schneller`:''}</small>`; };
-  openCard(`<div class="mtitle"><h1>${GAME_NAME}</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
-  ${rankBar()}
-  <button class="a" id="mRanks" style="margin:6px 0 0;height:34px">Alle Ränge ansehen</button>
-  <h2>Modus</h2>
-  <div class="seg">
-    <button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze"><b>Labyrinth</b><small>Offenes Feld: Du baust den Weg der Gegner selbst.</small></button>
-    <button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track"><b>Strecke</b><small>Fester Weg: Türme stehen daneben.</small></button>
-  </div>
-  <h2>Karte</h2>
-  <div class="grid">${maps.map(x=>mapOpen(x)?`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}${medal(x)}</b><small>Stufe: ${x.level} · ${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}</small></button>`
-    :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level} · gesperrt<br>Braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}<button class="opt" data-map="?"><b>Zufallskarte</b><small>lost eine deiner offenen Karten aus</small></button></div>
-  <p class="sub" style="margin:6px 0 0;font-size:12px">Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>
-  <h2>Schwierigkeit</h2>
-  <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
-  <h2>Spezialist</h2>
-  <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${k===prefs.hero&&thumbR?`<canvas class="spin" id="heroSpin" data-h="${k}" width="192" height="192" style="width:96px;height:96px"></canvas>`:imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
-    :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
-  <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Spezialist setzt seine Fähigkeit automatisch ein</label>
-  <button class="go" id="mPlay">Spielen</button>
-  <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})${artNew()?` <i class="anew">${artNew()} NEU</i>`:''}</button>
-  <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
-  <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
-  <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
-  ${fsOk||standalone?'':fullHint()}
-  <button class="go sec" id="mSound" style="margin-top:8px">Ton einstellen${muted?' (aus)':''}</button>
-  ${(state.touch||(window.matchMedia&&matchMedia('(pointer:coarse)').matches))?'':`<button class="go sec" id="mDown" style="margin-top:8px">Offline-Version speichern</button><p class="sub" style="text-align:center;margin:4px 0 0;font-size:12px">Eine Datei zum Spielen ohne Internet. Bleibt auf dem heutigen Stand.</p>`}
-  <div id="mNew">${newHtml()}</div>
-  <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION} · Grafik ${HI?'hoch':'niedrig'}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
+  /* Menü im Vollbild: Startbildschirm, Kartenwahl (Reiter nach Stufe, sechs Karten pro Seite), Schwierigkeit, Spezialist, Einstellungen */
+  const touchDev=state.touch||(window.matchMedia&&matchMedia('(pointer:coarse)').matches), PG=menuPage, LV=['leicht','mittel','schwer'], LVN={leicht:'Leicht',mittel:'Mittel',schwer:'Schwer'};
+  const IC={ lex:'<svg viewBox="0 0 24 24"><path d="M4 5c3-1.5 5-1.5 8 0v14c-3-1.5-5-1.5-8 0zM20 5c-3-1.5-5-1.5-8 0v14c3-1.5 5-1.5 8 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+    art:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.700 6.700 19.600l1.100-6L3.400 9.400l6-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+    mp:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.200" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.600" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 20c.500-4 2.500-6 5.500-6s5 2 5.500 6M14.500 14.500c3-.800 6 .700 6.800 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>',
+    back:'<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>', fwd:'<svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
+  const head = (title,sub,back,extra) => `<div class="mtitle mhead"><button class="hm-ic" data-pg="${back}" aria-label="Zurück">${IC.back}</button><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${extra||'<i></i>'}</div>`;
+  let H;
+  if(PG==='map'){ if(!menuLvl || !maps.some(x=>x.level===menuLvl)) menuLvl=m.level; const all=maps.filter(x=>x.level===menuLvl), pages=Math.max(1,Math.ceil((all.length+1)/6)); menuPgI=Math.max(0,Math.min(pages-1,menuPgI)); const list=all.slice(menuPgI*6,menuPgI*6+6), rnd=list.length<6;
+    const tab=l=>{ const ms=maps.filter(x=>x.level===l), got=ms.reduce((n,x)=>n+(wins[x.id]||[]).length,0); return `<button class="mtab ${l===menuLvl?'on':''}" data-lvl="${l}"><b>${LVN[l]}</b><small>${got} / ${ms.length*3} Medaillen</small></button>`; };
+    H=`${head('Karte wählen','Tippe auf eine Karte, um weiterzugehen','home',`<div class="mmode"><button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track">Strecke</button><button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze">Labyrinth</button></div>`)}
+    <div class="mmode2"><button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track">Strecke</button><button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze">Labyrinth</button></div>
+    <div class="mtabs">${LV.filter(l=>maps.some(x=>x.level===l)).map(tab).join('')}</div>
+    <div class="mpager">${pages>1?`<button class="hm-ic" data-mpg="-1" ${menuPgI?'':'disabled'} aria-label="Vorige Seite">${IC.back}</button>`:''}
+    <div class="grid maps6">${list.map(x=>mapOpen(x)?`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}${medal(x)}</b><small>${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}</small></button>`
+      :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Gesperrt: braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}${rnd?`<button class="opt rnd" data-map="?"><span class="q">?</span><b>Zufallskarte</b><small>lost eine deiner offenen Karten aus</small></button>`:''}</div>
+    ${pages>1?`<button class="hm-ic" data-mpg="1" ${menuPgI<pages-1?'':'disabled'} aria-label="Nächste Seite">${IC.fwd}</button>`:''}</div>
+    <p class="sub mfoot">${pages>1?`Seite ${menuPgI+1} von ${pages} · `:''}Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>`; }
+  else if(PG==='go') H=`${head(m.name,`${prefs.mode==='maze'?'Labyrinth':'Strecke'} · Stufe ${m.level} · ${bests[m.id]?'Bestleistung: Welle '+bests[m.id]:'noch nicht gespielt'}`,'map')}
+    <div class="mgo"><img class="mgoimg" alt="" src="${mapThumb(m)}">
+    <div class="mdiffs">${Object.keys(DIFFS).map(k=>{ const got=(wins[m.id]||[]).includes(k); return `<button class="opt mdiff ${prefs.diff===k?'on':''}" data-diff="${k}"><i class="mmed" style="background:${MEDAL[k][1]}${got?'':';opacity:.3'}"></i><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben</small><small>Ziel: Welle ${DIFFS[k].goal}</small><small class="mm">${got?MEDAL[k][0]+' geholt':'gibt '+MEDAL[k][0]}</small></button>`; }).join('')}</div></div>
+    <p class="sub mfoot">Tippe auf eine Schwierigkeit, um zu starten. Spezialist: <b>${HEROES[prefs.hero].name}</b>${prefs.auto?' (Fähigkeit automatisch)':''}</p>`;
+  else if(PG==='hero'){ const k0=prefs.hero, hh=HEROES[k0];
+    H=`${head('Spezialist','Bleibt gewählt, bis du ihn änderst','home')}
+    <div class="mhero"><div class="mhlist">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].abil}</small></span></button>`
+      :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small></span></button>`).join('')}</div>
+    <div class="mhbig">${thumbR?`<canvas class="spin" id="heroSpin" data-h="${k0}" width="320" height="320"></canvas>`:imgTag(heroThumb(k0),THEME.heroes[k0])}<h2>${hh.name}</h2>${stars(k0)}
+      <p><b>Dauerwirkung:</b> ${hh.passive}</p><p><b>${hh.abil}:</b> ${hh.active}</p>
+      <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Fähigkeit automatisch einsetzen</label>
+      <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})${artNew()?` <i class="anew">${artNew()} NEU</i>`:''}</button></div></div>`; }
+  else if(PG==='set') H=`${head('Einstellungen','Gilt für alle Matches und wird gespeichert','home')}
+    <div class="mset"><h2>Ton</h2><button class="go sec" id="mSound" style="margin-top:0">Lautstärke einstellen${muted?' (Ton ist aus)':''}</button>
+    <h2>Anzeige</h2><div class="seg">${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}<button class="go sec" id="mNum" style="margin:0">Schadenszahlen: ${prefs.dmgNum===false?'aus':'an'}</button><button class="go sec" id="mShake" style="margin:0">Kamerawackeln: ${prefs.shake===false?'aus':'an'}</button></div>
+    ${fsOk||standalone?'':fullHint()}
+    <p class="sub" style="margin:8px 0 0;font-size:12px">Grafik: ${HI?'hoch':'niedrig'}. Das Spiel senkt die Details selbst, wenn es nicht flüssig läuft.</p>
+    <h2>Hilfe</h2><div class="seg"><button class="go sec" id="mHelp" style="margin:0">Anleitung</button><button class="go sec" id="mTut" style="margin:0">Geführte Runde</button></div>
+    ${touchDev?'':`<h2>Spiel ohne Internet</h2><button class="go sec" id="mDown" style="margin-top:0">Offline-Version speichern</button><p class="sub" style="margin:4px 0 0;font-size:12px">Eine Datei zum Spielen ohne Internet. Bleibt auf dem heutigen Stand.</p>`}
+    <p class="sub" style="text-align:center;margin:14px 0 0;font-size:12px">Version ${VERSION}</p></div>`;
+  else H=`<div class="hm-top"><button class="hm-rank" id="mRanks">${rankBar()}</button><div class="hm-tr"><span class="hm-med"><i></i>${medals()} Medaillen</span><button class="hm-ic" data-pg="set" aria-label="Einstellungen">${IC.gear}</button></div></div>
+    <div class="mtitle hm-title"><h1>${GAME_NAME}</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
+    <div class="hm-mid"><button class="hm-chip" id="mPlay"><b>Schnellstart</b><small>${m.name} · ${DIFFS[prefs.diff].name}</small></button><button class="hm-chip ${prefs.tut?'':'hl'}" id="mTut"><b>Erste Schritte</b><small>Geführte Runde, 3 Minuten</small></button></div>
+    <div class="hm-bottom">
+      <button class="hm-round" data-pg="hero"><span class="ri">${imgTag(heroThumb(prefs.hero),THEME.heroes[prefs.hero])}</span><b>Spezialist</b><small>${HEROES[prefs.hero].name}</small></button>
+      <button class="hm-round" id="mArt"><span class="ri">${IC.art}</span><b>Artefakte</b><small>${prog.inv.length}${artNew()?` · ${artNew()} neu`:''}</small></button>
+      <button class="hm-play" data-pg="map"><b>Spielen</b></button>
+      <button class="hm-round" id="mLex"><span class="ri">${IC.lex}</span><b>Lexikon</b><small>Türme und Gegner</small></button>
+      <button class="hm-round" id="mMP"><span class="ri">${IC.mp}</span><b>Koop</b><small>mit Code</small></button>
+    </div>
+    <div id="mNew">${newHtml()}</div>
+    <p class="hm-ver">Version ${VERSION}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`;
+  openCard(H,true); card.classList.remove('mwin'); card.dataset.w='menu'; card.dataset.mp=PG; card.classList.add('full','pg-'+PG); ov.classList.add('fullm'); ov.classList.toggle('homem',PG==='home');
   if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
 }
@@ -4674,14 +4801,28 @@ function showLex(back){
   }
   openCard(h+`<button class="go stick" id="lBack">Zurück</button>`,true); card.scrollTop=sc;
 }
+/* Zurück-Taste oder Zurück-Geste des Handys: eine Menüseite zurück statt die Seite zu verlassen */
+addEventListener('popstate',e=>{ if(!state.menu || state.started || card.dataset.w!=='menu') return; const st=e.state&&e.state.m; showMenu(st||'home'); });
+try{ history.replaceState({m:undefined},''); }catch(x){}
+/* Wischen in der Kartenwahl: nächste Seite, sonst nächste Stufe */
+{ let sx=null, sy=0; card.addEventListener('touchstart',e=>{ sx=card.dataset.mp==='map'&&card.dataset.w==='menu'?e.touches[0].clientX:null; sy=e.touches[0].clientY; },{passive:true});
+  card.addEventListener('touchend',e=>{ if(sx===null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.6) return;
+    const d=dx<0?1:-1, nx=card.querySelector(`[data-mpg="${d}"]:not([disabled])`); if(nx){ menuPgI+=d; showMenu(); return; }
+    const tabs=[...card.querySelectorAll('.mtab')].map(b=>b.dataset.lvl), i=tabs.indexOf(menuLvl)+d; if(i>=0&&i<tabs.length){ menuLvl=tabs[i]; menuPgI=0; showMenu(); } },{passive:true}); }
 card.addEventListener('click',e=>{
+  if(card.dataset.w==='menu'){ const pg=e.target.closest('[data-pg]'); if(pg){ const to=pg.dataset.pg, back=to==='home'||(card.dataset.mp==='go'&&to==='map');
+      if(back && history.state && history.state.m!==undefined){ try{ history.back(); return; }catch(x){} } showMenu(to); if(!back) try{ history.pushState({m:to},''); }catch(x){} return; }
+    const lv=e.target.closest('[data-lvl]'); if(lv){ menuLvl=lv.dataset.lvl; menuPgI=0; showMenu(); return; }
+    const mp=e.target.closest('[data-mpg]'); if(mp){ if(!mp.disabled){ menuPgI+=+mp.dataset.mpg; showMenu(); } return; } }
   const o=e.target.closest('.opt');
   if(o && o.classList.contains('lock')) return;
   if(o && (o.dataset.lmode||o.dataset.lmap||o.dataset.ldiff||NET.lobby&&NET.on)) return;                           // Karten in der Lobby behandelt net.js
-  if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; if(prefs.map==='?'){ const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); prefs.map=ms[(Math.random()*ms.length)|0].id; toast('Zufallskarte: '+MAPS.find(x=>x.id===prefs.map).name); } save(); showMenu(); card.scrollTop=sc; return; }
+  if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; if(prefs.map==='?'){ const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); prefs.map=ms[(Math.random()*ms.length)|0].id; toast('Zufallskarte: '+MAPS.find(x=>x.id===prefs.map).name); } save(); if(card.dataset.mp==='map' && o.dataset.map){ showMenu('go'); try{ history.pushState({m:'go'},''); }catch(x){} return; } if(card.dataset.mp==='go' && o.dataset.diff){ startMatch(); return; } if(o.dataset.mode){ menuLvl=''; menuPgI=0; } showMenu(); card.scrollTop=sc; return; }
   const lt=e.target.closest('[data-lt],[data-lw]');
   if(lt){ if(lt.dataset.lt) lex.tab=lt.dataset.lt; if(lt.dataset.lw) lex.w=lt.dataset.lw; showLex(); return; }
   const id=e.target.id;
+  if(id==='mNum'){ prefs.dmgNum=prefs.dmgNum===false; save(); showMenu(); }
+  if(id==='mShake'){ prefs.shake=prefs.shake===false; save(); showMenu(); }
   if(id==='mAuto'){ prefs.auto=e.target.checked; save(); }
   if(id==='mUpd'){ location.replace(location.pathname+'?v='+Date.now()); return; }
   if(id==='mPlay') startMatch();
@@ -4700,6 +4841,7 @@ card.addEventListener('click',e=>{
   if(id==='mLex') showLex('menu');
   if(id==='pLex') showLex('pause');
   if(id==='pResume'||id==='wGo') resume();
+  if(id==='pCenter'){ resume(); viewTo(1,0,0); }
   if(id==='hBack'||id==='lBack'){ if((id==='hBack'?card.dataset.back:lex.back)==='pause') showPause(); else showMenu(); }
   if(id==='pSound') showSound('pause');
   if(id==='mSound') showSound('menu');
@@ -4789,8 +4931,9 @@ card.addEventListener('input',e=>{ const el=e.target, k=el.dataset&&el.dataset.v
 card.addEventListener('change',e=>{ const el=e.target, k=el.dataset&&el.dataset.vol; if(!k) return; save(); sndLast[VOLTEST[k]]=0; sfx(VOLTEST[k]); });
 function showPause(){
   if(!state.started||state.over) return; if(!NET.client) state.paused=true;
-  openCard(`<h1>Pause</h1><div class="sub">${MAP.name} · ${DIFFS[state.diff].name} · Welle ${state.wave} von ${DIFFS[state.diff].goal} · ${hero.def.name}</div>
-  <button class="go" id="pResume">Weiter</button><div class="pgrid">
+  openCard(`<h1>${NET.on?'Menü':'Pause'}</h1><div class="sub">${NET.on?'Das Spiel läuft weiter · ':''}${MAP.name} · ${DIFFS[state.diff].name} · Welle ${state.wave} von ${DIFFS[state.diff].goal} · ${hero.def.name}</div>
+  <button class="go" id="pResume">Weiterspielen</button><div class="pgrid">
+  <button class="go sec" id="pCenter">Karte zentrieren</button>
   <button class="go sec" id="pHelp">Anleitung</button>
   <button class="go sec" id="pLex">Lexikon</button>
   <button class="go sec" id="pSound">Ton einstellen${muted?' (aus)':''}</button>
@@ -5396,6 +5539,7 @@ setInterval(()=>{ if(document.hidden && NET.host){ const now=performance.now(), 
 function loop(now){
   requestAnimationFrame(loop);
   if(state.tut) tutTick();
+  { const im=!!state.menu&&!state.started&&!ov.classList.contains('hide'); if(document.body.classList.contains('inmenu')!==im) document.body.classList.toggle('inmenu',im); }
   routeTick(Math.min(.05,Math.max(0,(now-last)/1000))); fuseTick(Math.min(.05,Math.max(0,(now-last)/1000))); if(((now/400)|0)!==((last/400)|0)) wallLinks(); { const hb=$('hintb'), on=!!state.setPt&&!state.menu; if(hb.hidden===on){ hb.hidden=!on; document.body.classList.toggle('pick',on); } if(on){ const tx=state.setPt.type==='heli'?'Tippe auf die Karte: Hier schwebt der Hubschrauber':'Tippe auf die Karte: Hierhin fliegt das Flugzeug und zurück'; if(hb.textContent!==tx) hb.textContent=tx; } }
   const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now; clock+=dt;
   step(dt);

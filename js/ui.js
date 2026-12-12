@@ -187,8 +187,8 @@ function toast(msg,ms){ if(state.acting) return; const t=$('toast'); t.textConte
 
 /* ---------- Menüs ---------- */
 const card=$('card'), ov=$('ov');
-const CARD_KIND = [[/class="mtitle"/,'menu'],[/<h1>Lexikon/,'lex'],[/<h1>Pause/,'pause'],[/<h1>Ausrüstung/,'arts'],[/<h1>(Lobby|Mehrspieler)/,'net'],[/<h1>Gewonnen/,'win'],[/<h1>Basis gefallen/,'over'],[/<h1>Anleitung/,'help']];
-function openCard(html,wide){ if(state.booted) setTimeout(layout,0); card.className='card'+(wide?' wide':''); card.dataset.w=(CARD_KIND.find(k=>k[0].test(html.slice(0,400)))||[0,'dlg'])[1]; card.innerHTML=html; card.scrollTop=0; ov.classList.remove('hide'); }
+const CARD_KIND = [[/class="mtitle/,'menu'],[/<h1>Lexikon/,'lex'],[/<h1>(Pause|Menü)</,'pause'],[/<h1>Ausrüstung/,'arts'],[/<h1>(Lobby|Mehrspieler)/,'net'],[/<h1>Gewonnen/,'win'],[/<h1>Basis gefallen/,'over'],[/<h1>Anleitung/,'help']];
+function openCard(html,wide){ ov.classList.remove('fullm','homem'); const mw=state.menu&&!state.started; if(state.booted) setTimeout(layout,0); card.className='card'+(wide?' wide':''); card.dataset.w=(CARD_KIND.find(k=>k[0].test(html.slice(0,400)))||[0,'dlg'])[1]; card.innerHTML=html; card.scrollTop=0; if(mw) card.classList.add('mwin'); ov.classList.remove('hide'); }
 const mapThumbs={};
 function mapThumb(m){
   if(mapThumbs[m.id]) return mapThumbs[m.id];
@@ -213,7 +213,9 @@ function showRanks(){
   h+=`</div><button class="go stick" id="rBack">Zurück</button>`;
   openCard(h,true); card.scrollTop=0; const el=card.querySelector('.rrow.mine'); if(el) el.scrollIntoView({block:'center'});
 }
-function showMenu(){
+let menuPage='home', menuLvl='', menuPgI=0;
+function showMenu(pg){
+  if(pg) menuPage=pg; else if(state.started) menuPage='home';
   if(NET.on) netClose();
   if(state.booted){ tutEnd0(); if(state.started && !state.over){ award(false); if(!state.tut && MAP && state.wave>(bests[MAP.id]||0)){ bests[MAP.id]=state.wave; save(); } } } state.menu=true; state.started=false; state.paused=false; state.over=false; resetView(); wake(false); if(state.booted) layout();
   const LVO={leicht:0,mittel:1,schwer:2}, maps=MAPS.filter(m=>m.mode===prefs.mode).sort((a,b)=>LVO[a.level]-LVO[b.level]); if(!maps.some(m=>m.id===prefs.map)) prefs.map=maps[0].id;      // nach Stufe geordnet
@@ -222,34 +224,58 @@ function showMenu(){
   if(prefs.unlockAll){ delete prefs.unlockAll; save(); } if(!heroOpen(prefs.hero)) prefs.hero='hunt'; if(!mapOpen(m)) { prefs.map=maps.find(mapOpen).id; return showMenu(); }
   const medal = x => `<span class="med">${Object.keys(DIFFS).map(d=>`<i title="${MEDAL[d][0]}: ${DIFFS[d].name}" style="${(wins[x.id]||[]).includes(d)?'background:'+MEDAL[d][1]:''}"></i>`).join('')}</span>`;
   const stars = k => { const l=mastery(k); return `<small><span class="stars">${'★'.repeat(l)}<span style="opacity:.25">${'★'.repeat(5-l)}</span></span> Meisterstufe ${l}${l>1?` · Fähigkeit lädt ${(l-1)*4} % schneller`:''}</small>`; };
-  openCard(`<div class="mtitle"><h1>${GAME_NAME}</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
-  ${rankBar()}
-  <button class="a" id="mRanks" style="margin:6px 0 0;height:34px">Alle Ränge ansehen</button>
-  <h2>Modus</h2>
-  <div class="seg">
-    <button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze"><b>Labyrinth</b><small>Offenes Feld: Du baust den Weg der Gegner selbst.</small></button>
-    <button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track"><b>Strecke</b><small>Fester Weg: Türme stehen daneben.</small></button>
-  </div>
-  <h2>Karte</h2>
-  <div class="grid">${maps.map(x=>mapOpen(x)?`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}${medal(x)}</b><small>Stufe: ${x.level} · ${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}</small></button>`
-    :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level} · gesperrt<br>Braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}<button class="opt" data-map="?"><b>Zufallskarte</b><small>lost eine deiner offenen Karten aus</small></button></div>
-  <p class="sub" style="margin:6px 0 0;font-size:12px">Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>
-  <h2>Schwierigkeit</h2>
-  <div class="seg three">${Object.keys(DIFFS).map(k=>`<button class="opt ${prefs.diff===k?'on':''}" data-diff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>
-  <h2>Spezialist</h2>
-  <div class="grid heroes">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${k===prefs.hero&&thumbR?`<canvas class="spin" id="heroSpin" data-h="${k}" width="192" height="192" style="width:96px;height:96px"></canvas>`:imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].passive}</small><small><b style="display:inline;font-size:inherit;color:var(--txt)">${HEROES[k].abil}:</b> ${HEROES[k].active}</small>${stars(k)}</span></button>`
-    :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>Gesperrt: ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small><small>${HEROES[k].passive}</small></span></button>`).join('')}</div>
-  <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Spezialist setzt seine Fähigkeit automatisch ein</label>
-  <button class="go" id="mPlay">Spielen</button>
-  <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})${artNew()?` <i class="anew">${artNew()} NEU</i>`:''}</button>
-  <button class="go sec ${prefs.tut?'':'hl'}" id="mTut">Erste Schritte: geführte Runde (3 Minuten)</button>
-  <button class="go sec" id="mMP">Mehrspieler: Koop mit Code</button>
-  <div class="seg ${fsOk&&!standalone?'three':''}" style="margin-top:8px"><button class="go sec" id="mLex" style="margin:0">Lexikon</button><button class="go sec" id="mHelp" style="margin:0">Anleitung</button>${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}</div>
-  ${fsOk||standalone?'':fullHint()}
-  <button class="go sec" id="mSound" style="margin-top:8px">Ton einstellen${muted?' (aus)':''}</button>
-  ${(state.touch||(window.matchMedia&&matchMedia('(pointer:coarse)').matches))?'':`<button class="go sec" id="mDown" style="margin-top:8px">Offline-Version speichern</button><p class="sub" style="text-align:center;margin:4px 0 0;font-size:12px">Eine Datei zum Spielen ohne Internet. Bleibt auf dem heutigen Stand.</p>`}
-  <div id="mNew">${newHtml()}</div>
-  <p class="sub" style="text-align:center;margin:8px 0 0;font-size:12px">Version ${VERSION} · Grafik ${HI?'hoch':'niedrig'}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`,true);
+  /* Menü im Vollbild: Startbildschirm, Kartenwahl (Reiter nach Stufe, sechs Karten pro Seite), Schwierigkeit, Spezialist, Einstellungen */
+  const touchDev=state.touch||(window.matchMedia&&matchMedia('(pointer:coarse)').matches), PG=menuPage, LV=['leicht','mittel','schwer'], LVN={leicht:'Leicht',mittel:'Mittel',schwer:'Schwer'};
+  const IC={ lex:'<svg viewBox="0 0 24 24"><path d="M4 5c3-1.5 5-1.5 8 0v14c-3-1.5-5-1.5-8 0zM20 5c-3-1.5-5-1.5-8 0v14c3-1.5 5-1.5 8 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+    art:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.700 6.700 19.600l1.100-6L3.400 9.400l6-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+    mp:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.200" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.600" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 20c.500-4 2.500-6 5.500-6s5 2 5.500 6M14.500 14.500c3-.800 6 .700 6.800 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>',
+    back:'<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>', fwd:'<svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
+  const head = (title,sub,back,extra) => `<div class="mtitle mhead"><button class="hm-ic" data-pg="${back}" aria-label="Zurück">${IC.back}</button><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${extra||'<i></i>'}</div>`;
+  let H;
+  if(PG==='map'){ if(!menuLvl || !maps.some(x=>x.level===menuLvl)) menuLvl=m.level; const all=maps.filter(x=>x.level===menuLvl), pages=Math.max(1,Math.ceil((all.length+1)/6)); menuPgI=Math.max(0,Math.min(pages-1,menuPgI)); const list=all.slice(menuPgI*6,menuPgI*6+6), rnd=list.length<6;
+    const tab=l=>{ const ms=maps.filter(x=>x.level===l), got=ms.reduce((n,x)=>n+(wins[x.id]||[]).length,0); return `<button class="mtab ${l===menuLvl?'on':''}" data-lvl="${l}"><b>${LVN[l]}</b><small>${got} / ${ms.length*3} Medaillen</small></button>`; };
+    H=`${head('Karte wählen','Tippe auf eine Karte, um weiterzugehen','home',`<div class="mmode"><button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track">Strecke</button><button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze">Labyrinth</button></div>`)}
+    <div class="mmode2"><button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track">Strecke</button><button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze">Labyrinth</button></div>
+    <div class="mtabs">${LV.filter(l=>maps.some(x=>x.level===l)).map(tab).join('')}</div>
+    <div class="mpager">${pages>1?`<button class="hm-ic" data-mpg="-1" ${menuPgI?'':'disabled'} aria-label="Vorige Seite">${IC.back}</button>`:''}
+    <div class="grid maps6">${list.map(x=>mapOpen(x)?`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}${medal(x)}</b><small>${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}</small></button>`
+      :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Gesperrt: braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}${rnd?`<button class="opt rnd" data-map="?"><span class="q">?</span><b>Zufallskarte</b><small>lost eine deiner offenen Karten aus</small></button>`:''}</div>
+    ${pages>1?`<button class="hm-ic" data-mpg="1" ${menuPgI<pages-1?'':'disabled'} aria-label="Nächste Seite">${IC.fwd}</button>`:''}</div>
+    <p class="sub mfoot">${pages>1?`Seite ${menuPgI+1} von ${pages} · `:''}Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>`; }
+  else if(PG==='go') H=`${head(m.name,`${prefs.mode==='maze'?'Labyrinth':'Strecke'} · Stufe ${m.level} · ${bests[m.id]?'Bestleistung: Welle '+bests[m.id]:'noch nicht gespielt'}`,'map')}
+    <div class="mgo"><img class="mgoimg" alt="" src="${mapThumb(m)}">
+    <div class="mdiffs">${Object.keys(DIFFS).map(k=>{ const got=(wins[m.id]||[]).includes(k); return `<button class="opt mdiff ${prefs.diff===k?'on':''}" data-diff="${k}"><i class="mmed" style="background:${MEDAL[k][1]}${got?'':';opacity:.3'}"></i><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben</small><small>Ziel: Welle ${DIFFS[k].goal}</small><small class="mm">${got?MEDAL[k][0]+' geholt':'gibt '+MEDAL[k][0]}</small></button>`; }).join('')}</div></div>
+    <p class="sub mfoot">Tippe auf eine Schwierigkeit, um zu starten. Spezialist: <b>${HEROES[prefs.hero].name}</b>${prefs.auto?' (Fähigkeit automatisch)':''}</p>`;
+  else if(PG==='hero'){ const k0=prefs.hero, hh=HEROES[k0];
+    H=`${head('Spezialist','Bleibt gewählt, bis du ihn änderst','home')}
+    <div class="mhero"><div class="mhlist">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].abil}</small></span></button>`
+      :`<button class="opt lock">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>ab Rang ${rankBadge(HERO_RANK[k],13)}${RANKS[HERO_RANK[k]]}</small></span></button>`).join('')}</div>
+    <div class="mhbig">${thumbR?`<canvas class="spin" id="heroSpin" data-h="${k0}" width="320" height="320"></canvas>`:imgTag(heroThumb(k0),THEME.heroes[k0])}<h2>${hh.name}</h2>${stars(k0)}
+      <p><b>Dauerwirkung:</b> ${hh.passive}</p><p><b>${hh.abil}:</b> ${hh.active}</p>
+      <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Fähigkeit automatisch einsetzen</label>
+      <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})${artNew()?` <i class="anew">${artNew()} NEU</i>`:''}</button></div></div>`; }
+  else if(PG==='set') H=`${head('Einstellungen','Gilt für alle Matches und wird gespeichert','home')}
+    <div class="mset"><h2>Ton</h2><button class="go sec" id="mSound" style="margin-top:0">Lautstärke einstellen${muted?' (Ton ist aus)':''}</button>
+    <h2>Anzeige</h2><div class="seg">${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}<button class="go sec" id="mNum" style="margin:0">Schadenszahlen: ${prefs.dmgNum===false?'aus':'an'}</button><button class="go sec" id="mShake" style="margin:0">Kamerawackeln: ${prefs.shake===false?'aus':'an'}</button></div>
+    ${fsOk||standalone?'':fullHint()}
+    <p class="sub" style="margin:8px 0 0;font-size:12px">Grafik: ${HI?'hoch':'niedrig'}. Das Spiel senkt die Details selbst, wenn es nicht flüssig läuft.</p>
+    <h2>Hilfe</h2><div class="seg"><button class="go sec" id="mHelp" style="margin:0">Anleitung</button><button class="go sec" id="mTut" style="margin:0">Geführte Runde</button></div>
+    ${touchDev?'':`<h2>Spiel ohne Internet</h2><button class="go sec" id="mDown" style="margin-top:0">Offline-Version speichern</button><p class="sub" style="margin:4px 0 0;font-size:12px">Eine Datei zum Spielen ohne Internet. Bleibt auf dem heutigen Stand.</p>`}
+    <p class="sub" style="text-align:center;margin:14px 0 0;font-size:12px">Version ${VERSION}</p></div>`;
+  else H=`<div class="hm-top"><button class="hm-rank" id="mRanks">${rankBar()}</button><div class="hm-tr"><span class="hm-med"><i></i>${medals()} Medaillen</span><button class="hm-ic" data-pg="set" aria-label="Einstellungen">${IC.gear}</button></div></div>
+    <div class="mtitle hm-title"><h1>${GAME_NAME}</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
+    <div class="hm-mid"><button class="hm-chip" id="mPlay"><b>Schnellstart</b><small>${m.name} · ${DIFFS[prefs.diff].name}</small></button><button class="hm-chip ${prefs.tut?'':'hl'}" id="mTut"><b>Erste Schritte</b><small>Geführte Runde, 3 Minuten</small></button></div>
+    <div class="hm-bottom">
+      <button class="hm-round" data-pg="hero"><span class="ri">${imgTag(heroThumb(prefs.hero),THEME.heroes[prefs.hero])}</span><b>Spezialist</b><small>${HEROES[prefs.hero].name}</small></button>
+      <button class="hm-round" id="mArt"><span class="ri">${IC.art}</span><b>Artefakte</b><small>${prog.inv.length}${artNew()?` · ${artNew()} neu`:''}</small></button>
+      <button class="hm-play" data-pg="map"><b>Spielen</b></button>
+      <button class="hm-round" id="mLex"><span class="ri">${IC.lex}</span><b>Lexikon</b><small>Türme und Gegner</small></button>
+      <button class="hm-round" id="mMP"><span class="ri">${IC.mp}</span><b>Koop</b><small>mit Code</small></button>
+    </div>
+    <div id="mNew">${newHtml()}</div>
+    <p class="hm-ver">Version ${VERSION}${newVer?` · <button class="a hot" id="mUpd" style="height:30px">Neue Version ${newVer} laden</button>`:''}</p>`;
+  openCard(H,true); card.classList.remove('mwin'); card.dataset.w='menu'; card.dataset.mp=PG; card.classList.add('full','pg-'+PG); ov.classList.add('fullm'); ov.classList.toggle('homem',PG==='home');
   if(!verAsked && /^https?:/.test(location.protocol)){ verAsked=true;           // liegt online schon eine neuere Version, einen Knopf zum Neuladen zeigen
     fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=/const VERSION='([^']+)'/.exec(t); if(m&&m[1]!==VERSION){ newVer=m[1]; if($('mPlay')){ const sc=card.scrollTop; showMenu(); card.scrollTop=sc; } } }).catch(()=>{}); }
 }
@@ -291,14 +317,28 @@ function showLex(back){
   }
   openCard(h+`<button class="go stick" id="lBack">Zurück</button>`,true); card.scrollTop=sc;
 }
+/* Zurück-Taste oder Zurück-Geste des Handys: eine Menüseite zurück statt die Seite zu verlassen */
+addEventListener('popstate',e=>{ if(!state.menu || state.started || card.dataset.w!=='menu') return; const st=e.state&&e.state.m; showMenu(st||'home'); });
+try{ history.replaceState({m:undefined},''); }catch(x){}
+/* Wischen in der Kartenwahl: nächste Seite, sonst nächste Stufe */
+{ let sx=null, sy=0; card.addEventListener('touchstart',e=>{ sx=card.dataset.mp==='map'&&card.dataset.w==='menu'?e.touches[0].clientX:null; sy=e.touches[0].clientY; },{passive:true});
+  card.addEventListener('touchend',e=>{ if(sx===null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.6) return;
+    const d=dx<0?1:-1, nx=card.querySelector(`[data-mpg="${d}"]:not([disabled])`); if(nx){ menuPgI+=d; showMenu(); return; }
+    const tabs=[...card.querySelectorAll('.mtab')].map(b=>b.dataset.lvl), i=tabs.indexOf(menuLvl)+d; if(i>=0&&i<tabs.length){ menuLvl=tabs[i]; menuPgI=0; showMenu(); } },{passive:true}); }
 card.addEventListener('click',e=>{
+  if(card.dataset.w==='menu'){ const pg=e.target.closest('[data-pg]'); if(pg){ const to=pg.dataset.pg, back=to==='home'||(card.dataset.mp==='go'&&to==='map');
+      if(back && history.state && history.state.m!==undefined){ try{ history.back(); return; }catch(x){} } showMenu(to); if(!back) try{ history.pushState({m:to},''); }catch(x){} return; }
+    const lv=e.target.closest('[data-lvl]'); if(lv){ menuLvl=lv.dataset.lvl; menuPgI=0; showMenu(); return; }
+    const mp=e.target.closest('[data-mpg]'); if(mp){ if(!mp.disabled){ menuPgI+=+mp.dataset.mpg; showMenu(); } return; } }
   const o=e.target.closest('.opt');
   if(o && o.classList.contains('lock')) return;
   if(o && (o.dataset.lmode||o.dataset.lmap||o.dataset.ldiff||NET.lobby&&NET.on)) return;                           // Karten in der Lobby behandelt net.js
-  if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; if(prefs.map==='?'){ const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); prefs.map=ms[(Math.random()*ms.length)|0].id; toast('Zufallskarte: '+MAPS.find(x=>x.id===prefs.map).name); } save(); showMenu(); card.scrollTop=sc; return; }
+  if(o){ const sc=card.scrollTop; for(const k of ['mode','map','hero','diff']) if(o.dataset[k]) prefs[k]=o.dataset[k]; if(prefs.map==='?'){ const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); prefs.map=ms[(Math.random()*ms.length)|0].id; toast('Zufallskarte: '+MAPS.find(x=>x.id===prefs.map).name); } save(); if(card.dataset.mp==='map' && o.dataset.map){ showMenu('go'); try{ history.pushState({m:'go'},''); }catch(x){} return; } if(card.dataset.mp==='go' && o.dataset.diff){ startMatch(); return; } if(o.dataset.mode){ menuLvl=''; menuPgI=0; } showMenu(); card.scrollTop=sc; return; }
   const lt=e.target.closest('[data-lt],[data-lw]');
   if(lt){ if(lt.dataset.lt) lex.tab=lt.dataset.lt; if(lt.dataset.lw) lex.w=lt.dataset.lw; showLex(); return; }
   const id=e.target.id;
+  if(id==='mNum'){ prefs.dmgNum=prefs.dmgNum===false; save(); showMenu(); }
+  if(id==='mShake'){ prefs.shake=prefs.shake===false; save(); showMenu(); }
   if(id==='mAuto'){ prefs.auto=e.target.checked; save(); }
   if(id==='mUpd'){ location.replace(location.pathname+'?v='+Date.now()); return; }
   if(id==='mPlay') startMatch();
@@ -317,6 +357,7 @@ card.addEventListener('click',e=>{
   if(id==='mLex') showLex('menu');
   if(id==='pLex') showLex('pause');
   if(id==='pResume'||id==='wGo') resume();
+  if(id==='pCenter'){ resume(); viewTo(1,0,0); }
   if(id==='hBack'||id==='lBack'){ if((id==='hBack'?card.dataset.back:lex.back)==='pause') showPause(); else showMenu(); }
   if(id==='pSound') showSound('pause');
   if(id==='mSound') showSound('menu');
@@ -406,8 +447,9 @@ card.addEventListener('input',e=>{ const el=e.target, k=el.dataset&&el.dataset.v
 card.addEventListener('change',e=>{ const el=e.target, k=el.dataset&&el.dataset.vol; if(!k) return; save(); sndLast[VOLTEST[k]]=0; sfx(VOLTEST[k]); });
 function showPause(){
   if(!state.started||state.over) return; if(!NET.client) state.paused=true;
-  openCard(`<h1>Pause</h1><div class="sub">${MAP.name} · ${DIFFS[state.diff].name} · Welle ${state.wave} von ${DIFFS[state.diff].goal} · ${hero.def.name}</div>
-  <button class="go" id="pResume">Weiter</button><div class="pgrid">
+  openCard(`<h1>${NET.on?'Menü':'Pause'}</h1><div class="sub">${NET.on?'Das Spiel läuft weiter · ':''}${MAP.name} · ${DIFFS[state.diff].name} · Welle ${state.wave} von ${DIFFS[state.diff].goal} · ${hero.def.name}</div>
+  <button class="go" id="pResume">Weiterspielen</button><div class="pgrid">
+  <button class="go sec" id="pCenter">Karte zentrieren</button>
   <button class="go sec" id="pHelp">Anleitung</button>
   <button class="go sec" id="pLex">Lexikon</button>
   <button class="go sec" id="pSound">Ton einstellen${muted?' (aus)':''}</button>
