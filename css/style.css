@@ -491,3 +491,7 @@ body.inmenu #top,body.inmenu #bottom,body.inmenu #panel,body.inmenu #rot{visibil
 .card.full .mpager{flex:none;align-items:flex-start}
 @media (max-width:700px){ .mmd,body.skin .mmd,body.skin .opt.mmd{padding:10px 10px 10px 44px!important} .mmi{width:40%;opacity:.8} }
 @media (max-height:520px){ .mmd,body.skin .mmd,body.skin .opt.mmd{padding:6px 10px 6px 44px!important} }
+
+.ptop{display:grid;grid-template-columns:2fr 1fr;gap:10px} .ptop .go{margin:0} .ptop .go.quit{margin:0;font-size:15px}
+@media (max-width:480px){ .ptop{grid-template-columns:1fr} }
+.hm-ic.hm-quit{background:linear-gradient(#8a3a2e,#5a2018);border-color:#ffffff30}
