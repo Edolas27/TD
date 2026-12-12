@@ -453,3 +453,41 @@ body.inmenu #top,body.inmenu #bottom,body.inmenu #panel,body.inmenu #rot{visibil
   .card.full .mhero{margin-top:8px;gap:10px} .mhlist img{width:40px;height:40px} .mhbig{padding:10px} .mhbig canvas.spin,.mhbig>img{width:110px;float:left;margin-right:12px} .mhbig h2{text-align:left}
   .card[data-w=pause] .pgrid .go{height:40px}
 }
+
+/* ---------- Menü, zweite Runde: echte Kartenbilder, klare Moduswahl, kompakte Stufen, Spiel-Elemente als Deko ---------- */
+#ov.fullm{background:linear-gradient(#0b0e08b8,#0b0e08d9);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#ov.fullm.homem{-webkit-backdrop-filter:none;backdrop-filter:none}
+.card.full .mlab{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:12px 2px 6px}
+.mmodes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mmd{position:relative;display:block;text-align:left;padding:12px 14px 12px 52px;min-height:66px;background-size:cover;background-position:right center;border-width:2px}
+.mmd b{font-size:19px} .mmd small{max-width:60%}
+.mck{position:absolute;left:14px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;border:3px solid #ffffff55;background:#0006}
+.mmd.on .mck{border-color:var(--acc);background:radial-gradient(circle,var(--acc) 0 45%,#0000 50%)} .mmd:not(.on){filter:saturate(.55) brightness(.85)}
+.mtabs{margin-top:0}
+.card.full .mpager{flex:0 1 auto}
+.grid.maps6{align-content:start}
+.grid.maps6 .opt{padding:8px} .grid.maps6 .opt img{aspect-ratio:16/9;border-radius:8px}
+.opt.lock img{filter:grayscale(.7) brightness(.45)}
+.card.full .mgo{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start;flex:0 1 auto}
+.mgopic{position:relative;border-radius:16px;overflow:hidden;border:2px solid #3d4732;background:#0006} .mgopic img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.mgocap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;background:linear-gradient(#0000,#000c)} .mgocap b{display:block;font-size:22px} .mgocap small{color:#d8dccb;font-size:13px}
+.mgoside{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mdiffs{display:flex;flex-direction:column;gap:8px;grid-template-columns:none}
+.mdiff{display:grid!important;grid-template-columns:auto 1fr auto;align-items:center;column-gap:12px;text-align:left;padding:10px 14px;min-height:0}
+.mdiff b{font-size:18px!important} .mdiff small{font-size:12.5px!important} .mdiff .mm{margin:0!important;font-size:12px!important} .mdiff .mmed{width:30px;height:30px;margin:0;grid-row:auto}
+.mdiff *{pointer-events:none}
+.mdecor{margin-top:auto!important;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;min-height:0;flex:0 1 150px!important;overflow:hidden;padding-top:10px}
+.mdecor .dl,.mdecor .dr{display:flex;align-items:flex-end;gap:2px} .mdecor img{width:clamp(70px,10vw,128px);height:auto;filter:drop-shadow(0 6px 5px #000a);margin:0 -8px}
+.mdecor .dr img{transform:scaleX(-1);width:clamp(60px,8.5vw,108px)} .mdecor img:nth-child(even){transform:translateY(8px) scale(.86)} .mdecor .dr img:nth-child(even){transform:scaleX(-1) translateY(8px) scale(.86)}
+@media (max-width:700px){ .card.full .mgo{grid-template-columns:1fr} .mmd{padding:10px 10px 10px 44px} .mmd small{display:none} .mck{left:10px} .mdecor{display:none} .grid.maps6 .opt img{aspect-ratio:16/10} }
+@media (max-height:520px){ .card.full .mlab{display:none} .mmodes{margin-top:8px} .mmd{min-height:40px;padding:6px 10px 6px 44px} .mmd small{display:none} .mmd b{font-size:15px} .mdecor{display:none}
+  .card.full .mgo{grid-template-columns:1fr 1.2fr;margin-top:8px} .mgopic img{aspect-ratio:16/8} .mdiff{padding:6px 12px} .mgoside .msc{display:none} }
+.msc{display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border-radius:14px;background:#12160ecc;border:1px solid var(--line);color:var(--txt)}
+.msc img{width:56px;height:56px;object-fit:contain;flex:none} .msc b{display:block;font-size:16px} .msc small{display:block;color:var(--mut);font-size:12px} .msc *{pointer-events:none}
+
+.mmd,body.skin .mmd,body.skin .opt.mmd{padding:12px 14px 12px 54px!important;overflow:hidden}
+.mmi{position:absolute;right:0;top:0;height:100%;width:48%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#0000,#000 55%);mask-image:linear-gradient(90deg,#0000,#000 55%);pointer-events:none}
+.mmd b,.mmd small{position:relative}
+.card.full .mpager{flex:none;align-items:flex-start}
+@media (max-width:700px){ .mmd,body.skin .mmd,body.skin .opt.mmd{padding:10px 10px 10px 44px!important} .mmi{width:40%;opacity:.8} }
+@media (max-height:520px){ .mmd,body.skin .mmd,body.skin .opt.mmd{padding:6px 10px 6px 44px!important} }

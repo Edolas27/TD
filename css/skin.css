@@ -203,3 +203,30 @@ body.skin .card.full::before,body.skin .card.full::after{display:none}
 body.skin .card.full[data-w=menu] .mtitle{margin:0 auto}
 body.skin .card.full[data-w=menu] .mhead h1{font-size:clamp(22px,3.6vw,36px)} body.skin .card.full[data-w=menu] .mhead p{margin-top:4px;font-size:11.5px;padding:3px 9px}
 .mhbig canvas.spin{position:static;inset:auto;display:block;margin:0 auto;touch-action:auto;width:min(240px,60%);height:auto;aspect-ratio:1;filter:drop-shadow(0 6px 4px #000b)}
+/* ---------- Menü: Auswahl-Knöpfe als Panzerplatten statt Gewebe ---------- */
+body.skin .card[data-w=menu] .opt{border-radius:10px;color:#f1f3ea;text-shadow:0 1px 0 #000c;
+  background:linear-gradient(#ffffff24,#ffffff05 38%,#00000066),var(--tx-steel-d) 0 0/256px;
+  box-shadow:inset 0 1px 0 #ffffff47,inset 0 -2px 0 #0008,inset 0 0 0 1px #0b0e08,0 3px 0 #0b0e08,0 6px 9px #0009}
+body.skin .card[data-w=menu] .opt:active{transform:translateY(2px)}
+body.skin .card[data-w=menu] .opt.on{background:var(--rivet) 4px 4px/11px 11px no-repeat,var(--rivet) calc(100% - 4px) 4px/11px 11px no-repeat,var(--rivet) 4px calc(100% - 4px)/11px 11px no-repeat,var(--rivet) calc(100% - 4px) calc(100% - 4px)/11px 11px no-repeat,
+    linear-gradient(#f2b22b33,#f2b22b0f 45%,#00000059),var(--tx-steel-d) 0 0/256px;
+  box-shadow:inset 0 0 0 3px #f2b22b,inset 0 0 0 4px #5c3f05,inset 0 0 18px #ffc23d40,0 3px 0 #7a520a,0 4px 0 1px #120d02,0 8px 10px #0009}
+/* Leicht, Mittel, Schwer: lackierte Stahlplatten in Grün, Gelb und Rot, mit Nieten, Warnstreifen und Schablonenschrift */
+body.skin .card[data-w=menu] .mdiff{position:relative;padding:11px 16px 11px 30px!important;border-radius:9px;overflow:hidden}
+body.skin .card[data-w=menu] .mdiff::before{content:"";position:absolute;left:0;top:0;bottom:0;width:16px;background:repeating-linear-gradient(-45deg,#f2b22b 0 7px,#17150c 7px 14px);box-shadow:inset -1px 0 0 #0009,inset 0 1px 0 #fff5}
+body.skin .card[data-w=menu] .mdiff b{font-family:var(--stencil);font-weight:400;text-transform:uppercase;letter-spacing:.07em;font-size:21px!important}
+body.skin .card[data-w=menu] .mdiff .mm{padding:3px 9px;border-radius:999px;background:#0000008c;box-shadow:inset 0 0 0 1px #ffffff2e;white-space:nowrap}
+body.skin .card[data-w=menu] .mdiff.d-easy{background:var(--rivet) calc(100% - 4px) 4px/10px 10px no-repeat,var(--rivet) calc(100% - 4px) calc(100% - 4px)/10px 10px no-repeat,linear-gradient(#b9f29a47,#2c6a1e99 45%,#12300ccc),var(--tx-steel-d) 0 0/256px;background-color:#3f8a2c;
+  box-shadow:inset 0 1px 0 #d9ffc47a,inset 0 -2px 0 #0008,inset 0 0 0 1px #0e2408,0 3px 0 #173a0f,0 4px 0 1px #071204,0 8px 10px #0009}
+body.skin .card[data-w=menu] .mdiff.d-mid{color:#1d1603;text-shadow:0 1px 0 #fff7;background:var(--rivet) calc(100% - 4px) 4px/10px 10px no-repeat,var(--rivet) calc(100% - 4px) calc(100% - 4px)/10px 10px no-repeat,linear-gradient(#ffffff73,#ffffff00 42%,#00000038),var(--tx-steel-y) 0 0/256px;
+  box-shadow:inset 0 1px 0 #fff9,inset 0 -2px 0 #0005,inset 0 0 0 1px #4d3606,0 3px 0 #7a520a,0 4px 0 1px #120d02,0 8px 10px #0009}
+body.skin .card[data-w=menu] .mdiff.d-mid small{color:#3d2f08!important} body.skin .card[data-w=menu] .mdiff.d-mid .mm{color:#ffe9a8!important;text-shadow:none}
+body.skin .card[data-w=menu] .mdiff.d-hard{color:#fff0ec;background:var(--rivet) calc(100% - 4px) 4px/10px 10px no-repeat,var(--rivet) calc(100% - 4px) calc(100% - 4px)/10px 10px no-repeat,linear-gradient(#ffffff3d,#ffffff00 46%,#00000059),var(--tx-steel-r) 0 0/256px;
+  box-shadow:inset 0 1px 0 #ffffff66,inset 0 -2px 0 #0006,inset 0 0 0 1px #2c0d08,0 3px 0 #4f1a12,0 4px 0 1px #120503,0 8px 10px #0009}
+body.skin .card[data-w=menu] .mdiff.d-easy small,body.skin .card[data-w=menu] .mdiff.d-hard small{color:#ffffffd9!important}
+body.skin .card[data-w=menu] .mdiff.on{outline:3px solid #fff;outline-offset:2px}
+body.skin .card[data-w=menu] .mdiff:hover{filter:brightness(1.12)}
+/* Reiter der Kartenwahl als Platten */
+body.skin .card[data-w=menu] .mtab{color:#cfd4c4;border:0;border-radius:10px 10px 3px 3px;background:linear-gradient(#ffffff1f,#ffffff05 40%,#00000066),var(--tx-steel-d) 0 0/256px;box-shadow:inset 0 1px 0 #ffffff40,inset 0 0 0 1px #0b0e08,0 3px 0 #0b0e08}
+body.skin .card[data-w=menu] .mtab.on{color:#3d2f08;background:linear-gradient(#ffffff73,#ffffff00 42%,#00000030),var(--tx-steel-y) 0 0/256px;box-shadow:inset 0 1px 0 #fff9,inset 0 0 0 1px #4d3606,0 3px 0 #7a520a} body.skin .card[data-w=menu] .mtab.on b{color:#1d1603}
+body.skin .card[data-w=menu] .msc{background:linear-gradient(#ffffff1c,#ffffff05 40%,#00000066),var(--tx-steel-d) 0 0/256px;border:0;box-shadow:inset 0 1px 0 #ffffff40,inset 0 0 0 1px #0b0e08,0 3px 0 #0b0e08,0 6px 9px #0009}

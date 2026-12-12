@@ -191,6 +191,7 @@ const CARD_KIND = [[/class="mtitle/,'menu'],[/<h1>Lexikon/,'lex'],[/<h1>(Pause|M
 function openCard(html,wide){ ov.classList.remove('fullm','homem'); const mw=state.menu&&!state.started; if(state.booted) setTimeout(layout,0); card.className='card'+(wide?' wide':''); card.dataset.w=(CARD_KIND.find(k=>k[0].test(html.slice(0,400)))||[0,'dlg'])[1]; card.innerHTML=html; card.scrollTop=0; if(mw) card.classList.add('mwin'); ov.classList.remove('hide'); }
 const mapThumbs={};
 function mapThumb(m){
+  if(typeof MAPIMG!=='undefined' && MAPIMG[m.id]) return MAPIMG[m.id];                       // echte Aufnahme der 3D-Karte
   if(mapThumbs[m.id]) return mapThumbs[m.id];
   const S=12, cv=document.createElement('canvas'); cv.width=COLS*S; cv.height=ROWS*S; const x=cv.getContext('2d'), T=themeOf(m), px=v=>(v+.5)*S, dot=(c,r,rad,col)=>{ x.fillStyle=col; x.beginPath(); x.arc(px(c),px(r),rad*S,0,7); x.fill(); };
   x.fillStyle=T.g[0]; x.fillRect(0,0,cv.width,cv.height); x.fillStyle=T.g[1]; for(let i=0;i<40;i++) x.fillRect((i*37%COLS)*S+(i%5),(i*53%ROWS)*S+(i%7),S*.8,S*.5);      // gemalter Boden wie im Spiel, ohne Felder
@@ -232,21 +233,27 @@ function showMenu(pg){
     gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>',
     back:'<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>', fwd:'<svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
   const head = (title,sub,back,extra) => `<div class="mtitle mhead"><button class="hm-ic" data-pg="${back}" aria-label="Zurück">${IC.back}</button><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${extra||'<i></i>'}</div>`;
+  /* Aufmarsch am unteren Rand: Türme links, Gegner rechts. Füllt leere Flächen mit Elementen aus dem Spiel. */
+  const decor = (seed) => { const tw=['mg','gun','rapid','mortar','rocket','sniper','arty','flak','pak','tesla','flame','radar'], en=Object.keys(ENEMIES).filter(k=>!ENEMIES[k].final&&k!=='mini'), pick=(a,i)=>a[(seed*7+i*5)%a.length];
+    const T=[0,1,2,3].map(i=>{ const ty=pick(tw,i), lv=[0,0,0,0]; lv[(seed+i)%PATHS[ty].length]=[5,3,5,4][i]; return `<img alt="" draggable="false" src="${thumb(ty,lv)||''}">`; }).join(''), E=[0,1,2,3].map(i=>`<img alt="" draggable="false" src="${enemyThumb(pick(en,i))||''}">`).join('');
+    return thumbR?`<div class="mdecor" aria-hidden="true"><div class="dl">${T}</div><div class="dr">${E}</div></div>`:''; };
+  const modeSel = `<div class="mmodes"><button class="opt mmd ${prefs.mode==='track'?'on':''}" data-mode="track" ><img class="mmi" alt="" src="${MAPIMG.schlange}"><i class="mck"></i><b>Strecke</b><small>Fester Weg. Türme stehen daneben.</small></button>
+    <button class="opt mmd ${prefs.mode==='maze'?'on':''}" data-mode="maze" ><img class="mmi" alt="" src="${MAPIMG.feld}"><i class="mck"></i><b>Labyrinth</b><small>Offenes Feld. Du baust den Weg mit Türmen und Mauern selbst.</small></button></div>`;
   let H;
   if(PG==='map'){ if(!menuLvl || !maps.some(x=>x.level===menuLvl)) menuLvl=m.level; const all=maps.filter(x=>x.level===menuLvl), pages=Math.max(1,Math.ceil((all.length+1)/6)); menuPgI=Math.max(0,Math.min(pages-1,menuPgI)); const list=all.slice(menuPgI*6,menuPgI*6+6), rnd=list.length<6;
     const tab=l=>{ const ms=maps.filter(x=>x.level===l), got=ms.reduce((n,x)=>n+(wins[x.id]||[]).length,0); return `<button class="mtab ${l===menuLvl?'on':''}" data-lvl="${l}"><b>${LVN[l]}</b><small>${got} / ${ms.length*3} Medaillen</small></button>`; };
-    H=`${head('Karte wählen','Tippe auf eine Karte, um weiterzugehen','home',`<div class="mmode"><button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track">Strecke</button><button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze">Labyrinth</button></div>`)}
-    <div class="mmode2"><button class="opt ${prefs.mode==='track'?'on':''}" data-mode="track">Strecke</button><button class="opt ${prefs.mode==='maze'?'on':''}" data-mode="maze">Labyrinth</button></div>
+    H=`${head('Karte wählen','Zuerst den Modus, dann eine Karte antippen','home')}
+    <h2 class="mlab">Spielmodus</h2>${modeSel}<h2 class="mlab">Karte</h2>
     <div class="mtabs">${LV.filter(l=>maps.some(x=>x.level===l)).map(tab).join('')}</div>
     <div class="mpager">${pages>1?`<button class="hm-ic" data-mpg="-1" ${menuPgI?'':'disabled'} aria-label="Vorige Seite">${IC.back}</button>`:''}
     <div class="grid maps6">${list.map(x=>mapOpen(x)?`<button class="opt ${x.id===prefs.map?'on':''}" data-map="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}${medal(x)}</b><small>${bests[x.id]?'Bestleistung: Welle '+bests[x.id]:'noch nicht gespielt'}</small></button>`
       :`<button class="opt lock"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Gesperrt: braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'} (du hast ${medals()})</small></button>`).join('')}${rnd?`<button class="opt rnd" data-map="?"><span class="q">?</span><b>Zufallskarte</b><small>lost eine deiner offenen Karten aus</small></button>`:''}</div>
     ${pages>1?`<button class="hm-ic" data-mpg="1" ${menuPgI<pages-1?'':'disabled'} aria-label="Nächste Seite">${IC.fwd}</button>`:''}</div>
-    <p class="sub mfoot">${pages>1?`Seite ${menuPgI+1} von ${pages} · `:''}Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>`; }
-  else if(PG==='go') H=`${head(m.name,`${prefs.mode==='maze'?'Labyrinth':'Strecke'} · Stufe ${m.level} · ${bests[m.id]?'Bestleistung: Welle '+bests[m.id]:'noch nicht gespielt'}`,'map')}
-    <div class="mgo"><img class="mgoimg" alt="" src="${mapThumb(m)}">
-    <div class="mdiffs">${Object.keys(DIFFS).map(k=>{ const got=(wins[m.id]||[]).includes(k); return `<button class="opt mdiff ${prefs.diff===k?'on':''}" data-diff="${k}"><i class="mmed" style="background:${MEDAL[k][1]}${got?'':';opacity:.3'}"></i><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben</small><small>Ziel: Welle ${DIFFS[k].goal}</small><small class="mm">${got?MEDAL[k][0]+' geholt':'gibt '+MEDAL[k][0]}</small></button>`; }).join('')}</div></div>
-    <p class="sub mfoot">Tippe auf eine Schwierigkeit, um zu starten. Spezialist: <b>${HEROES[prefs.hero].name}</b>${prefs.auto?' (Fähigkeit automatisch)':''}</p>`;
+    <p class="sub mfoot">${pages>1?`Seite ${menuPgI+1} von ${pages} · `:''}Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>${decor(1)}`; }
+  else if(PG==='go') H=`${head('Schwierigkeit','Tippe auf eine Stufe, um zu starten','map')}
+    <div class="mgo"><div class="mgopic"><img alt="" src="${mapThumb(m)}"><div class="mgocap"><b>${m.name}${medal(m)}</b><small>${prefs.mode==='maze'?'Labyrinth':'Strecke'} · Stufe ${m.level} · ${bests[m.id]?'Bestleistung: Welle '+bests[m.id]:'noch nicht gespielt'}</small></div></div>
+    <div class="mgoside"><div class="mdiffs">${Object.keys(DIFFS).map(k=>{ const got=(wins[m.id]||[]).includes(k); return `<button class="opt mdiff d-${k} ${prefs.diff===k?'on':''}" data-diff="${k}"><i class="mmed" style="background:${MEDAL[k][1]}${got?'':';opacity:.45'}"></i><span><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></span><small class="mm">${got?MEDAL[k][0]+' geholt':'gibt '+MEDAL[k][0]}</small></button>`; }).join('')}</div>
+      <button class="msc" data-pg="hero">${imgTag(heroThumb(prefs.hero),THEME.heroes[prefs.hero])}<span><small>Spezialist · antippen zum Wechseln</small><b>${HEROES[prefs.hero].name}</b><small>${HEROES[prefs.hero].abil}${prefs.auto?' · automatisch':''}</small></span></button></div></div>${decor(2)}`;
   else if(PG==='hero'){ const k0=prefs.hero, hh=HEROES[k0];
     H=`${head('Spezialist','Bleibt gewählt, bis du ihn änderst','home')}
     <div class="mhero"><div class="mhlist">${HERO_KEYS.map(k=>heroOpen(k)?`<button class="opt ${k===prefs.hero?'on':''}" data-hero="${k}">${imgTag(heroThumb(k),THEME.heroes[k])}<span><b>${HEROES[k].name}</b><small>${HEROES[k].abil}</small></span></button>`
@@ -254,7 +261,7 @@ function showMenu(pg){
     <div class="mhbig">${thumbR?`<canvas class="spin" id="heroSpin" data-h="${k0}" width="320" height="320"></canvas>`:imgTag(heroThumb(k0),THEME.heroes[k0])}<h2>${hh.name}</h2>${stars(k0)}
       <p><b>Dauerwirkung:</b> ${hh.passive}</p><p><b>${hh.abil}:</b> ${hh.active}</p>
       <label class="chk"><input type="checkbox" id="mAuto" ${prefs.auto?'checked':''}> Fähigkeit automatisch einsetzen</label>
-      <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})${artNew()?` <i class="anew">${artNew()} NEU</i>`:''}</button></div></div>`; }
+      <button class="go sec" id="mArt">Ausrüstung: Kriegsartefakte (${prog.inv.length})${artNew()?` <i class="anew">${artNew()} NEU</i>`:''}</button></div></div>${decor(3)}`; }
   else if(PG==='set') H=`${head('Einstellungen','Gilt für alle Matches und wird gespeichert','home')}
     <div class="mset"><h2>Ton</h2><button class="go sec" id="mSound" style="margin-top:0">Lautstärke einstellen${muted?' (Ton ist aus)':''}</button>
     <h2>Anzeige</h2><div class="seg">${fsOk&&!standalone?'<button class="go sec" id="mFull" style="margin:0">Vollbild</button>':''}<button class="go sec" id="mNum" style="margin:0">Schadenszahlen: ${prefs.dmgNum===false?'aus':'an'}</button><button class="go sec" id="mShake" style="margin:0">Kamerawackeln: ${prefs.shake===false?'aus':'an'}</button></div>
