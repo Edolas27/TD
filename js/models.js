@@ -416,6 +416,25 @@ const BUILD = {
           if(tri){ for(const sx of [-1,1]) fa(mesh(box(.03,.16,.7),A,sx*.345,.2,-.02)); fa(mesh(box(.38,.04,.24),A,0,.44,.18)); }
           fOffs.length=0; return [bh+.4, .3, .8];
         },
+        bank(){    // Grossbank: Säulenhalle mit Giebel; Kuppel (Tresor), Börsenturm (Zinsen), Markthallen (Handel)
+          const GD = M(THEME.gold,{metalness:.7,roughness:.28,emissive:THEME.gold,emissiveIntensity:.25}), DK = M(0x2b2d28,{roughness:.6,metalness:.4}), GL = M(0x9fd0e8,{roughness:.15,metalness:.5}), GRN = M(0x58d66a,{emissive:0x58d66a,emissiveIntensity:.8});
+          const w=.84, dp=.62, hh=.34, y0=.1, zf=dp/2;
+          fa(mesh(box(w+.14,.05,dp+.2),FR,0,.085,.03)); fa(mesh(box(w+.06,.03,dp+.12),FR,0,y0+.015,.02)); fa(mesh(box(w,hh,dp),C,0,y0+.03+hh/2,0));
+          for(let i=0;i<6;i++) { const x=-w/2+.05+i*(w-.1)/5; fa(mesh(cyl(.028,.032,hh,8),FR,x,y0+.03+hh/2,zf+.07)); fa(mesh(box(.075,.02,.075),S,x,y0+.03+hh,zf+.07)); }
+          fa(mesh(box(w+.08,.05,dp+.2),A,0,y0+.06+hh,.03)); { const pd=fa(mesh(cyl(.19,.19,w+.08,3),C2,0,y0+.175+hh,.03)); pd.rotation.z=H; pd.rotation.x=0; pd.scale.set(1,1,(dp+.2)/.33); }
+          fa(mesh(cyl(.15,.15,.04,16),DK,0,y0+.03+hh*.5,zf+.005,H)); fa(mesh(cyl(.12,.12,.05,16),GD,0,y0+.03+hh*.5,zf+.02,H)); for(let i=0;i<3;i++){ const sp=fa(mesh(box(.19,.024,.02),DK,0,y0+.03+hh*.5,zf+.05)); sp.rotation.z=i*Math.PI/3; }
+          for(const sx of [-1,1]) fa(mesh(box(.02,.12,.16),GL,sx*(w/2+.002),y0+.06+hh*.5,-.05));
+          let ty=y0+.27+hh;
+          if(has(0)){ fa(mesh(cyl(.2,.22,.06,14),A,0,ty-.02,-.02)); const dm=fa(mesh(ball(.2),GD,0,ty+.01,-.02)); dm.scale.y=.75; fa(mesh(cyl(.012,.012,.1,6),S,0,ty+.2,-.02));
+            for(const sx of [-1,1]){ const px=sx*(w/2+.02), pz=zf+.22; fa(mesh(box(.2,.012,.14),WOOD,px,.066,pz)); for(let r2=0;r2<3;r2++) for(let k=0;k<3-r2;k++) fa(mesh(box(.055,.035,.1),GD,px+(k-(2-r2)/2)*.06,.09+r2*.036,pz)); } }
+          if(has(1)){ const tx=-w/2+.13, tz=-dp/2+.1, th=.62; fa(mesh(box(.2,th,.2),C2,tx,y0+.06+hh+th/2,tz)); fa(mesh(box(.24,.03,.24),A,tx,y0+.075+hh+th,tz)); for(let k=0;k<4;k++) fa(mesh(box(.21,.024,.21),GRN,tx,y0+.2+hh+k*.11,tz));
+            fa(mesh(cyl(.01,.01,.3,5),S,tx,y0+.24+hh+th,tz)); const rg=mesh(new THREE.TorusGeometry(.19,.02,6,22),GD,tx,y0+.2+hh+th,tz,H); fh.add(rg); ud.spins.push(rg); fa(mesh(ball(.045),M(0x8dffa0,{emissive:0x58d66a,emissiveIntensity:1.2}),tx,y0+.4+hh+th,tz)); }
+          if(has(2)) for(const sx of [-1,1]){ const ax=sx*(w/2+.2), aw=.3, ad=.44, ah=.3; for(const sz of [-1,1]) fa(mesh(cyl(.012,.012,ah,5),S,ax+sx*(aw/2-.02),.07+ah/2,sz*(ad/2-.02)));
+            for(let k=0;k<5;k++){ const s2=fa(mesh(box(aw+.04,.022,ad/5),k%2?SAND:Gc,ax,.09+ah,-ad/2+ad/10+k*ad/5)); s2.rotation.z=sx*.22; }
+            fa(mesh(box(aw-.04,.1,ad-.06),WOOD,ax,.12,0)); for(let k=0;k<5;k++) fa(mesh(box(.085,.07,.085),k%2?WOOD:SAND,ax-.08+(k%3)*.08,.205+Math.floor(k/3)*.07,-.1+(k%2)*.16)); }
+          if(tri){ const gy=has(0)?ty+.34:ty+.2, gl=mesh(ball(.11),M(0x3f7fbf,{roughness:.4,metalness:.3,emissive:0x1c4f8a,emissiveIntensity:.35}),0,gy,-.02); fh.add(gl); ud.spins.push(gl); const r3=fa(mesh(new THREE.TorusGeometry(.15,.012,6,24),GD,0,gy,-.02)); r3.rotation.x=1.1; }
+          return [bh+.5, 0, .95];
+        },
       };
       if(FUS[type]){ ud.recoils=[rc]; fh.add(mesh(cyl(br-.01,br+.03,.07,12),S,0,.035,0)); const r=FUS[type]();
         { const fx=-(br-.06), fz=-(br-.12), fhh=r[2]; fa(mesh(cyl(.008,.008,fhh,5),S,fx,.07+fhh/2,fz)); mains.forEach((pi,n)=>fa(mesh(box(.012,.07,.15),GM(pi),fx,.07+fhh-.045-n*.08,fz+.085))); }      // Fahnenmast: eine Flagge je verschmolzenem Pfad
@@ -734,7 +753,36 @@ const BUILD = {
       if(d>=5){ add(mesh(box(.1,.025,.1),Gd,0,.78,-.08)); for(const sx of [-1,1]) for(const sz of [-1,1]){ add(mesh(cyl(.045,.045,.006,10),M(0x1c1f1a,{roughness:.9}),sx*.07,.8,-.08+sz*.07)); } add(mesh(ball(.018),M(THEME.bad,{emissive:THEME.bad,emissiveIntensity:1}),0,.76,-.08)); }      // Fernzünder: Drohne über dem Wagen
       mz=.3; mlen=.3; top=d?.56+d*.05:.55;
     }
-    if(type==='bank'){
+    if(type==='bank'){                                  /* neue Bank: befestigtes Kassenhaus, wächst mit jedem Pfad */
+      const GD = M(THEME.gold,{metalness:.7,roughness:.28,emissive:THEME.gold,emissiveIntensity:.25}), DK = M(0x2b2d28,{roughness:.6,metalness:.4}), GL = M(0x9fd0e8,{roughness:.15,metalness:.5}), GRN = M(0x58d66a,{emissive:0x58d66a,emissiveIntensity:.8});
+      const w=.6+a*.035, dp=.54+a*.02, h1=.32+a*.02, st=a>=3, y0=.06, ym=y0+h1/2, zf=dp/2;
+      add(mesh(box(w+.1,.06,dp+.1),FR,0,.03,0)); add(mesh(box(w,h1,dp),C,0,ym,0));
+      for(const sx of [-1,1]) for(const sz of [-1,1]) add(mesh(box(.075,h1+.02,.075),FR,sx*(w/2-.01),ym,sz*(dp/2-.01)));
+      for(const sx of [-1,1]) add(mesh(box(.02,.1,.14),GL,sx*(w/2+.002),ym+.03,-.06));
+      let ry=y0+h1;
+      if(st){ add(mesh(box(w+.07,.04,dp+.07),A,0,ry+.02,0)); add(mesh(box(w-.12,.2,dp-.12),C2,0,ry+.14,0)); for(let i=0;i<2;i++) add(mesh(box(.14,.08,.02),GL,(i-.5)*.24,ry+.15,dp/2-.055)); for(const sx of [-1,1]) add(mesh(box(.02,.08,.16),GL,sx*(w/2-.058),ry+.15,0)); ry+=.24; }
+      const rw=w+.1-(st?.12:0), rd=dp+.1-(st?.12:0); add(mesh(box(rw,.05,rd),A,0,ry+.025,0)); ry+=.05;
+      { const dr=.125+a*.012; add(mesh(cyl(dr+.04,dr+.04,.04,seg(20)),DK,0,ym,zf+.005,H)); add(mesh(cyl(dr,dr,.05,seg(20)),a?GD:S,0,ym,zf+.02,H));           // Tresortür mit Handrad
+        for(let i=0;i<3;i++){ const sp=add(mesh(box(dr*1.5,.024,.02),DK,0,ym,zf+.05)); sp.rotation.z=i*Math.PI/3; } add(mesh(cyl(.032,.032,.03,8),DK,0,ym,zf+.055,H));
+        add(mesh(box(dr*2+.16,.03,.1),FR,0,.045,zf+.08)); if(HI) for(const sx of [-1,1]) add(mesh(box(.03,h1*.8,.03),S,sx*(dr+.07),ym,zf+.01)); }
+      for(let i=0;i<a;i++){ const px=-w/2-.02+(i%3)*.13, pz=zf+.2+Math.floor(i/3)*.1; add(mesh(box(.12,.012,.09),WOOD,px,.006,pz)); for(let j=0;j<2+(i%2);j++) add(mesh(box(.1,.035,.05),GD,px,.03+j*.036,pz)); }      // Tresor: Goldbarren auf Paletten
+      if(a>=4) for(const sx of [-1,1]) for(const sz of [-1,1]) add(mesh(box(.085,.04,.085),GD,sx*(w/2-.01),y0+h1+.03,sz*(dp/2-.01)));
+      if(a>=5){ const dm=add(mesh(ball(.2),GD,0,ry,0)); dm.scale.y=.62; add(mesh(cyl(.012,.012,.12,6),S,0,ry+.16,0)); const cn=add(mesh(cyl(.07,.07,.016,14),GD,0,ry+.27,0,H)); spins.push(cn); }
+      if(b){ const tx=-rw/2+.12, tz=-rd/2+.12, th=.2+b*.075; add(mesh(box(.16,th,.16),C2,tx,ry+th/2,tz)); add(mesh(box(.19,.03,.19),A,tx,ry+th+.015,tz));                                         // Zinsen: Börsenturm mit Kurstafel
+        for(let k=0;k<Math.min(b,3);k++) add(mesh(box(.168,.022,.168),GRN,tx,ry+th*.35+k*.07,tz));
+        const bx=.1, bz=rd/2-.1; add(mesh(box(.3,.19,.02),DK,bx,ry+.115,bz-.012)); for(let k=0;k<4;k++){ const hh=.03+(k+1)*.008*(2+b); add(mesh(box(.04,hh,.012),k===3?GD:GRN,bx-.1+k*.066,ry+.03+hh/2,bz+.004)); }
+        if(b>=3){ add(mesh(cyl(.01,.01,.26,5),S,tx,ry+th+.16,tz)); const ds=add(mesh(cyl(.07,.02,.04,10),S,tx+.05,ry+th+.2,tz+.03)); ds.rotation.z=-.9; }
+        if(b>=4){ const rg=add(mesh(new THREE.TorusGeometry(.15,.018,6,20),GD,tx,ry+th+.12,tz,H)); spins.push(rg); }
+        if(b>=5) add(mesh(ball(.045),M(0x8dffa0,{emissive:0x58d66a,emissiveIntensity:1.2}),tx,ry+th+.31,tz)); }
+      if(c){ const ax=w/2+.2, aw=.3, ad=.34+c*.03, ah=.3; for(const sz of [-1,1]) add(mesh(cyl(.012,.012,ah,5),S,ax+aw/2-.02,ah/2,sz*(ad/2-.02)));                                                   // Handel: Marktstand mit gestreiftem Dach
+        for(let k=0;k<5;k++){ const s2=add(mesh(box(aw+.04,.022,ad/5),k%2?SAND:Gc,ax-.01,ah+.02,-ad/2+ad/10+k*ad/5)); s2.rotation.z=.22; }
+        add(mesh(box(aw-.04,.1,ad-.06),WOOD,ax,.05,0));
+        for(let k=0;k<c;k++) add(mesh(box(.085,.07,.085),k%2?WOOD:SAND,ax-.08+(k%3)*.08,.135+Math.floor(k/3)*.07,-.08+(k%2)*.14));
+        if(c>=3) for(let k=0;k<2;k++) add(mesh(cyl(.045,.045,.11,10),Gc,-w/2-.14,.055,-.1+k*.13));
+        if(c>=4){ const cx=rw/2-.1, cz=-rd/2+.12; add(mesh(cyl(.02,.02,.3,6),S,cx,ry+.15,cz)); const arm=add(mesh(box(.34,.025,.025),Gc,cx+.12,ry+.3,cz)); arm.rotation.z=.12; add(mesh(cyl(.004,.004,.14,4),DK,cx+.27,ry+.25,cz)); add(mesh(box(.07,.06,.07),WOOD,cx+.27,ry+.16,cz)); }
+        if(c>=5){ const fx=rw/2-.06, fz=rd/2-.06; add(mesh(cyl(.01,.01,.42,5),S,fx,ry+.21,fz)); for(let k=0;k<2;k++) add(mesh(box(.15,.07,.012),k?GD:Gc,fx+.08,ry+.37-k*.09,fz)); } }
+      mz = .5; mlen = 0; top = ry+(a>=5?.3:0)+(b?.25+b*.08:0);
+    } else if(type==='bank_alt'){
       const GD = M(THEME.gold,{metalness:.6,roughness:.3,emissive:THEME.gold,emissiveIntensity:.3});
       add(mesh(box(.6+a*.02,.4,.54),FR,0,.2,0)); add(mesh(box(.5,.3,.56),C,0,.2,0));                        // Bunker mit Tresortür und Funkmast
       add(mesh(cyl(.13,.13,.05,seg(20)),GD,0,.2,.29,H)); for(let i=0;i<(HI?3:1);i++){ const sp=add(mesh(box(.2,.025,.02),A,0,.2,.32)); sp.rotation.z=i*Math.PI/3; }
