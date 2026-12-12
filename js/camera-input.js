@@ -201,6 +201,7 @@ canvas.addEventListener('pointerdown',e=>{
     endPeek(); drag=null; down=null; gest=true; view.to=null; pan=null; glide=null; edge=null; if(ptrs.size===2){ const m=mid2(); pinch={d:m.d,z:view.zoom,A:pointAt(m.x,m.y)}; } return; }
   const c=cellAt(e.clientX,e.clientY), b=state.build;
   const raze = b==='raze' || (e.button===2 && (b==='wall'||!b) && MAP.mode==='maze');
+  if(e.button===1) midDown={x:e.clientX,y:e.clientY,t:performance.now()};
   if(e.button===1 || (e.button===2 && !raze)){ if(e.button===1) e.preventDefault(); pan={A:pointAt(e.clientX,e.clientY)}; view.to=null; if(e.button===1) down=null; return; }
   glide=null;
   if(state.touch && b && b!=='raze' && b!=='wall' && b!=='wire'){       // Bauen am Handy: die Vorschau bleibt stehen. Nur wer sie selbst anfasst, verschiebt sie, sonst wandert die Karte
@@ -266,8 +267,11 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!drag){ state.hover=null; updateGhost(); } });
 canvas.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) gest=false; pan=null; edge=null; endPeek(); down=null; drag=null; });
 canvas.addEventListener('auxclick',e=>e.preventDefault());
+let midDown=null;      // Mausrad-Klick ohne Ziehen: Ping für die Mitspieler
 canvas.addEventListener('pointerup',e=>{
   ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; const pn=pan; pan=null; edge=null;
+  if(e.button===1){ const md=midDown; midDown=null; if(md && Math.hypot(e.clientX-md.x,e.clientY-md.y)<8 && performance.now()-md.t<500 && state.started && !state.menu && !state.over){
+      if(NET.on){ const p=pointAt(e.clientX,e.clientY); if(p) netPing(p.x,p.z); } else toast('Pingen gibt es im Koop: Mausrad-Klick markiert ein Feld für alle'); } down=null; drag=null; return; }
   if(pn && pn.one && pn.active && !gest){ if(performance.now()-pn.t<90 && Math.hypot(pn.vx,pn.vz)>.8) glide={vx:pn.vx,vz:pn.vz}; down=null; drag=null; endPeek(); return; }     // Nachgleiten
   if(gest){ if(!ptrs.size) gest=false; down=null; drag=null; return; }
   if(peek){ endPeek(); down=null; drag=null; return; } endPeek();
