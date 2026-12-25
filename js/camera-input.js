@@ -96,7 +96,7 @@ function draftOp(c,op,tap){                              // ein Feld bearbeiten;
   return op;
 }
 function draftEval(){                                    // der Reihe nach prüfen, als wären die früheren Stücke schon gebaut; was nicht geht oder zu teuer ist, wird rot
-  const b=state.build, one=b&&TOWERS[b]?price(TOWERS[b].cost):0, tmp=[]; let gold=state.gold; draft.back=0; draft.cost=0; draft.bad=0;
+  const b=state.build, one=b&&TOWERS[b]?buildCost(b):0, tmp=[]; let gold=state.gold; draft.back=0; draft.cost=0; draft.bad=0;
   draft.del=draft.del.filter(t=>towers.includes(t)); for(const t of draft.del){ draft.back+=refund(t); } gold+=draft.back;
   for(const t of draft.del) gset(t.c,t.r,null);
   for(const k of draft.add){ const why=placeCheck(k.c,k.r); k.ok=!why && gold>=one; k.why=why||(gold<one?'Nicht genug Gold':null); if(k.ok){ gold-=one; draft.cost+=one; if(b==='wall'&&!FREE()){ gset(k.c,k.r,{type:'wall',tmp:1}); tmp.push(k); } } else draft.bad++; }
@@ -128,7 +128,7 @@ function updateGhost(){
   if(!show) return;
   const p=cellPos(h.c,h.r); let ok;
   if(b==='raze'){ const o=gget(h.c,h.r); ok=!(o&&o.type==='wall'); }
-  else ok=!placeCheck(h.c,h.r) && (b==='hero' || state.gold>=price(TOWERS[b].cost));
+  else ok=!placeCheck(h.c,h.r) && (b==='hero' || state.gold>=buildCost(b));
   const col=ok?THEME.ok:THEME.bad;
   if(ghost) ghost.position.copy(p); cellMark.position.set(p.x,.015,p.z); cellMark.material.color.setHex(col);
   ringGhost.position.set(p.x,.03,p.z); ringGhost.scale.setScalar(rng||1);

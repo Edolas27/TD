@@ -750,6 +750,14 @@ body.skin .card[data-w=menu] .msc{background:linear-gradient(#ffffff1c,#ffffff05
 body.skin .ptop .go{margin:0!important;height:auto;min-height:58px}
 body.skin .go.quit{color:#ffe3dc;text-shadow:0 1px 0 #000a;background:linear-gradient(#ffffff33,#ffffff00 46%,#00000052),var(--tx-steel-r);background-size:auto,256px;box-shadow:inset 0 1px 0 #ffffff55,inset 0 -2px 0 #0005,inset 0 0 0 1px #2c0d08,0 4px 0 #4f1a12,0 5px 0 1px #120503,0 8px 9px #0009}
 body.skin .go.quit::before,body.skin .go.quit::after{display:none}
+/* Extrem: schwarze Stahlplatte mit rotem Warnstreifen */
+body.skin .card[data-w=menu] .mdiff.d-extreme{color:#ffe9e4;background:var(--rivet) calc(100% - 4px) 4px/10px 10px no-repeat,var(--rivet) calc(100% - 4px) calc(100% - 4px)/10px 10px no-repeat,linear-gradient(#ffffff26,#ffffff00 40%,#000000a6),var(--tx-steel-d) 0 0/256px;background-color:#101010;
+  box-shadow:inset 0 1px 0 #ffffff40,inset 0 -2px 0 #000a,inset 0 0 0 1px #000,inset 0 0 22px #ff3b2a33,0 3px 0 #000,0 4px 0 1px #2a0a06,0 8px 10px #000b}
+body.skin .card[data-w=menu] .mdiff.d-extreme::before{background:repeating-linear-gradient(-45deg,#e0352b 0 7px,#120504 7px 14px)}
+body.skin .card[data-w=menu] .mdiff.d-extreme b{color:#ff6a5c} body.skin .card[data-w=menu] .mdiff.d-extreme small{color:#ffffffcc!important}
+body.skin .card[data-w=menu] .mdiff.lock{filter:grayscale(.7) brightness(.7);cursor:default} body.skin .card[data-w=menu] .mdiff.lock:hover{filter:grayscale(.7) brightness(.7)}
+#top .chip.xb{background:linear-gradient(#3a0d09,#170403);color:#ff6a5c;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:12px;border:1px solid #e0352b88}
+.tb.dup .c{color:#ff8a7a}
 </style>
 </head>
 <body>
@@ -758,6 +766,7 @@ body.skin .go.quit::before,body.skin .go.quit::after{display:none}
   <div class="chip" title="Leben"><span class="dot" style="background:var(--bad)"></span><b id="lives">20</b><i>Leben</i></div>
   <div class="chip" title="Gold"><span class="dot" style="background:var(--acc)"></span><b id="gold">0</b><i>Gold</i></div>
   <div class="chip" title="Welle"><i style="display:inline">W</i><b id="wavenum">0</b></div>
+  <div class="chip xb" id="xbadge" title="Schwierigkeit Extrem" hidden>Extrem</div>
   <div class="sp"></div>
   <button class="btn" id="bAuto" title="Nächste Welle automatisch starten">Auto</button>
   <button class="btn" id="bSpeed" title="Spielgeschwindigkeit (+ / −)">1×</button>
@@ -791,7 +800,7 @@ body.skin .go.quit::before,body.skin .go.quit::after{display:none}
 <div id="ov"><div class="card" id="card"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>const VERSION='12.12. – 67', GAME_NAME='Crossfire';</script>
+<script>const VERSION='25.12. – 68', GAME_NAME='Crossfire';</script>
 <script>
 /* =====================================================================
    THEME – hier wird der komplette Look definiert.
@@ -1053,6 +1062,10 @@ const DIFFS = {
   easy: { name:'Leicht', lives:30, gold:180, hp:.75,  goal:25 },
   mid:  { name:'Mittel', lives:20, gold:150, hp:1,    goal:35 },
   hard: { name:'Schwer', lives:15, gold:150, hp:1.15,  goal:50 },
+  /* Extrem: pro Karte erst nach Gold auf Schwer offen. sp = Tempo der Gegner, early = Spezialgegner kommen so viele Wellen früher,
+     sellW = Erlös beim Verkaufen während der Welle, bossHp = Leben des Endbosses, needs = nötige Medaille, extra = zählt nicht für das Freischalten von Karten,
+     noHeal = Leben lassen sich nicht heilen, bounty = Faktor aufs Kopfgeld, dup = Aufpreis je weiterem Turm desselben Typs, boss5 = Zwischenboss alle 5 Wellen */
+  extreme: { name:'Extrem', lives:5, gold:150, hp:1.4, goal:55, sp:1.1, early:2, sellW:.5, bossHp:1.4, needs:'hard', extra:true, noHeal:true, bounty:.85, dup:.08, boss5:true },
 };
 const HEROES = {            // Reihenfolge = Freischalt-Reihenfolge: zuerst die einfachen, dann die mit mehr taktischem Spielraum
   hunt:  { name:'Kopfgeldjäger',  cd:18, abil:'Kopfschuss',  passive:'Mehr Gold für jeden Abschuss.',             active:'Schwerer Schuss auf den stärksten Gegner.' },
@@ -1100,7 +1113,7 @@ const ROUTES = [['circle','Kreis'],['eight','Acht'],['line','Linie'],['big','Gro
 const ROUTE_NOTE = {air:{'0,2':'Flugbahn «Acht»','0,4':'verfolgt den vordersten Gegner','1,2':'Flugbahn «Linie» (Strecke selbst legen)','2,2':'Flugbahn «Grosser Kreis»','1,4':'zweites Flugzeug','2,4':'zweites Flugzeug','3,4':'zweites Flugzeug'}};
 const BIGS = {aa:1,tank:1,breaker:1,boss:1,shell:1,truck:1,arv:1,heavy:1,warlord:1,fortress:1,cruiser:1};
 const isBoss = e => e.type==='boss' || !!(e.def&&e.def.final);       // Kommandopanzer und die drei Endbosse
-const FINAL_OF = {easy:'warlord',mid:'fortress',hard:'cruiser'};
+const FINAL_OF = {easy:'warlord',mid:'fortress',hard:'cruiser',extreme:'cruiser'};
 const START_GOLD = 140, START_LIVES = 20, BREAK_COST = 7, BREAK_TIME = 1.2;
 const COLS = 17, ROWS = 11, N = COLS*ROWS;
 /* Karten. maze = freies Bauen, track = feste Strecke (way = Eckpunkte).
@@ -3072,10 +3085,12 @@ const RANK_XP = [0,40,100,180,280,400,560,760,1000,1300,1700,2200,3000];
 const HERO_RANK = {smith:3, scout:6, eng:9, trade:12};                // Spezialist ab diesem Rang (Index in RANKS): immer zwei Ränge ohne Spezialist dazwischen
 const RANK_GOLD = 10, GOLD_RANKS = [1,4,7,10];                                                  // jeder erreichte Rang ohne Spezialist gibt so viel Startgold (nur Einzelspiel)
 const MAP_MEDALS = {mittel:1, schwer:3};                               // Karten dieser Stufe brauchen so viele Medaillen
-const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f']};
+const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2, extreme:3}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f'], extreme:['Platin','#9fe8ff']};
+/* Darf diese Schwierigkeit auf dieser Karte gespielt werden? Extrem braucht dort Gold auf Schwer. */
+const diffOpen = (k,mapId) => !DIFFS[k].needs || (wins[mapId]||[]).includes(DIFFS[k].needs);
 let prog = null;
 try{ prog = JSON.parse(localStorage.getItem('td_prog')||'null'); }catch(e){}
-const medals = () => Object.values(wins).reduce((a,w)=>a+w.length,0);
+const medals = () => Object.values(wins).reduce((a,w)=>a+w.filter(d=>DIFFS[d]&&!DIFFS[d].extra).length,0);      // Platin zählt nicht für das Freischalten von Karten
 if(!prog){ prog = {xp:0, hero:{}}; for(const k in bests) prog.xp+=Math.round(bests[k]*1.5); prog.xp+=25*medals(); }      // bisherige Bestleistungen zählen
 prog.hero = prog.hero||{};
 const rankOf = xp => { let r=0; while(r<RANK_XP.length-1 && xp>=RANK_XP[r+1]) r++; return r; };
@@ -3252,6 +3267,9 @@ function placeCheck(c,r){
 const waveRunning = () => NET.client ? !!state.netRun : spawnQueue.length>0 || enemies.length>0;
 const price = x => { let f=1; if(hero){ if(hero.id==='eng') f*=.88; if(hero.art.price) f*=1-hero.art.price; } return f<1?Math.max(1,Math.round(x*f)):x; };
 const heroLvl = () => 1+Math.floor(state.wave/5);
+/* Baupreis eines Turms. Auf Extrem kostet jeder weitere eigene Turm desselben Typs mehr (Mauern und Minen ausgenommen). */
+const dupN = type => { let n=0; for(const t of towers) if(t.type===type && !t.owner) n++; return n; };
+const buildCost = type => { const d=TOWERS[type], k=DIFFS[state.diff].dup; return price(k && type!=='wall' && !d.wire ? Math.round(d.cost*Math.pow(1+k,dupN(type))) : d.cost); };
 const tierCost = (type,tier) => price(Math.round((TOWERS[type].cost*.85+12)*TIER_COST[tier-1]/5)*5);      // fester Sockel: Ausbauten billiger Waffen sind nicht mehr fast gratis
 
 const upCost = (t,tier) => { const c=tierCost(t.type,tier); return t.disc ? Math.max(5,Math.round(c*(1-t.disc)/5)*5) : c; };
@@ -3317,7 +3335,7 @@ function place(c,r){
   if(TOWERS[state.build] && TOWERS[state.build].water){ c=Math.round(c); r=Math.round(r); }
   const why=placeCheck(c,r); if(why) return why;
   if(NET.client){                                   // Mitspieler: Wunsch an den Ersteller schicken, der Turm kommt mit dem nächsten Stand
-    if(state.build!=='hero' && state.gold<price(TOWERS[state.build].cost)) return 'Nicht genug Gold';
+    if(state.build!=='hero' && state.gold<buildCost(state.build)) return 'Nicht genug Gold';
     if(state.build==='hero' && hero.placed && waveRunning()) return 'Versetzen geht nur zwischen den Wellen';
     netSend({t:'cmd',a:'place',k:state.build,c,r}); sfx('build'); buzz(12); if(state.build==='hero') setBuild(null); return null; }
   if(state.build==='hero'){
@@ -3326,7 +3344,7 @@ function place(c,r){
     Object.assign(ht,{c,r,x:p.x,z:p.z}); gset(c,r,ht); hero.placed=true; buildTowerMesh(ht);
     sfx('build'); buzz(12); column(p,THEME.heroes[hero.id]); if(!state.acting) setBuild(null); recomputePaths(); updateUI(); return null;
   }
-  const def=TOWERS[state.build], cost=price(def.cost);
+  const def=TOWERS[state.build], cost=buildCost(state.build);
   if(state.gold<cost) return 'Nicht genug Gold';
   state.gold-=cost;
   if(def.wire){ const p=FREE()?cellPos(c,r):cellPos(Math.round(c),Math.round(r)); addMine(p.x,p.z,{dmg:def.dmg,slow:def.slow,uses:def.uses},null,0x8a8f88,true); sfx('build'); buzz(12); updateGhost(); updateUI(); return null; }
@@ -3358,7 +3376,7 @@ function upgrade(t,path){
   emit({k:'col',x:t.x,z:t.z,c:col}); column(p,col,tier>=4?1.5:1); pulse(p,col,1+tier*.25); burst(new THREE.Vector3(t.x,t.topY,t.z),col,10+tier*4); sfx('up'); buzz(tier>=4?[20,40,30]:20);
   showSel(); updateUI();
 }
-const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*Math.min(1,.7+(t.sellUp||0))):spentOf(t);
+const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*Math.min(1,(DIFFS[state.diff].sellW||.7)+(t.sellUp||0))):spentOf(t);
 function removeTower(t){
   craftDrop(t);
   scene.remove(t.group); disposeGroup(t.group); gset(t.c,t.r,null); const i=towers.indexOf(t); if(i>=0) towers.splice(i,1);
@@ -3565,7 +3583,7 @@ function damage(e,dmg,bonusGold,dot){
     if(!e.revived && e.type!=='boss' && e.type!=='arv' && e.type!=='mini'){                           // Bergepanzer stellt ein Fahrzeug in seiner Nähe einmal wieder her
       const R=ENEMIES.arv.revive, rv=enemies.find(a=>a.type==='arv'&&!a.dead&&a.charge>0&&(a.pos.x-e.pos.x)**2+(a.pos.z-e.pos.z)**2<=R*R);
       if(rv){ rv.charge--; e.revived=true; e.hp=e.maxHp*.5; e.burnT=e.poisT=0; floatText(hitPoint(e),'geborgen',0xffb300,1.1); column(e.pos,0xffb300,.8); beam(hitPoint(rv),hitPoint(e),0xffb300,.02,.4); return; } }
-    let g=e.def.bounty+(bonusGold||0)+(HG('hunt')?1+Math.floor(heroLvl()/2):0); const hp=hitPoint(e);
+    let g=Math.max(1,Math.round(e.def.bounty*(DIFFS[state.diff].bounty||1)))+(bonusGold||0)+(HG('hunt')?1+Math.floor(heroLvl()/2):0); const hp=hitPoint(e);
     for(const t of towers){ const s=t.stats; if(s&&s.supBounty){ const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz<=s.range*s.range){ g+=s.supBounty; t.earned=(t.earned||0)+s.supBounty; break; } } }
     if(isBoss(e)) for(const t of towers){ const s=t.stats; if(s&&s.bossGold){ gainTo(t.owner,s.bossGold); t.earned=(t.earned||0)+s.bossGold; floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'Prämie +'+s.bossGold,THEME.gold,1.5); } }
     gain(g); floatText(hp,'+'+g,THEME.gold,isBoss(e)?1.8:1);
@@ -3998,24 +4016,25 @@ const CURVE = {a:.12,b:.008,g:1.06,air:.8,air0:.35,len:.6};      // Lebenskurve 
 /* Strecken sind unterschiedlich lang: auf langen Strecken sind Gegner zäher, auf kurzen schwächer (nur Strecken-Modus) */
 function lenMul(){ if(!MAP || MAP.mode!=='track' || !dist) return 1; let L=0; for(const s of SPAWNS){ const v=dist[idx(s.c,s.r)]; if(v!==Infinity) L+=v; } L/=SPAWNS.length||1; return L?Math.max(.7,Math.min(1.5,Math.pow(L/40,CURVE.len))):1; }
 function makeWave(n){
-  const maze = MAP.mode==='maze', list = [], count = Math.round(8+n*1.4);
+  const maze = MAP.mode==='maze', list = [], count = Math.round(8+n*1.4), DF = DIFFS[state.diff], ne = n+(DF.early||0);      // ne: auf Extrem treten Spezialgegner früher auf
   const hpMul = (1+(n-1)*CURVE.a+Math.pow(n-1,2)*CURVE.b)*Math.pow(CURVE.g,n)*DIFFS[state.diff].hp*lenMul()*(NET.on?1+.5*(players.length-1):1);
   const add = (type,k,gap) => { for(let i=0;i<k;i++) list.push({type,gap}); };
   if(n%10===0){ add('runner',Math.round(count*.6),.5); add('boss',n/10,2.5); }
+  else if(DF.boss5 && n%5===0) add('boss',Math.ceil(n/10),2.5);                                       // Extrem: Zwischenboss alle 5 Wellen
   else if(n%6===0){ add('runner',Math.round(count*.5),.6); add(maze?'breaker':'tank',1+Math.floor(n/12),1.8); }
   else if(n%5===0){ add('flyer',Math.round(count*(n<10?CURVE.air0:CURVE.air)),.7); }
   else if(n%4===0){ add('fast',Math.round(count*1.2),.4); }
   else if(n%3===0){ add('runner',Math.round(count*.5),.6); add('tank',Math.max(2,Math.round(count*.35)),1.3); }
-  else { add('runner',count,.65); if(n>5) add('fast',Math.round(n/2),.45); if(n>7) add('flyer',Math.round(n/3),.7); }
+  else { add('runner',count,.65); if(ne>5) add('fast',Math.round(n/2),.45); if(ne>7) add('flyer',Math.round(n/3),.7); }
   if(n%10!==0){
-    if(n>=7 && n%2===1) add('splitter',1+Math.floor(n/7),1.2);
-    if(n>=8 && n%4===0) add('healer',1+Math.floor(n/8),1.4);
-    if(n>=9 && n%3===0) add('ghost',2+Math.floor(n/6),.9);
-    if(n>=11 && n%4===3) add('shell',2+Math.floor(n/8),1.3);
-    if(n>=13 && n%5===3) add('yeti',2+Math.floor(n/7),.8);
+    if(ne>=7 && n%2===1) add('splitter',1+Math.floor(n/7),1.2);
+    if(ne>=8 && n%4===0) add('healer',1+Math.floor(n/8),1.4);
+    if(ne>=9 && n%3===0) add('ghost',2+Math.floor(n/6),.9);
+    if(ne>=11 && n%4===3) add('shell',2+Math.floor(n/8),1.3);
+    if(ne>=13 && n%5===3) add('yeti',2+Math.floor(n/7),.8);
   }
-  { const fin = n===(DIFFS[state.diff].goal0||DIFFS[state.diff].goal) ? FINAL_OF[state.diff] : n===50 ? 'cruiser' : null; if(fin){ add(fin,1,3); if(n%10===0){ for(let i=list.length-1;i>=0;i--) if(list[i].type==='boss') list.splice(i,1); add('boss',Math.max(1,Math.floor(n/20)),2.5); } } }      // Endboss in der Zielwelle, der Landkreuzer immer in Welle 50
-  const U = t => n>=ENEMIES[t].from;
+  { const fin = n===(DIFFS[state.diff].goal0||DIFFS[state.diff].goal) ? FINAL_OF[state.diff] : n===50 ? 'cruiser' : null; if(fin){ list.push({type:fin,gap:3,hx:DF.bossHp||1}); if(DF.bossHp){ add('tank',6,1.1); add('shell',4,1.2); } if(n%10===0){ for(let i=list.length-1;i>=0;i--) if(list[i].type==='boss') list.splice(i,1); add('boss',Math.max(1,Math.floor(n/20)),2.5); } } }      // Endboss in der Zielwelle, der Landkreuzer immer in Welle 50
+  const U = t => ne>=ENEMIES[t].from;
   if(n%10!==0){
     if(U('quad') && n%4===2) add('quad',Math.round(count*.6),.3);
     if(U('truck') && n%3===1) add('truck',1+Math.floor(n/9),1.6);
@@ -4031,8 +4050,8 @@ function makeWave(n){
     if(U('heavy') && n%5===0) add('heavy',1+Math.floor((n-35)/8),2.5);
   }
   for(const [t,k,gap] of [['quad',8,.3],['truck',2,1.6],['heli',3,1.1],['fog',1,1.5],['half',3,1],['fuel',2,1.4],['shield',2,1.2],['jam',1,1.5],['arv',1,2],['bomber',3,1],['heavy',1,2.5]])
-    if(n===ENEMIES[t].from && !list.some(it=>it.type===t)) add(t,k,gap);                                   // jedes neue Fahrzeug tritt in seiner ersten Welle sicher auf
-  if(U('suv')){ const share=Math.min(.75,.1+(n-2)*.035); let k=0; for(const it of list) if(it.type==='runner' && (k++%20)/20<share) it.type='suv'; }      // frühe Fahrzeuge werden seltener
+    if(ne===ENEMIES[t].from && !list.some(it=>it.type===t)) add(t,k,gap);                                   // jedes neue Fahrzeug tritt in seiner ersten Welle sicher auf
+  if(U('suv')){ const share=Math.min(.75,.1+(ne-2)*.035); let k=0; for(const it of list) if(it.type==='runner' && (k++%20)/20<share) it.type='suv'; }      // frühe Fahrzeuge werden seltener
   return {list,hpMul};
 }
 function describeWave(n){
@@ -4046,7 +4065,7 @@ function startWave(){
   const early=waveRunning(); state.wave++; state.autoTimer=0; undo.length=0;
   const w=makeWave(state.wave); let t=state.time+.4, i=0;
   const one=MAP.alt?(state.wave-1)%SPAWNS.length:-1;                                                    // Tempelpfad: jede Welle kommt reihum aus einem anderen Eingang
-  for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul,sp:one>=0?one:i++}); t+=it.gap; }
+  for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul*(it.hx||1),sp:one>=0?one:i++}); t+=it.gap; }
   if(one>=0 && typeof entryMark==='function') entryMark();
   spawnQueue.sort((a,b)=>a.at-b.at);
   state.pendingBonus+=10+state.wave*2+(NET.on?0:hero?hero.art.wgold:0); state.hadWave=true; sfx('wave');
@@ -4099,7 +4118,7 @@ function update(dt){
     if(e.def.final) e.slowF=Math.max(e.slowF,.75);                                                                       // Endbosse lassen sich kaum bremsen
     if(e.def.final) bossTurrets(e,dt);
     if(e.def.emp && state.time>e.empT){ e.empT=state.time+e.def.emp.every; const R=e.def.emp.r, list=towers.filter(t=>(t.x-e.pos.x)**2+(t.z-e.pos.z)**2<=R*R); empFx(e,list); emit({k:'emp',id:e.id,ts:list.map(t=>t.id)}); }      // Störimpuls legt Türme lahm
-    const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF*(e.def.rage?1+e.def.rage*(1-e.hp/e.maxHp):1), brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
+    const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*(DIFFS[state.diff].sp||1)*e.slowF*(e.def.rage?1+e.def.rage*(1-e.hp/e.maxHp):1), brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
     let step=spd*dt, mx=0, mz=0, shake=0;
     if(kb){ const v=e.kb/.2*dt; e.pos.x-=e.dx*v; e.pos.z-=e.dz*v; mx=e.dx; mz=e.dz; }      // Rückstoss
     else if(e.air){
@@ -4218,7 +4237,7 @@ function update(dt){
 
   if(!C && state.hadWave && !waveRunning() && !state.over){
     state.hadWave=false; let inc=0, heal=0; for(const t of towers) if(t.stats&&t.stats.heal) heal+=t.stats.heal;
-    if(heal && state.lives<DIFFS[state.diff].lives){ state.lives=Math.min(DIFFS[state.diff].lives,state.lives+heal); const hp=cellPos(GOAL.c,GOAL.r); hp.y=2.4; floatText(hp,'+'+heal+' Leben',THEME.ok,1.4); }
+    if(heal && !DIFFS[state.diff].noHeal && state.lives<DIFFS[state.diff].lives){ state.lives=Math.min(DIFFS[state.diff].lives,state.lives+heal); const hp=cellPos(GOAL.c,GOAL.r); hp.y=2.4; floatText(hp,'+'+heal+' Leben',THEME.ok,1.4); }
     for(const t of towers){ const s=t.stats; if(!s) continue; let g=Math.max(0,(s.income||0)-(t.paid||0)); t.paid=0; t.incT=0; if(s.interest) g+=Math.min(s.icap,Math.floor(goldOf(t.owner)*s.interest));
       if(g){ if(!t.owner) inc+=g; t.earned=(t.earned||0)+g; coinPop(t,g); gainTo(t.owner,g); floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'+'+g,THEME.gold,1.3); } }
     const gp=cellPos(GOAL.c,GOAL.r); gp.y=1.9; floatText(gp,'+'+state.pendingBonus,THEME.gold,1.6);
@@ -4332,7 +4351,7 @@ function draftOp(c,op,tap){                              // ein Feld bearbeiten;
   return op;
 }
 function draftEval(){                                    // der Reihe nach prüfen, als wären die früheren Stücke schon gebaut; was nicht geht oder zu teuer ist, wird rot
-  const b=state.build, one=b&&TOWERS[b]?price(TOWERS[b].cost):0, tmp=[]; let gold=state.gold; draft.back=0; draft.cost=0; draft.bad=0;
+  const b=state.build, one=b&&TOWERS[b]?buildCost(b):0, tmp=[]; let gold=state.gold; draft.back=0; draft.cost=0; draft.bad=0;
   draft.del=draft.del.filter(t=>towers.includes(t)); for(const t of draft.del){ draft.back+=refund(t); } gold+=draft.back;
   for(const t of draft.del) gset(t.c,t.r,null);
   for(const k of draft.add){ const why=placeCheck(k.c,k.r); k.ok=!why && gold>=one; k.why=why||(gold<one?'Nicht genug Gold':null); if(k.ok){ gold-=one; draft.cost+=one; if(b==='wall'&&!FREE()){ gset(k.c,k.r,{type:'wall',tmp:1}); tmp.push(k); } } else draft.bad++; }
@@ -4364,7 +4383,7 @@ function updateGhost(){
   if(!show) return;
   const p=cellPos(h.c,h.r); let ok;
   if(b==='raze'){ const o=gget(h.c,h.r); ok=!(o&&o.type==='wall'); }
-  else ok=!placeCheck(h.c,h.r) && (b==='hero' || state.gold>=price(TOWERS[b].cost));
+  else ok=!placeCheck(h.c,h.r) && (b==='hero' || state.gold>=buildCost(b));
   const col=ok?THEME.ok:THEME.bad;
   if(ghost) ghost.position.copy(p); cellMark.position.set(p.x,.015,p.z); cellMark.material.color.setHex(col);
   ringGhost.position.set(p.x,.03,p.z); ringGhost.scale.setScalar(rng||1);
@@ -4768,7 +4787,7 @@ function setSel(restore){
 function updateUI(){
   if(!MAP) return;
   { const ge=$('gold'), old=+ge.textContent; ge.textContent=state.gold; if(state.gold>old){ const ch=ge.parentElement; ch.classList.remove('bump'); void ch.offsetWidth; ch.classList.add('bump'); } } { const le=$('lives'); if(state.lives<+le.textContent && state.started && state.wave>0) buzz([45,35,45]); le.textContent=state.lives; } $('wavenum').textContent=state.wave;
-  for(const b of document.querySelectorAll('.tb')){ const k=b.dataset.k; b.classList.toggle('sel',k===state.build); b.classList.toggle('poor',!!TOWERS[k]&&state.gold<price(TOWERS[k].cost)); }
+  for(const b of document.querySelectorAll('.tb')){ const k=b.dataset.k; b.classList.toggle('sel',k===state.build); b.classList.toggle('poor',!!TOWERS[k]&&state.gold<buildCost(k)); if(TOWERS[k]&&DIFFS[state.diff].dup){ const cs=b.querySelector('.c'), v=buildCost(k); if(cs&&cs.textContent!=v){ cs.textContent=v; } b.classList.toggle('dup',v>price(TOWERS[k].cost)); } }
   { const from=MAP&&MAP.alt?' · von '+entryName(state.wave%SPAWNS.length):''; $('wave').innerHTML = waveRunning()?`Welle ${state.wave+1}<small>früh rufen +5${from}</small>`:`Welle ${state.wave+1}<small>${state.autoTimer>0?'startet gleich':'starten'}${from}</small>`; }
   $('wave').classList.toggle('rdy',!waveRunning()); $('bAuto').classList.toggle('on',state.auto); $('bSpeed').textContent=String(state.speed).replace('.',',')+'×';
   setInfo(); setSel(); if(state.build) updateGhost(); updateAbil(true);
@@ -4851,7 +4870,7 @@ function showMenu(pg){
     <p class="sub mfoot">${pages>1?`Seite ${menuPgI+1} von ${pages} · `:''}Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>${decor(1)}`; }
   else if(PG==='go') H=`${head('Schwierigkeit','Tippe auf eine Stufe, um zu starten','map')}
     <div class="mgo"><div class="mgopic"><img alt="" src="${mapThumb(m)}"><div class="mgocap"><b>${m.name}${medal(m)}</b><small>${prefs.mode==='maze'?'Labyrinth':'Strecke'} · Stufe ${m.level} · ${bests[m.id]?'Bestleistung: Welle '+bests[m.id]:'noch nicht gespielt'}</small></div></div>
-    <div class="mgoside"><div class="mdiffs">${Object.keys(DIFFS).map(k=>{ const got=(wins[m.id]||[]).includes(k); return `<button class="opt mdiff d-${k} ${prefs.diff===k?'on':''}" data-diff="${k}"><i class="mmed" style="background:${MEDAL[k][1]}${got?'':';opacity:.45'}"></i><span><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></span><small class="mm">${got?MEDAL[k][0]+' geholt':'gibt '+MEDAL[k][0]}</small></button>`; }).join('')}</div>
+    <div class="mgoside"><div class="mdiffs">${Object.keys(DIFFS).map(k=>{ const got=(wins[m.id]||[]).includes(k); if(!diffOpen(k,m.id)) return `<button class="opt mdiff d-${k} lock"><i class="mmed" style="background:${MEDAL[k][1]};opacity:.3"></i><span><b>${DIFFS[k].name}</b><small>Gesperrt: zuerst ${MEDAL[DIFFS[k].needs][0]} auf ${DIFFS[DIFFS[k].needs].name} holen</small></span><small class="mm">gibt ${MEDAL[k][0]}</small></button>`; return `<button class="opt mdiff d-${k} ${prefs.diff===k?'on':''}" data-diff="${k}"><i class="mmed" style="background:${MEDAL[k][1]}${got?'':';opacity:.45'}"></i><span><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}${DIFFS[k].sp?' · keine Heilung · weniger Kopfgeld · gleiche Türme werden teurer · Boss alle 5 Wellen':''}</small></span><small class="mm">${got?MEDAL[k][0]+' geholt':'gibt '+MEDAL[k][0]}</small></button>`; }).join('')}</div>
       <button class="msc" data-pg="hero">${imgTag(heroThumb(prefs.hero),THEME.heroes[prefs.hero])}<span><small>Spezialist · antippen zum Wechseln</small><b>${HEROES[prefs.hero].name}</b><small>${HEROES[prefs.hero].abil}${prefs.auto?' · automatisch':''}</small></span></button></div></div>${decor(2)}`;
   else if(PG==='hero'){ const k0=prefs.hero, hh=HEROES[k0];
     H=`${head('Spezialist','Bleibt gewählt, bis du ihn änderst','home')}
@@ -4871,7 +4890,7 @@ function showMenu(pg){
     <p class="sub" style="text-align:center;margin:14px 0 0;font-size:12px">Version ${VERSION}</p></div>`;
   else H=`<div class="hm-top"><button class="hm-rank" id="mRanks">${rankBar()}</button><div class="hm-tr"><span class="hm-med"><i></i>${medals()} Medaillen</span><button class="hm-ic" data-pg="set" aria-label="Einstellungen" title="Einstellungen">${IC.gear}</button><button class="hm-ic hm-quit" id="mQuit" aria-label="Spiel beenden" title="Spiel beenden">${IC.off}</button></div></div>
     <div class="mtitle hm-title"><h1>${GAME_NAME}</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
-    <div class="hm-mid"><button class="hm-chip" id="mPlay"><b>Schnellstart</b><small>${m.name} · ${DIFFS[prefs.diff].name}</small></button><button class="hm-chip ${prefs.tut?'':'hl'}" id="mTut"><b>Erste Schritte</b><small>Geführte Runde, 3 Minuten</small></button></div>
+    <div class="hm-mid"><button class="hm-chip" id="mPlay"><b>Schnellstart</b><small>${m.name} · ${DIFFS[diffOpen(prefs.diff,m.id)?prefs.diff:DIFFS[prefs.diff].needs].name}</small></button><button class="hm-chip ${prefs.tut?'':'hl'}" id="mTut"><b>Erste Schritte</b><small>Geführte Runde, 3 Minuten</small></button></div>
     <div class="hm-bottom">
       <button class="hm-round" data-pg="hero"><span class="ri">${imgTag(heroThumb(prefs.hero),THEME.heroes[prefs.hero])}</span><b>Spezialist</b><small>${HEROES[prefs.hero].name}</small></button>
       <button class="hm-round" id="mArt"><span class="ri">${IC.art}</span><b>Artefakte</b><small>${prog.inv.length}${artNew()?` · ${artNew()} neu`:''}</small></button>
@@ -5027,8 +5046,9 @@ function startTut(){
 $('coach').addEventListener('click',e=>{ const b=e.target.closest('[data-tut]'); if(b) tutEnd(); });
 function startMatch(cfg){
   tutEnd0();
+  if(!cfg && !diffOpen(prefs.diff,prefs.map)){ prefs.diff=DIFFS[prefs.diff].needs; save(); }
   cfg = cfg || {map:prefs.map, diff:prefs.diff, heroes:[{id:prefs.hero,auto:prefs.auto}], me:0}; state.xpW=0;
-  state.diff=cfg.diff; clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
+  state.diff=cfg.diff; { const xb=document.getElementById('xbadge'); if(xb) xb.hidden=!DIFFS[state.diff].extra; } clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
   heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto,NET.on?artClean(h.art):artOf(h.id))); hero = me = heroes[cfg.me]; state.lootDone=false; state.bossKill=null;
   if(!NET.on){ state.gold+=hero.art.gold; state.lives+=hero.art.lives; } else if(NET.host) state.lives+=heroes.reduce((a,h)=>a+h.art.lives,0);
   if(NET.host) for(const p of players){ p.hero=heroes[p.pid]; p.gold=DIFFS[cfg.diff].gold+p.hero.art.gold; if(!p.pid) state.gold=p.gold; }
@@ -5452,7 +5472,7 @@ function showLobby(){
   <h2>Karte und Schwierigkeit</h2>
   ${NET.host?`<div class="seg"><button class="opt ${m.mode==='maze'?'on':''}" data-lmode="maze"><b>Labyrinth</b><small>Ihr baut den Weg der Gegner selbst.</small></button><button class="opt ${m.mode==='track'?'on':''}" data-lmode="track"><b>Strecke</b><small>Fester Weg: Türme stehen daneben.</small></button></div>
     <div class="grid" style="margin-top:8px">${MAPS.filter(x=>x.mode===m.mode).map(x=>mapOpen(x)?`<button class="opt ${x.id===L.map?'on':''}" data-lmap="${x.id}"><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>Stufe: ${x.level}</small></button>`:`<button class="opt lock" disabled><img alt="" src="${mapThumb(x)}"><b>${x.name}</b><small>gesperrt · braucht ${MAP_MEDALS[x.level]} ${MAP_MEDALS[x.level]>1?'Medaillen':'Medaille'}</small></button>`).join('')}<button class="opt" data-lmap="?"><b>Zufallskarte</b><small>lost eine offene Karte aus</small></button></div>
-    <div class="seg three" style="margin-top:8px">${Object.keys(DIFFS).map(k=>`<button class="opt ${k===L.diff?'on':''}" data-ldiff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>`
+    <div class="seg three" style="margin-top:8px">${Object.keys(DIFFS).filter(k=>diffOpen(k,L.map)).map(k=>`<button class="opt ${k===L.diff?'on':''}" data-ldiff="${k}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></button>`).join('')}</div>`
    :`<div class="grid"><div class="opt on" style="cursor:default"><img alt="" src="${mapThumb(m)}"><b>${m.name}</b><small>${m.mode==='maze'?'Labyrinth':'Strecke'} · Stufe: ${m.level}</small></div><div class="opt on" style="cursor:default"><b>${DIFFS[L.diff].name}</b><small>${DIFFS[L.diff].lives} Leben · Ziel: Welle ${DIFFS[L.diff].goal}</small></div></div>
     <p class="sub" style="margin:8px 0 0">Der Ersteller wählt Karte und Schwierigkeit und startet das Match.</p>`}
   ${NET.host?`<button class="go" id="lbStart">Match starten</button>`:`<p class="sub" style="margin:14px 0 0">Warte auf den Start …</p>`}
@@ -5461,7 +5481,8 @@ function showLobby(){
 card.addEventListener('click',e=>{ if(!NET.host) return; const b=e.target.closest('[data-lmode],[data-lmap],[data-ldiff]'); if(!b || b.disabled) return; const sc=card.scrollTop;      // Ersteller wählt Modus, Karte und Schwierigkeit per Karte
   if(b.dataset.lmode){ prefs.mode=b.dataset.lmode; const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); if(!ms.some(x=>x.id===prefs.map)) prefs.map=ms[0].id; }
   if(b.dataset.lmap==='?'){ const ms=MAPS.filter(x=>x.mode===prefs.mode&&mapOpen(x)); b.dataset.lmap=ms[(Math.random()*ms.length)|0].id; }
-  if(b.dataset.lmap){ prefs.map=b.dataset.lmap; prefs.mode=MAPS.find(x=>x.id===prefs.map).mode; } if(b.dataset.ldiff) prefs.diff=b.dataset.ldiff; save(); sfx('click'); showLobby(); card.scrollTop=sc; });
+  if(b.dataset.lmap){ prefs.map=b.dataset.lmap; prefs.mode=MAPS.find(x=>x.id===prefs.map).mode; } if(b.dataset.ldiff) prefs.diff=b.dataset.ldiff;
+  if(!diffOpen(prefs.diff,prefs.map)) prefs.diff=DIFFS[prefs.diff].needs; save(); sfx('click'); showLobby(); card.scrollTop=sc; });
 function lobbyHero(k){ if(!heroOpen(k)) return; prefs.hero=k; save(); if(NET.host){ players[0].heroId=k; players[0].art=artOf(k); showLobby(); } else { netSend({t:'hero',hero:k,art:artOf(k)}); } }
 function lobbyStart(){
   const cfg={map:prefs.map,diff:prefs.diff,heroes:players.map(p=>({id:p.heroId,auto:p.auto,art:artClean(p.art)}))};

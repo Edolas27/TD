@@ -233,3 +233,11 @@ body.skin .card[data-w=menu] .msc{background:linear-gradient(#ffffff1c,#ffffff05
 body.skin .ptop .go{margin:0!important;height:auto;min-height:58px}
 body.skin .go.quit{color:#ffe3dc;text-shadow:0 1px 0 #000a;background:linear-gradient(#ffffff33,#ffffff00 46%,#00000052),var(--tx-steel-r);background-size:auto,256px;box-shadow:inset 0 1px 0 #ffffff55,inset 0 -2px 0 #0005,inset 0 0 0 1px #2c0d08,0 4px 0 #4f1a12,0 5px 0 1px #120503,0 8px 9px #0009}
 body.skin .go.quit::before,body.skin .go.quit::after{display:none}
+/* Extrem: schwarze Stahlplatte mit rotem Warnstreifen */
+body.skin .card[data-w=menu] .mdiff.d-extreme{color:#ffe9e4;background:var(--rivet) calc(100% - 4px) 4px/10px 10px no-repeat,var(--rivet) calc(100% - 4px) calc(100% - 4px)/10px 10px no-repeat,linear-gradient(#ffffff26,#ffffff00 40%,#000000a6),var(--tx-steel-d) 0 0/256px;background-color:#101010;
+  box-shadow:inset 0 1px 0 #ffffff40,inset 0 -2px 0 #000a,inset 0 0 0 1px #000,inset 0 0 22px #ff3b2a33,0 3px 0 #000,0 4px 0 1px #2a0a06,0 8px 10px #000b}
+body.skin .card[data-w=menu] .mdiff.d-extreme::before{background:repeating-linear-gradient(-45deg,#e0352b 0 7px,#120504 7px 14px)}
+body.skin .card[data-w=menu] .mdiff.d-extreme b{color:#ff6a5c} body.skin .card[data-w=menu] .mdiff.d-extreme small{color:#ffffffcc!important}
+body.skin .card[data-w=menu] .mdiff.lock{filter:grayscale(.7) brightness(.7);cursor:default} body.skin .card[data-w=menu] .mdiff.lock:hover{filter:grayscale(.7) brightness(.7)}
+#top .chip.xb{background:linear-gradient(#3a0d09,#170403);color:#ff6a5c;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:12px;border:1px solid #e0352b88}
+.tb.dup .c{color:#ff8a7a}

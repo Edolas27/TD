@@ -6,24 +6,25 @@ const CURVE = {a:.12,b:.008,g:1.06,air:.8,air0:.35,len:.6};      // Lebenskurve 
 /* Strecken sind unterschiedlich lang: auf langen Strecken sind Gegner zäher, auf kurzen schwächer (nur Strecken-Modus) */
 function lenMul(){ if(!MAP || MAP.mode!=='track' || !dist) return 1; let L=0; for(const s of SPAWNS){ const v=dist[idx(s.c,s.r)]; if(v!==Infinity) L+=v; } L/=SPAWNS.length||1; return L?Math.max(.7,Math.min(1.5,Math.pow(L/40,CURVE.len))):1; }
 function makeWave(n){
-  const maze = MAP.mode==='maze', list = [], count = Math.round(8+n*1.4);
+  const maze = MAP.mode==='maze', list = [], count = Math.round(8+n*1.4), DF = DIFFS[state.diff], ne = n+(DF.early||0);      // ne: auf Extrem treten Spezialgegner früher auf
   const hpMul = (1+(n-1)*CURVE.a+Math.pow(n-1,2)*CURVE.b)*Math.pow(CURVE.g,n)*DIFFS[state.diff].hp*lenMul()*(NET.on?1+.5*(players.length-1):1);
   const add = (type,k,gap) => { for(let i=0;i<k;i++) list.push({type,gap}); };
   if(n%10===0){ add('runner',Math.round(count*.6),.5); add('boss',n/10,2.5); }
+  else if(DF.boss5 && n%5===0) add('boss',Math.ceil(n/10),2.5);                                       // Extrem: Zwischenboss alle 5 Wellen
   else if(n%6===0){ add('runner',Math.round(count*.5),.6); add(maze?'breaker':'tank',1+Math.floor(n/12),1.8); }
   else if(n%5===0){ add('flyer',Math.round(count*(n<10?CURVE.air0:CURVE.air)),.7); }
   else if(n%4===0){ add('fast',Math.round(count*1.2),.4); }
   else if(n%3===0){ add('runner',Math.round(count*.5),.6); add('tank',Math.max(2,Math.round(count*.35)),1.3); }
-  else { add('runner',count,.65); if(n>5) add('fast',Math.round(n/2),.45); if(n>7) add('flyer',Math.round(n/3),.7); }
+  else { add('runner',count,.65); if(ne>5) add('fast',Math.round(n/2),.45); if(ne>7) add('flyer',Math.round(n/3),.7); }
   if(n%10!==0){
-    if(n>=7 && n%2===1) add('splitter',1+Math.floor(n/7),1.2);
-    if(n>=8 && n%4===0) add('healer',1+Math.floor(n/8),1.4);
-    if(n>=9 && n%3===0) add('ghost',2+Math.floor(n/6),.9);
-    if(n>=11 && n%4===3) add('shell',2+Math.floor(n/8),1.3);
-    if(n>=13 && n%5===3) add('yeti',2+Math.floor(n/7),.8);
+    if(ne>=7 && n%2===1) add('splitter',1+Math.floor(n/7),1.2);
+    if(ne>=8 && n%4===0) add('healer',1+Math.floor(n/8),1.4);
+    if(ne>=9 && n%3===0) add('ghost',2+Math.floor(n/6),.9);
+    if(ne>=11 && n%4===3) add('shell',2+Math.floor(n/8),1.3);
+    if(ne>=13 && n%5===3) add('yeti',2+Math.floor(n/7),.8);
   }
-  { const fin = n===(DIFFS[state.diff].goal0||DIFFS[state.diff].goal) ? FINAL_OF[state.diff] : n===50 ? 'cruiser' : null; if(fin){ add(fin,1,3); if(n%10===0){ for(let i=list.length-1;i>=0;i--) if(list[i].type==='boss') list.splice(i,1); add('boss',Math.max(1,Math.floor(n/20)),2.5); } } }      // Endboss in der Zielwelle, der Landkreuzer immer in Welle 50
-  const U = t => n>=ENEMIES[t].from;
+  { const fin = n===(DIFFS[state.diff].goal0||DIFFS[state.diff].goal) ? FINAL_OF[state.diff] : n===50 ? 'cruiser' : null; if(fin){ list.push({type:fin,gap:3,hx:DF.bossHp||1}); if(DF.bossHp){ add('tank',6,1.1); add('shell',4,1.2); } if(n%10===0){ for(let i=list.length-1;i>=0;i--) if(list[i].type==='boss') list.splice(i,1); add('boss',Math.max(1,Math.floor(n/20)),2.5); } } }      // Endboss in der Zielwelle, der Landkreuzer immer in Welle 50
+  const U = t => ne>=ENEMIES[t].from;
   if(n%10!==0){
     if(U('quad') && n%4===2) add('quad',Math.round(count*.6),.3);
     if(U('truck') && n%3===1) add('truck',1+Math.floor(n/9),1.6);
@@ -39,8 +40,8 @@ function makeWave(n){
     if(U('heavy') && n%5===0) add('heavy',1+Math.floor((n-35)/8),2.5);
   }
   for(const [t,k,gap] of [['quad',8,.3],['truck',2,1.6],['heli',3,1.1],['fog',1,1.5],['half',3,1],['fuel',2,1.4],['shield',2,1.2],['jam',1,1.5],['arv',1,2],['bomber',3,1],['heavy',1,2.5]])
-    if(n===ENEMIES[t].from && !list.some(it=>it.type===t)) add(t,k,gap);                                   // jedes neue Fahrzeug tritt in seiner ersten Welle sicher auf
-  if(U('suv')){ const share=Math.min(.75,.1+(n-2)*.035); let k=0; for(const it of list) if(it.type==='runner' && (k++%20)/20<share) it.type='suv'; }      // frühe Fahrzeuge werden seltener
+    if(ne===ENEMIES[t].from && !list.some(it=>it.type===t)) add(t,k,gap);                                   // jedes neue Fahrzeug tritt in seiner ersten Welle sicher auf
+  if(U('suv')){ const share=Math.min(.75,.1+(ne-2)*.035); let k=0; for(const it of list) if(it.type==='runner' && (k++%20)/20<share) it.type='suv'; }      // frühe Fahrzeuge werden seltener
   return {list,hpMul};
 }
 function describeWave(n){
@@ -54,7 +55,7 @@ function startWave(){
   const early=waveRunning(); state.wave++; state.autoTimer=0; undo.length=0;
   const w=makeWave(state.wave); let t=state.time+.4, i=0;
   const one=MAP.alt?(state.wave-1)%SPAWNS.length:-1;                                                    // Tempelpfad: jede Welle kommt reihum aus einem anderen Eingang
-  for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul,sp:one>=0?one:i++}); t+=it.gap; }
+  for(const it of w.list){ spawnQueue.push({type:it.type,at:t,hpMul:w.hpMul*(it.hx||1),sp:one>=0?one:i++}); t+=it.gap; }
   if(one>=0 && typeof entryMark==='function') entryMark();
   spawnQueue.sort((a,b)=>a.at-b.at);
   state.pendingBonus+=10+state.wave*2+(NET.on?0:hero?hero.art.wgold:0); state.hadWave=true; sfx('wave');
@@ -107,7 +108,7 @@ function update(dt){
     if(e.def.final) e.slowF=Math.max(e.slowF,.75);                                                                       // Endbosse lassen sich kaum bremsen
     if(e.def.final) bossTurrets(e,dt);
     if(e.def.emp && state.time>e.empT){ e.empT=state.time+e.def.emp.every; const R=e.def.emp.r, list=towers.filter(t=>(t.x-e.pos.x)**2+(t.z-e.pos.z)**2<=R*R); empFx(e,list); emit({k:'emp',id:e.id,ts:list.map(t=>t.id)}); }      // Störimpuls legt Türme lahm
-    const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*e.slowF*(e.def.rage?1+e.def.rage*(1-e.hp/e.maxHp):1), brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
+    const stunned=state.time<e.stunT, spd=stunned?0:e.def.speed*(DIFFS[state.diff].sp||1)*e.slowF*(e.def.rage?1+e.def.rage*(1-e.hp/e.maxHp):1), brk=e.type==='breaker', kb=state.time<e.kbT&&!e.air;
     let step=spd*dt, mx=0, mz=0, shake=0;
     if(kb){ const v=e.kb/.2*dt; e.pos.x-=e.dx*v; e.pos.z-=e.dz*v; mx=e.dx; mz=e.dz; }      // Rückstoss
     else if(e.air){
@@ -226,7 +227,7 @@ function update(dt){
 
   if(!C && state.hadWave && !waveRunning() && !state.over){
     state.hadWave=false; let inc=0, heal=0; for(const t of towers) if(t.stats&&t.stats.heal) heal+=t.stats.heal;
-    if(heal && state.lives<DIFFS[state.diff].lives){ state.lives=Math.min(DIFFS[state.diff].lives,state.lives+heal); const hp=cellPos(GOAL.c,GOAL.r); hp.y=2.4; floatText(hp,'+'+heal+' Leben',THEME.ok,1.4); }
+    if(heal && !DIFFS[state.diff].noHeal && state.lives<DIFFS[state.diff].lives){ state.lives=Math.min(DIFFS[state.diff].lives,state.lives+heal); const hp=cellPos(GOAL.c,GOAL.r); hp.y=2.4; floatText(hp,'+'+heal+' Leben',THEME.ok,1.4); }
     for(const t of towers){ const s=t.stats; if(!s) continue; let g=Math.max(0,(s.income||0)-(t.paid||0)); t.paid=0; t.incT=0; if(s.interest) g+=Math.min(s.icap,Math.floor(goldOf(t.owner)*s.interest));
       if(g){ if(!t.owner) inc+=g; t.earned=(t.earned||0)+g; coinPop(t,g); gainTo(t.owner,g); floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'+'+g,THEME.gold,1.3); } }
     const gp=cellPos(GOAL.c,GOAL.r); gp.y=1.9; floatText(gp,'+'+state.pendingBonus,THEME.gold,1.6);

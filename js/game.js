@@ -41,10 +41,12 @@ const RANK_XP = [0,40,100,180,280,400,560,760,1000,1300,1700,2200,3000];
 const HERO_RANK = {smith:3, scout:6, eng:9, trade:12};                // Spezialist ab diesem Rang (Index in RANKS): immer zwei Ränge ohne Spezialist dazwischen
 const RANK_GOLD = 10, GOLD_RANKS = [1,4,7,10];                                                  // jeder erreichte Rang ohne Spezialist gibt so viel Startgold (nur Einzelspiel)
 const MAP_MEDALS = {mittel:1, schwer:3};                               // Karten dieser Stufe brauchen so viele Medaillen
-const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f']};
+const MASTER_XP = [0,30,80,160,280], XP_MUL = {easy:1, mid:1.5, hard:2, extreme:3}, MEDAL = {easy:['Bronze','#b9733a'], mid:['Silber','#c9d1d9'], hard:['Gold','#ffd23f'], extreme:['Platin','#9fe8ff']};
+/* Darf diese Schwierigkeit auf dieser Karte gespielt werden? Extrem braucht dort Gold auf Schwer. */
+const diffOpen = (k,mapId) => !DIFFS[k].needs || (wins[mapId]||[]).includes(DIFFS[k].needs);
 let prog = null;
 try{ prog = JSON.parse(localStorage.getItem('td_prog')||'null'); }catch(e){}
-const medals = () => Object.values(wins).reduce((a,w)=>a+w.length,0);
+const medals = () => Object.values(wins).reduce((a,w)=>a+w.filter(d=>DIFFS[d]&&!DIFFS[d].extra).length,0);      // Platin zählt nicht für das Freischalten von Karten
 if(!prog){ prog = {xp:0, hero:{}}; for(const k in bests) prog.xp+=Math.round(bests[k]*1.5); prog.xp+=25*medals(); }      // bisherige Bestleistungen zählen
 prog.hero = prog.hero||{};
 const rankOf = xp => { let r=0; while(r<RANK_XP.length-1 && xp>=RANK_XP[r+1]) r++; return r; };
@@ -221,6 +223,9 @@ function placeCheck(c,r){
 const waveRunning = () => NET.client ? !!state.netRun : spawnQueue.length>0 || enemies.length>0;
 const price = x => { let f=1; if(hero){ if(hero.id==='eng') f*=.88; if(hero.art.price) f*=1-hero.art.price; } return f<1?Math.max(1,Math.round(x*f)):x; };
 const heroLvl = () => 1+Math.floor(state.wave/5);
+/* Baupreis eines Turms. Auf Extrem kostet jeder weitere eigene Turm desselben Typs mehr (Mauern und Minen ausgenommen). */
+const dupN = type => { let n=0; for(const t of towers) if(t.type===type && !t.owner) n++; return n; };
+const buildCost = type => { const d=TOWERS[type], k=DIFFS[state.diff].dup; return price(k && type!=='wall' && !d.wire ? Math.round(d.cost*Math.pow(1+k,dupN(type))) : d.cost); };
 const tierCost = (type,tier) => price(Math.round((TOWERS[type].cost*.85+12)*TIER_COST[tier-1]/5)*5);      // fester Sockel: Ausbauten billiger Waffen sind nicht mehr fast gratis
 
 const upCost = (t,tier) => { const c=tierCost(t.type,tier); return t.disc ? Math.max(5,Math.round(c*(1-t.disc)/5)*5) : c; };
@@ -286,7 +291,7 @@ function place(c,r){
   if(TOWERS[state.build] && TOWERS[state.build].water){ c=Math.round(c); r=Math.round(r); }
   const why=placeCheck(c,r); if(why) return why;
   if(NET.client){                                   // Mitspieler: Wunsch an den Ersteller schicken, der Turm kommt mit dem nächsten Stand
-    if(state.build!=='hero' && state.gold<price(TOWERS[state.build].cost)) return 'Nicht genug Gold';
+    if(state.build!=='hero' && state.gold<buildCost(state.build)) return 'Nicht genug Gold';
     if(state.build==='hero' && hero.placed && waveRunning()) return 'Versetzen geht nur zwischen den Wellen';
     netSend({t:'cmd',a:'place',k:state.build,c,r}); sfx('build'); buzz(12); if(state.build==='hero') setBuild(null); return null; }
   if(state.build==='hero'){
@@ -295,7 +300,7 @@ function place(c,r){
     Object.assign(ht,{c,r,x:p.x,z:p.z}); gset(c,r,ht); hero.placed=true; buildTowerMesh(ht);
     sfx('build'); buzz(12); column(p,THEME.heroes[hero.id]); if(!state.acting) setBuild(null); recomputePaths(); updateUI(); return null;
   }
-  const def=TOWERS[state.build], cost=price(def.cost);
+  const def=TOWERS[state.build], cost=buildCost(state.build);
   if(state.gold<cost) return 'Nicht genug Gold';
   state.gold-=cost;
   if(def.wire){ const p=FREE()?cellPos(c,r):cellPos(Math.round(c),Math.round(r)); addMine(p.x,p.z,{dmg:def.dmg,slow:def.slow,uses:def.uses},null,0x8a8f88,true); sfx('build'); buzz(12); updateGhost(); updateUI(); return null; }
@@ -327,7 +332,7 @@ function upgrade(t,path){
   emit({k:'col',x:t.x,z:t.z,c:col}); column(p,col,tier>=4?1.5:1); pulse(p,col,1+tier*.25); burst(new THREE.Vector3(t.x,t.topY,t.z),col,10+tier*4); sfx('up'); buzz(tier>=4?[20,40,30]:20);
   showSel(); updateUI();
 }
-const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*Math.min(1,.7+(t.sellUp||0))):spentOf(t);
+const refund = t => waveRunning()&&!(hero&&hero.id==='trade')?Math.floor(spentOf(t)*Math.min(1,(DIFFS[state.diff].sellW||.7)+(t.sellUp||0))):spentOf(t);
 function removeTower(t){
   craftDrop(t);
   scene.remove(t.group); disposeGroup(t.group); gset(t.c,t.r,null); const i=towers.indexOf(t); if(i>=0) towers.splice(i,1);
@@ -534,7 +539,7 @@ function damage(e,dmg,bonusGold,dot){
     if(!e.revived && e.type!=='boss' && e.type!=='arv' && e.type!=='mini'){                           // Bergepanzer stellt ein Fahrzeug in seiner Nähe einmal wieder her
       const R=ENEMIES.arv.revive, rv=enemies.find(a=>a.type==='arv'&&!a.dead&&a.charge>0&&(a.pos.x-e.pos.x)**2+(a.pos.z-e.pos.z)**2<=R*R);
       if(rv){ rv.charge--; e.revived=true; e.hp=e.maxHp*.5; e.burnT=e.poisT=0; floatText(hitPoint(e),'geborgen',0xffb300,1.1); column(e.pos,0xffb300,.8); beam(hitPoint(rv),hitPoint(e),0xffb300,.02,.4); return; } }
-    let g=e.def.bounty+(bonusGold||0)+(HG('hunt')?1+Math.floor(heroLvl()/2):0); const hp=hitPoint(e);
+    let g=Math.max(1,Math.round(e.def.bounty*(DIFFS[state.diff].bounty||1)))+(bonusGold||0)+(HG('hunt')?1+Math.floor(heroLvl()/2):0); const hp=hitPoint(e);
     for(const t of towers){ const s=t.stats; if(s&&s.supBounty){ const dx=e.pos.x-t.x, dz=e.pos.z-t.z; if(dx*dx+dz*dz<=s.range*s.range){ g+=s.supBounty; t.earned=(t.earned||0)+s.supBounty; break; } } }
     if(isBoss(e)) for(const t of towers){ const s=t.stats; if(s&&s.bossGold){ gainTo(t.owner,s.bossGold); t.earned=(t.earned||0)+s.bossGold; floatText(new THREE.Vector3(t.x,t.topY+.3,t.z),'Prämie +'+s.bossGold,THEME.gold,1.5); } }
     gain(g); floatText(hp,'+'+g,THEME.gold,isBoss(e)?1.8:1);

@@ -178,6 +178,10 @@ const DIFFS = {
   easy: { name:'Leicht', lives:30, gold:180, hp:.75,  goal:25 },
   mid:  { name:'Mittel', lives:20, gold:150, hp:1,    goal:35 },
   hard: { name:'Schwer', lives:15, gold:150, hp:1.15,  goal:50 },
+  /* Extrem: pro Karte erst nach Gold auf Schwer offen. sp = Tempo der Gegner, early = Spezialgegner kommen so viele Wellen früher,
+     sellW = Erlös beim Verkaufen während der Welle, bossHp = Leben des Endbosses, needs = nötige Medaille, extra = zählt nicht für das Freischalten von Karten,
+     noHeal = Leben lassen sich nicht heilen, bounty = Faktor aufs Kopfgeld, dup = Aufpreis je weiterem Turm desselben Typs, boss5 = Zwischenboss alle 5 Wellen */
+  extreme: { name:'Extrem', lives:5, gold:150, hp:1.4, goal:55, sp:1.1, early:2, sellW:.5, bossHp:1.4, needs:'hard', extra:true, noHeal:true, bounty:.85, dup:.08, boss5:true },
 };
 const HEROES = {            // Reihenfolge = Freischalt-Reihenfolge: zuerst die einfachen, dann die mit mehr taktischem Spielraum
   hunt:  { name:'Kopfgeldjäger',  cd:18, abil:'Kopfschuss',  passive:'Mehr Gold für jeden Abschuss.',             active:'Schwerer Schuss auf den stärksten Gegner.' },
@@ -225,7 +229,7 @@ const ROUTES = [['circle','Kreis'],['eight','Acht'],['line','Linie'],['big','Gro
 const ROUTE_NOTE = {air:{'0,2':'Flugbahn «Acht»','0,4':'verfolgt den vordersten Gegner','1,2':'Flugbahn «Linie» (Strecke selbst legen)','2,2':'Flugbahn «Grosser Kreis»','1,4':'zweites Flugzeug','2,4':'zweites Flugzeug','3,4':'zweites Flugzeug'}};
 const BIGS = {aa:1,tank:1,breaker:1,boss:1,shell:1,truck:1,arv:1,heavy:1,warlord:1,fortress:1,cruiser:1};
 const isBoss = e => e.type==='boss' || !!(e.def&&e.def.final);       // Kommandopanzer und die drei Endbosse
-const FINAL_OF = {easy:'warlord',mid:'fortress',hard:'cruiser'};
+const FINAL_OF = {easy:'warlord',mid:'fortress',hard:'cruiser',extreme:'cruiser'};
 const START_GOLD = 140, START_LIVES = 20, BREAK_COST = 7, BREAK_TIME = 1.2;
 const COLS = 17, ROWS = 11, N = COLS*ROWS;
 /* Karten. maze = freies Bauen, track = feste Strecke (way = Eckpunkte).

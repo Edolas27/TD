@@ -170,7 +170,7 @@ function setSel(restore){
 function updateUI(){
   if(!MAP) return;
   { const ge=$('gold'), old=+ge.textContent; ge.textContent=state.gold; if(state.gold>old){ const ch=ge.parentElement; ch.classList.remove('bump'); void ch.offsetWidth; ch.classList.add('bump'); } } { const le=$('lives'); if(state.lives<+le.textContent && state.started && state.wave>0) buzz([45,35,45]); le.textContent=state.lives; } $('wavenum').textContent=state.wave;
-  for(const b of document.querySelectorAll('.tb')){ const k=b.dataset.k; b.classList.toggle('sel',k===state.build); b.classList.toggle('poor',!!TOWERS[k]&&state.gold<price(TOWERS[k].cost)); }
+  for(const b of document.querySelectorAll('.tb')){ const k=b.dataset.k; b.classList.toggle('sel',k===state.build); b.classList.toggle('poor',!!TOWERS[k]&&state.gold<buildCost(k)); if(TOWERS[k]&&DIFFS[state.diff].dup){ const cs=b.querySelector('.c'), v=buildCost(k); if(cs&&cs.textContent!=v){ cs.textContent=v; } b.classList.toggle('dup',v>price(TOWERS[k].cost)); } }
   { const from=MAP&&MAP.alt?' · von '+entryName(state.wave%SPAWNS.length):''; $('wave').innerHTML = waveRunning()?`Welle ${state.wave+1}<small>früh rufen +5${from}</small>`:`Welle ${state.wave+1}<small>${state.autoTimer>0?'startet gleich':'starten'}${from}</small>`; }
   $('wave').classList.toggle('rdy',!waveRunning()); $('bAuto').classList.toggle('on',state.auto); $('bSpeed').textContent=String(state.speed).replace('.',',')+'×';
   setInfo(); setSel(); if(state.build) updateGhost(); updateAbil(true);
@@ -253,7 +253,7 @@ function showMenu(pg){
     <p class="sub mfoot">${pages>1?`Seite ${menuPgI+1} von ${pages} · `:''}Medaillen: Ziel auf Leicht = Bronze, Mittel = Silber, Schwer = Gold.</p>${decor(1)}`; }
   else if(PG==='go') H=`${head('Schwierigkeit','Tippe auf eine Stufe, um zu starten','map')}
     <div class="mgo"><div class="mgopic"><img alt="" src="${mapThumb(m)}"><div class="mgocap"><b>${m.name}${medal(m)}</b><small>${prefs.mode==='maze'?'Labyrinth':'Strecke'} · Stufe ${m.level} · ${bests[m.id]?'Bestleistung: Welle '+bests[m.id]:'noch nicht gespielt'}</small></div></div>
-    <div class="mgoside"><div class="mdiffs">${Object.keys(DIFFS).map(k=>{ const got=(wins[m.id]||[]).includes(k); return `<button class="opt mdiff d-${k} ${prefs.diff===k?'on':''}" data-diff="${k}"><i class="mmed" style="background:${MEDAL[k][1]}${got?'':';opacity:.45'}"></i><span><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}</small></span><small class="mm">${got?MEDAL[k][0]+' geholt':'gibt '+MEDAL[k][0]}</small></button>`; }).join('')}</div>
+    <div class="mgoside"><div class="mdiffs">${Object.keys(DIFFS).map(k=>{ const got=(wins[m.id]||[]).includes(k); if(!diffOpen(k,m.id)) return `<button class="opt mdiff d-${k} lock"><i class="mmed" style="background:${MEDAL[k][1]};opacity:.3"></i><span><b>${DIFFS[k].name}</b><small>Gesperrt: zuerst ${MEDAL[DIFFS[k].needs][0]} auf ${DIFFS[DIFFS[k].needs].name} holen</small></span><small class="mm">gibt ${MEDAL[k][0]}</small></button>`; return `<button class="opt mdiff d-${k} ${prefs.diff===k?'on':''}" data-diff="${k}"><i class="mmed" style="background:${MEDAL[k][1]}${got?'':';opacity:.45'}"></i><span><b>${DIFFS[k].name}</b><small>${DIFFS[k].lives} Leben · Ziel: Welle ${DIFFS[k].goal}${DIFFS[k].sp?' · keine Heilung · weniger Kopfgeld · gleiche Türme werden teurer · Boss alle 5 Wellen':''}</small></span><small class="mm">${got?MEDAL[k][0]+' geholt':'gibt '+MEDAL[k][0]}</small></button>`; }).join('')}</div>
       <button class="msc" data-pg="hero">${imgTag(heroThumb(prefs.hero),THEME.heroes[prefs.hero])}<span><small>Spezialist · antippen zum Wechseln</small><b>${HEROES[prefs.hero].name}</b><small>${HEROES[prefs.hero].abil}${prefs.auto?' · automatisch':''}</small></span></button></div></div>${decor(2)}`;
   else if(PG==='hero'){ const k0=prefs.hero, hh=HEROES[k0];
     H=`${head('Spezialist','Bleibt gewählt, bis du ihn änderst','home')}
@@ -273,7 +273,7 @@ function showMenu(pg){
     <p class="sub" style="text-align:center;margin:14px 0 0;font-size:12px">Version ${VERSION}</p></div>`;
   else H=`<div class="hm-top"><button class="hm-rank" id="mRanks">${rankBar()}</button><div class="hm-tr"><span class="hm-med"><i></i>${medals()} Medaillen</span><button class="hm-ic" data-pg="set" aria-label="Einstellungen" title="Einstellungen">${IC.gear}</button><button class="hm-ic hm-quit" id="mQuit" aria-label="Spiel beenden" title="Spiel beenden">${IC.off}</button></div></div>
     <div class="mtitle hm-title"><h1>${GAME_NAME}</h1><p>Bau deine Verteidigung. Halte die Wellen auf.</p></div>
-    <div class="hm-mid"><button class="hm-chip" id="mPlay"><b>Schnellstart</b><small>${m.name} · ${DIFFS[prefs.diff].name}</small></button><button class="hm-chip ${prefs.tut?'':'hl'}" id="mTut"><b>Erste Schritte</b><small>Geführte Runde, 3 Minuten</small></button></div>
+    <div class="hm-mid"><button class="hm-chip" id="mPlay"><b>Schnellstart</b><small>${m.name} · ${DIFFS[diffOpen(prefs.diff,m.id)?prefs.diff:DIFFS[prefs.diff].needs].name}</small></button><button class="hm-chip ${prefs.tut?'':'hl'}" id="mTut"><b>Erste Schritte</b><small>Geführte Runde, 3 Minuten</small></button></div>
     <div class="hm-bottom">
       <button class="hm-round" data-pg="hero"><span class="ri">${imgTag(heroThumb(prefs.hero),THEME.heroes[prefs.hero])}</span><b>Spezialist</b><small>${HEROES[prefs.hero].name}</small></button>
       <button class="hm-round" id="mArt"><span class="ri">${IC.art}</span><b>Artefakte</b><small>${prog.inv.length}${artNew()?` · ${artNew()} neu`:''}</small></button>
@@ -429,8 +429,9 @@ function startTut(){
 $('coach').addEventListener('click',e=>{ const b=e.target.closest('[data-tut]'); if(b) tutEnd(); });
 function startMatch(cfg){
   tutEnd0();
+  if(!cfg && !diffOpen(prefs.diff,prefs.map)){ prefs.diff=DIFFS[prefs.diff].needs; save(); }
   cfg = cfg || {map:prefs.map, diff:prefs.diff, heroes:[{id:prefs.hero,auto:prefs.auto}], me:0}; state.xpW=0;
-  state.diff=cfg.diff; clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
+  state.diff=cfg.diff; { const xb=document.getElementById('xbadge'); if(xb) xb.hidden=!DIFFS[state.diff].extra; } clearField(); loadMap(MAPS.find(m=>m.id===cfg.map));
   heroes = cfg.heroes.map((h,i)=>makeHero(h.id,i,h.auto,NET.on?artClean(h.art):artOf(h.id))); hero = me = heroes[cfg.me]; state.lootDone=false; state.bossKill=null;
   if(!NET.on){ state.gold+=hero.art.gold; state.lives+=hero.art.lives; } else if(NET.host) state.lives+=heroes.reduce((a,h)=>a+h.art.lives,0);
   if(NET.host) for(const p of players){ p.hero=heroes[p.pid]; p.gold=DIFFS[cfg.diff].gold+p.hero.art.gold; if(!p.pid) state.gold=p.gold; }
